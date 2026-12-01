@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { userAuth } from "@/lib/auth";
-import { InvitationActivityDrawer } from "@/components/dashboard/InvitationActivityDrawer";
+import { InvitationActivityDrawer } from "@/features/dashboard/components/InvitationActivityDrawer";
 
 type InvitationItem = {
   id: string;

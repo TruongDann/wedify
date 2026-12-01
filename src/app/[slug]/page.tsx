@@ -21,12 +21,12 @@ import {
 
 import { NOTO_ANIMATED_ATTRIBUTION, isNotoAnimatedSrc } from "@/constants/animatedStock";
 import { setViewerRuntime } from "@/lib/viewerRuntime";
-import { IntroOverlay } from "@/components/card/IntroOverlay";
-import { bindMusicTrim } from "@/components/card/musicTrim";
-import InvitationCover from "@/components/invitation/InvitationCover";
-import GiftModal, { type GiftCatalogItem } from "@/components/invitation/GiftModal";
+import { IntroOverlay } from "@/features/card/components/IntroOverlay";
+import { bindMusicTrim } from "@/features/card/utils/musicTrim";
+import InvitationCover from "@/features/invitation/components/InvitationCover";
+import GiftModal, { type GiftCatalogItem } from "@/features/invitation/components/GiftModal";
 
-const PublicCanvas = dynamic(() => import("@/components/invitation/PublicCanvas"), { ssr: false });
+const PublicCanvas = dynamic(() => import("@/features/invitation/components/PublicCanvas"), { ssr: false });
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 const BRAND = "#ef4565";

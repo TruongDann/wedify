@@ -1,6 +1,6 @@
 # Wedify – design system
 
-Chuẩn giao diện cho **toàn bộ `src/`**, lấy từ editor (`src/app/editor`, `src/components/editor`) — phần đã được làm kỹ nhất.
+Chuẩn giao diện cho **toàn bộ `src/`**, lấy từ editor (`src/app/editor`, `src/features/editor`) — phần đã được làm kỹ nhất.
 Trang mới hoặc trang đang sửa (dashboard, khách mời, đăng nhập, landing…) phải theo file này.
 
 > Phạm vi: đây là giao diện **của ứng dụng** (thanh công cụ, panel, form, dashboard).
@@ -105,13 +105,13 @@ Dùng lại cái có sẵn trước khi tự viết.
 
 | Thành phần | File | Dùng khi |
 |---|---|---|
-| `PanelTabs` | `src/components/editor/panels/left/ui.tsx` | Tab gạch chân trong panel |
+| `PanelTabs` | `src/features/editor/panels/left/ui.tsx` | Tab gạch chân trong panel |
 | `Chip`, `ChipRow` | như trên | Bộ lọc dạng viên thuốc, hàng cuộn ngang |
 | `Tile` | như trên | Ô chọn ảnh / mẫu, có dấu tích khi chọn |
 | `SearchBox` | như trên | Ô tìm kiếm nhỏ |
 | `SectionTitle`, `LinkButton` | như trên | Tiêu đề nhóm nhỏ + hành động "Xem tất cả" |
-| `SectionHeader` | `src/components/editor/shared/SectionHeader.tsx` | Tiêu đề section gập/mở ở panel phải (chevron xoay 90°) |
-| Thanh công cụ nổi | `src/components/editor/ElementToolbar.tsx` | Hành động trên phần tử: `rounded-full bg-white` + bóng nổi, nút `w-9 h-9 rounded-full hover:bg-surface-muted` |
+| `SectionHeader` | `src/features/editor/shared/SectionHeader.tsx` | Tiêu đề section gập/mở ở panel phải (chevron xoay 90°) |
+| Thanh công cụ nổi | `src/features/editor/components/ElementToolbar.tsx` | Hành động trên phần tử: `rounded-full bg-white` + bóng nổi, nút `w-9 h-9 rounded-full hover:bg-surface-muted` |
 
 **Mẫu lặp lại**
 - Nút icon: `w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-surface-muted transition-colors`, luôn có `aria-label` + `Tooltip`.
@@ -146,10 +146,10 @@ Khi sửa các chỗ này thì chuyển sang token; không nhân rộng thêm.
 
 | Chỗ | Lệch thế nào |
 |---|---|
-| `src/admin/**`, `src/app/admin` | Theme riêng màu hồng `#f25f7c`, font Inter — khu quản trị nội bộ, **giữ tách biệt** cho tới khi có quyết định khác |
+| `src/features/admin/**`, `src/app/admin` | Theme riêng màu hồng `#f25f7c`, font Inter — khu quản trị nội bộ, **giữ tách biệt** cho tới khi có quyết định khác |
 | `src/app/dashboard/**` (gồm trang khách mời) | Dùng `slate-*`, `emerald-*`, `cyan-*`, `amber-*` thay vì token |
-| `src/app/login`, `register`, `page.tsx`, `create`, `components/invitation`, `components/dashboard` | Còn màu Tailwind mặc định |
-| `src/components/editor/shared/EmptyState.tsx` | `text-gray-400` → nên là `text-ink-4`/`text-ink-3` |
+| `src/app/login`, `register`, `page.tsx`, `create`, `features/invitation`, `features/dashboard` | Còn màu Tailwind mặc định |
+| `src/features/editor/shared/EmptyState.tsx` | `text-gray-400` → nên là `text-ink-4`/`text-ink-3` |
 | `Tile` trong `left/ui.tsx` | Dấu tích dùng hex `#3574D4` → nên là `bg-primary` |
 | Nhiều file editor | Còn trộn `text-xs`/`text-sm` với cỡ px; theo bảng mục 3 khi chạm vào |
 

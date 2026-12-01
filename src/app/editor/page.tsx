@@ -4,9 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ConfigProvider, Spin, App } from "antd";
 import viVN from "antd/locale/vi_VN";
-import Left from "@/components/editor/panels/Left";
-import Right from "@/components/editor/panels/Right";
-import { useEditorStore, createImageElement } from "@/store/editorStore";
+import Left from "@/features/editor/panels/Left";
+import Right from "@/features/editor/panels/Right";
+import { useEditorStore, createImageElement } from "@/features/editor/store/editorStore";
 import {
   EditorHeader,
   EditorSidebar,
@@ -15,15 +15,15 @@ import {
   QuickReplaceBar,
   CanvasHeightControl,
   type TabKey,
-} from "./components";
-import { useDraftAutosave } from "./useDraftAutosave";
+} from "@/features/editor/components";
+import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
 import { userAuth } from "@/lib/auth";
-import { FallingEffectLayer } from "@/components/card/FallingEffectLayer";
+import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import { ZoomIn, ZoomOut } from "lucide-react";
-import ElementToolbar from "@/components/editor/ElementToolbar";
+import ElementToolbar from "@/features/editor/components/ElementToolbar";
 
 // Dynamic import EditorCanvas vì Konva cần window
-const EditorCanvas = dynamic(() => import("@/components/editor/EditorCanvas"), {
+const EditorCanvas = dynamic(() => import("@/features/editor/components/EditorCanvas"), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center min-h-100">

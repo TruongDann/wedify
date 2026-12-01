@@ -23,7 +23,7 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
 2. **Run** `scripts/ship.ps1` (alias `npm run ship --`). It does: typecheck → create issue → create branch → commit → push → open PR to `dev`:
 
    ```powershell
-   npm run ship -- -Type feat -Title "add card viewer page" -Scope viewer -Body "details" -Paths src/app/preview,src/components/card
+   npm run ship -- -Type feat -Title "add card viewer page" -Scope viewer -Body "details" -Paths src/app/preview,src/features/card
    ```
 
    Useful flags: `-Draft`, `-Watch` (wait for CI), `-NoIssue`, `-DryRun`, `-SkipChecks`.
