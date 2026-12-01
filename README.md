@@ -55,7 +55,7 @@ Mở [http://localhost:3000](http://localhost:3000).
 ```
 wedify/
 ├── src/app/admin/           # Route Admin trong cùng Next.js frontend
-├── src/admin/               # Toàn bộ feature/component/lib/type riêng của Admin
+├── src/features/admin/      # Toàn bộ feature/component/lib/type riêng của Admin
 ├── api/                     # NestJS + Prisma + MySQL
 │   ├── prisma/schema.prisma # Toàn bộ data model: User, Plan, Invitation, Guest, Rsvp, Wish,
 │   │                        # Gift, Wallet, Withdrawal, AffiliatePartner...
@@ -74,8 +74,29 @@ wedify/
 └── src/                      # Frontend Next.js (App Router) - editor Konva, gọi API qua lib/api.ts
 ```
 
+### Cấu trúc `src/` (frontend)
+
+```
+src/
+├── app/              # Chỉ khai báo route (page/layout) của App Router
+├── features/         # Code theo tính năng — mỗi feature tự chứa components/hooks/utils
+│   ├── editor/       # Trình chỉnh sửa thiệp: components, elements (Konva), panels, shared, hooks, store (zustand), widgets
+│   ├── card/         # Hiển thị thiệp bằng HTML (trang xem/preview): components, utils, context
+│   ├── invitation/   # Trang thiệp công khai, bìa thiệp, quà mừng
+│   ├── dashboard/    # Thành phần riêng của dashboard người dùng
+│   └── admin/        # Khu quản trị (route ở src/app/admin)
+├── components/ui/    # UI dùng chung, không gắn với feature nào
+├── lib/              # Hạ tầng: API client, auth, storage, upload, worker
+├── utils/            # Hàm thuần dùng chung (màu, hình học, font, text…)
+├── constants/        # Hằng số (font, màu, theme, stock…)
+├── data/             # Dữ liệu tĩnh: mẫu thiệp, block, text template
+└── types/            # Kiểu dữ liệu dùng chung
+```
+
+Quy ước: `app/` không chứa component; feature được import feature khác qua alias `@/features/...`; code dùng ở ≥ 2 feature đặt ở `components/ui`, `lib`, `utils`.
+
 Admin dùng chung Next.js app và package với frontend, truy cập tại `http://localhost:3000/admin`.
-Code quản trị được cô lập trong `src/admin/`; `src/app/admin/page.tsx` chỉ làm nhiệm vụ khai báo route.
+Code quản trị được cô lập trong `src/features/admin/`; `src/app/admin/page.tsx` chỉ làm nhiệm vụ khai báo route.
 
 ## Việc còn phải làm trước khi lên production
 

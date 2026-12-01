@@ -19,6 +19,13 @@ export const appTheme: ThemeConfig = {
     borderRadiusSM: 8,
     borderRadiusLG: 16,
     controlHeight: 36,
+    // Chuyển động khớp với --ease-smooth và các mức thời gian trong globals.css
+    motionEaseOut: "cubic-bezier(0.22, 1, 0.36, 1)",
+    motionEaseInOut: "cubic-bezier(0.22, 1, 0.36, 1)",
+    motionEaseOutCirc: "cubic-bezier(0.22, 1, 0.36, 1)",
+    motionDurationFast: "0.15s",
+    motionDurationMid: "0.2s",
+    motionDurationSlow: "0.3s",
   },
   components: {
     Button: {
