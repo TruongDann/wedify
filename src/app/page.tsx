@@ -15,7 +15,7 @@ import {
 import { userAuth } from "@/lib/auth";
 import { REQUIRE_PREMIUM, isPremiumProfile } from "@/lib/premium";
 import { templateMetas, weddingTemplates } from "@/data/templates";
-import GuidedPreview from "@/components/invitation/GuidedPreview";
+import GuidedPreview from "@/features/invitation/components/GuidedPreview";
 
 const KIND_FILTERS = [
   { key: "all", label: "Tất cả" },

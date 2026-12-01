@@ -1,0 +1,2 @@
+# Git hooks chạy bằng sh: luôn giữ xuống dòng LF
+.githooks/* text eol=lf

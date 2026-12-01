@@ -4,8 +4,8 @@
  */
 
 import type { EditorElement } from "@/types/editor";
-import { DEFAULT_MEDIA } from "@/components/widgets/widgetModel";
-import { GUEST_NAME_TOKEN } from "@/components/card/guestName";
+import { DEFAULT_MEDIA } from "@/features/card/utils/widgetModel";
+import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestName";
 import { WHITE, createBuilder, unsplash } from "./templateBuilder";
 
 export const BLOCK_WIDTH = 500;

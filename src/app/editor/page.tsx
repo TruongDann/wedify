@@ -4,9 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ConfigProvider, Spin, App } from "antd";
 import viVN from "antd/locale/vi_VN";
-import Left from "@/components/editor/panels/Left";
-import Right from "@/components/editor/panels/Right";
-import { useEditorStore, createImageElement } from "@/store/editorStore";
+import Left from "@/features/editor/panels/Left";
+import Right from "@/features/editor/panels/Right";
+import { useEditorStore, createImageElement, GRID_SIZE_MIN, GRID_SIZE_MAX } from "@/features/editor/store/editorStore";
 import {
   EditorHeader,
   EditorSidebar,
@@ -14,16 +14,21 @@ import {
   PreviewStage,
   QuickReplaceBar,
   CanvasHeightControl,
+  CanvasRulers,
+  CanvasSideToolbar,
+  ZoomControl,
   type TabKey,
-} from "./components";
-import { useDraftAutosave } from "./useDraftAutosave";
+} from "@/features/editor/components";
+import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
 import { userAuth } from "@/lib/auth";
-import { FallingEffectLayer } from "@/components/card/FallingEffectLayer";
-import { ZoomIn, ZoomOut } from "lucide-react";
-import ElementToolbar from "@/components/editor/ElementToolbar";
+import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
+import ElementToolbar from "@/features/editor/components/ElementToolbar";
+
+/** Khóa localStorage nhớ thước kẻ / lưới */
+const VIEW_OPTIONS_KEY = "wedify:editor-view";
 
 // Dynamic import EditorCanvas vì Konva cần window
-const EditorCanvas = dynamic(() => import("@/components/editor/EditorCanvas"), {
+const EditorCanvas = dynamic(() => import("@/features/editor/components/EditorCanvas"), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center min-h-100">
@@ -47,7 +52,37 @@ const EditorPage: React.FC = () => {
     elements,
     canvasSettings,
     setCanvasSettings,
+    viewOptions,
+    setViewOption,
   } = useEditorStore();
+  const canvasScrollRef = useRef<HTMLDivElement>(null);
+
+  // Nhớ lựa chọn thước kẻ / lưới theo trình duyệt (chỉ là tiện ích hiển thị, không thuộc thiệp)
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(VIEW_OPTIONS_KEY) ?? "null");
+      if (saved && typeof saved === "object") {
+        if (typeof saved.rulers === "boolean") setViewOption("rulers", saved.rulers);
+        if (typeof saved.grid === "boolean") setViewOption("grid", saved.grid);
+        if (typeof saved.gridColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.gridColor)) {
+          setViewOption("gridColor", saved.gridColor);
+        }
+        if (typeof saved.gridSize === "number" && saved.gridSize >= GRID_SIZE_MIN && saved.gridSize <= GRID_SIZE_MAX) {
+          setViewOption("gridSize", Math.round(saved.gridSize));
+        }
+      }
+    } catch {
+      // Bộ nhớ trình duyệt bị chặn: dùng mặc định
+    }
+    return useEditorStore.subscribe((state, prev) => {
+      if (state.viewOptions === prev.viewOptions) return;
+      try {
+        localStorage.setItem(VIEW_OPTIONS_KEY, JSON.stringify(state.viewOptions));
+      } catch {
+        // Bỏ qua: chỉ là tiện ích
+      }
+    });
+  }, [setViewOption]);
 
   const { status: saveStatus, flush } = useDraftAutosave();
 
@@ -161,7 +196,21 @@ const EditorPage: React.FC = () => {
         return;
       }
 
+      // Shift+R: bật/tắt thước kẻ (như Figma)
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && key === "r") {
+        e.preventDefault();
+        store.setViewOption("rulers", !store.viewOptions.rulers);
+        return;
+      }
+
       if (!(e.ctrlKey || e.metaKey)) return;
+
+      // Ctrl+': bật/tắt lưới (như Figma)
+      if (e.key === "'") {
+        e.preventDefault();
+        store.setViewOption("grid", !store.viewOptions.grid);
+        return;
+      }
 
       if (key === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -241,44 +290,14 @@ const EditorPage: React.FC = () => {
 
   // Panel trái/phải trượt gọn lại khi xem trước
   const panelSlide =
-    "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none";
+    "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-smooth motion-reduce:transition-none";
 
   const zoomControl = (
-    <div
-      className="pointer-events-auto flex flex-col items-center gap-2 rounded-full bg-white px-1.5 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.18)]"
-      role="group"
-      aria-label="Thu phóng khung thiết kế"
-    >
-      <button
-        type="button"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
-        onClick={() => changeCanvasZoom(0.1)}
-        disabled={canvasZoom >= 2}
-        aria-label="Phóng to"
-        title="Phóng to"
-      >
-        <ZoomIn size={18} />
-      </button>
-      <button
-        type="button"
-        className="text-xs tabular-nums text-ink"
-        onClick={() => setCanvasZoom(1)}
-        aria-label={`Thu phóng ${Math.round(canvasZoom * 100)} phần trăm, bấm để đặt lại`}
-        title="Đặt lại về 100%"
-      >
-        {Math.round(canvasZoom * 100)}%
-      </button>
-      <button
-        type="button"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
-        onClick={() => changeCanvasZoom(-0.1)}
-        disabled={canvasZoom <= 0.25}
-        aria-label="Thu nhỏ"
-        title="Thu nhỏ"
-      >
-        <ZoomOut size={18} />
-      </button>
-    </div>
+    <ZoomControl
+      zoom={canvasZoom}
+      onZoomChange={changeCanvasZoom}
+      onZoomReset={() => setCanvasZoom(1)}
+    />
   );
 
   return (
@@ -327,15 +346,32 @@ const EditorPage: React.FC = () => {
               {previewMode ? (
                 <PreviewStage zoom={canvasZoom} zoomControl={zoomControl} />
               ) : (
-                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-40 flex flex-col items-end gap-3">
-                  {zoomControl}
-                  <div className="w-full flex justify-start">
+                <>
+                  {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
+                  <div className="pointer-events-none absolute inset-3 z-40 flex flex-col gap-3">
+                    <div className="flex min-h-0 flex-1 justify-end pt-6">
+                      <CanvasSideToolbar
+                        zoom={canvasZoom}
+                        onZoomChange={changeCanvasZoom}
+                        onZoomReset={() => setCanvasZoom(1)}
+                        onOpenTab={(tab) => {
+                          setActiveTab(tab);
+                          setIsLeftPanelOpen(true);
+                        }}
+                      />
+                    </div>
                     <QuickReplaceBar elements={elements} />
                   </div>
-                </div>
+                </>
+              )}
+              {!previewMode && viewOptions.rulers && (
+                <CanvasRulers scrollRef={canvasScrollRef} zoom={canvasZoom} />
               )}
               <div
-                className={`absolute inset-0 overflow-auto px-6 pt-8 pb-44 flex flex-col items-center ${previewMode ? "hidden" : "editor-stage-in"}`}
+                ref={canvasScrollRef}
+                className={`absolute inset-0 overflow-auto pb-44 flex flex-col items-center ${
+                  viewOptions.rulers ? "pl-10 pr-6 pt-10" : "px-6 pt-8"
+                } ${previewMode ? "hidden" : "editor-stage-in"}`}
               >
                 <div className="relative">
                   <div
@@ -352,7 +388,7 @@ const EditorPage: React.FC = () => {
                         transformOrigin: "top left",
                       }}
                     >
-                      <EditorCanvas canvasHeight={canvasSettings.height} />
+                      <EditorCanvas canvasHeight={canvasSettings.height} zoom={canvasZoom} />
                       {/* Chạy thử hiệu ứng rơi khi đang ở tab Hiệu ứng */}
                       {activeTab === "effect" && canvasSettings.fallingEffect && (
                         <FallingEffectLayer effect={canvasSettings.fallingEffect} />

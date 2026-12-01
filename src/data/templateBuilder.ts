@@ -16,7 +16,7 @@ import {
   createImageElement,
   createTextElement,
   createWidgetElement,
-} from "@/store/helpers/elementHelpers";
+} from "@/features/editor/store/helpers/elementHelpers";
 
 export const WHITE = "#ffffff";
 export const INK = "#1f1f1f";

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { App, ConfigProvider, Spin } from "antd";
 
-const AdminRoot = dynamic(() => import("@/admin/navigation/AdminRoot"), {
+const AdminRoot = dynamic(() => import("@/features/admin/navigation/AdminRoot"), {
   ssr: false,
   loading: () => <div className="grid min-h-screen place-items-center"><Spin size="large" /></div>,
 });

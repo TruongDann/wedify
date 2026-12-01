@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { userAuth } from "@/lib/auth";
+import { EmptyState } from "@/features/dashboard/ui";
 import { INVITE_TEMPLATES, fillInviteMessage, templateForGroup } from "@/lib/inviteMessage";
 
 type GuestGroup = "FAMILY" | "FRIEND" | "COLLEAGUE" | "OTHER";
@@ -440,7 +441,9 @@ export default function GuestManagementPage() {
 
         <Space direction="vertical" className="w-full">
           {filteredGuests.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Chưa có khách nào trong nhóm này.</div>
+            <div className="rounded-xl border border-line bg-white">
+              <EmptyState illustration="empty-invitations" title="Chưa có khách nào trong nhóm này" className="py-6!" />
+            </div>
           ) : (
             filteredGuests.map((guest) => {
               const publicLink = guestLink(guest);
