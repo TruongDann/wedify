@@ -26,6 +26,15 @@
   --font-ui: 'SN Pro Variable', 'SN Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --width-sidebar: 85px;
+
+  /*
+   * Chuyển động — một đường cong cho toàn bộ giao diện (nhanh lúc đầu, êm lúc dừng, không nảy).
+   * `ease-smooth` cho mọi transition; mọi `transition-*` không ghi thời lượng dùng 200ms.
+   * Thời lượng: 150ms (hover, nhấn), 200ms (đổi trạng thái nhỏ), 300ms (mở/gập, trượt panel).
+   */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -54,6 +63,13 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #8E7CF0;
+}
+
+/* Left panel: always reserve the scrollbar gutter so content width doesn't
+   jump when a tab's content starts/stops overflowing. Covers nested tab scrollers too. */
+.left-panel-scroll,
+.left-panel-scroll .overflow-y-auto {
+  scrollbar-gutter: stable;
 }
 
 /* Hide scrollbar utility */
@@ -160,12 +176,63 @@ body {
 }
 
 .editor-stage-in {
-  animation: editorStageIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: editorStageIn 0.3s var(--ease-smooth) both;
+}
+
+/* Nội dung vừa đổi (đổi tab panel, hiện thước, mở trang): mờ dần lên, trượt nhẹ 4px */
+@keyframes editorFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.editor-fade-in {
+  animation: editorFadeIn 0.2s var(--ease-smooth) both;
+}
+
+.page-enter {
+  animation: editorFadeIn 0.3s var(--ease-smooth) both;
+}
+
+/*
+ * Nhấn nút: thu nhỏ rất nhẹ cho cảm giác bấm. Dùng thuộc tính `scale` (không phải transform)
+ * nên không đè lên translate/rotate của nút.
+ */
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  scale: 0.97;
+}
+
+/* Trang chủ: ảnh minh hoạ lơ lửng nhẹ */
+@keyframes homeFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.home-float {
+  animation: homeFloat 6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor-stage-in {
+  .home-float,
+  .editor-stage-in,
+  .editor-fade-in,
+  .page-enter {
     animation: none;
+  }
+  button:active,
+  [role="button"]:active {
+    scale: none;
   }
 }
 
@@ -177,4 +244,18 @@ body {
 /* Konva canvas container */
 .konvajs-content {
   @apply rounded-sm overflow-hidden;
+}
+
+/* Bảng trong dashboard (DataTable): đầu bảng 13px nền nhạt, bỏ bo góc riêng của antd */
+.dashboard-table .ant-table-thead > tr > th {
+  background: var(--color-surface-subtle);
+  color: var(--color-ink-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+.dashboard-table .ant-table-thead > tr > th::before {
+  display: none;
+}
+.dashboard-table .ant-table-pagination.ant-pagination {
+  margin: 12px 16px;
 }

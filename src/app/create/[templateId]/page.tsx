@@ -18,7 +18,7 @@ import {
   profileFromForm,
   type GuidedFormValues,
 } from "@/data/templateForm";
-import GuidedPreview from "@/components/invitation/GuidedPreview";
+import GuidedPreview from "@/features/invitation/components/GuidedPreview";
 
 const { TextArea } = Input;
 const BRAND = "#ef4565";

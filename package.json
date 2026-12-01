@@ -9,7 +9,8 @@
     "lint": "eslint",
     "graphics:manifest": "node scripts/generate-graphics-manifest.mjs",
     "typecheck": "tsc --noEmit",
-    "ship": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ship.ps1"
+    "ship": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ship.ps1",
+    "prepare": "node scripts/setup-git-hooks.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.0",
@@ -26,7 +27,9 @@
     "jspdf": "^4.2.1",
     "konva": "^10.0.12",
     "lodash": "^4.17.21",
+    "lucide": "^1.84.0",
     "lucide-react": "^0.562.0",
+    "morphicons": "^2.0.2",
     "next": "16.1.1",
     "qrcode.react": "^4.2.0",
     "react": "19.2.3",

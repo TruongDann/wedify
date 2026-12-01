@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CardViewer } from "@/components/card";
+import { CardViewer } from "@/features/card";
 import { loadDraft, onDraftChanged } from "@/lib/draftStore";
 import { CardDocument } from "@/types/editor";
 

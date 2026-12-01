@@ -1,216 +1,138 @@
 "use client";
 
-import { Alert, Button, Card, Col, Progress, Row, Space, Tag, Typography } from "antd";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { userAuth } from "@/lib/auth";
+import { useMemo } from "react";
+import Link from "next/link";
+import { Button, Skeleton } from "antd";
+import { Banknote, Gift, Heart, History, Landmark, Mails, Wallet } from "lucide-react";
+import {
+  api,
+  fetchInvitations,
+  fetchPerInvitation,
+  fetchWallet,
+  formatNumber,
+  formatRelative,
+  formatVnd,
+  useDashboardQuery,
+  type Gift as GiftItem,
+  type GiftList,
+} from "@/features/dashboard/api";
+import { Callout, Card, EmptyState, ErrorState, LinkList, PageHeader, StatCard } from "@/features/dashboard/ui";
 
-type InvitationSummary = {
-  id: string;
-  title: string;
-  giftTotal: number;
-  wishCount: number;
-  guestCount: number;
-};
+interface GiftRow extends GiftItem {
+  invitationTitle: string;
+}
 
-type WishEntry = {
-  id: string;
-  invitationId: string;
-  invitationTitle?: string;
-  guestName: string;
-  message: string;
-  isHidden: boolean;
-  createdAt: string;
-};
+interface HeartInfo {
+  receivedHearts: number;
+  heartBalance: number;
+  cashoutRateVnd: number;
+}
 
-export default function DashboardGiftsPage() {
-  const router = useRouter();
-  const [items, setItems] = useState<InvitationSummary[]>([]);
-  const [wishes, setWishes] = useState<WishEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const invitations = await userAuth.apiFetch<Array<{ id: string; title: string; _count?: { guests?: number } }>>("/invitations/mine");
-
-        const results = await Promise.all(
-          invitations.map(async (invitation) => {
-            const [giftData, wishData] = await Promise.all([
-              userAuth.apiFetch<{ total?: number; gifts?: Array<{ amount?: number }> }>(`/invitations/${invitation.id}/gifts`),
-              userAuth.apiFetch<Array<{ id: string; guestName?: string; message?: string; invitationId?: string; isHidden?: boolean; createdAt?: string; invitation?: { title?: string } }>>(`/invitations/${invitation.id}/wishes`),
-            ]);
-
-            const giftTotal = Number(giftData.total ?? (giftData.gifts ?? []).reduce((sum, item) => sum + Number(item.amount ?? 0), 0));
-            return {
-              id: invitation.id,
-              title: invitation.title,
-              giftTotal,
-              wishCount: wishData.length,
-              guestCount: invitation._count?.guests ?? 0,
-            };
-          }),
-        );
-
-        const allWishes = (await Promise.all(
-          invitations.map(async (invitation) => {
-            const data = await userAuth.apiFetch<Array<{ id: string; guestName?: string; message?: string; isHidden?: boolean; createdAt?: string; invitationId?: string }>>(`/invitations/${invitation.id}/wishes`);
-            return data.map((wish) => ({
-              id: wish.id,
-              invitationId: wish.invitationId ?? invitation.id,
-              invitationTitle: invitation.title,
-              guestName: wish.guestName ?? "Khách mời",
-              message: wish.message ?? "",
-              isHidden: Boolean(wish.isHidden),
-              createdAt: wish.createdAt ?? new Date().toISOString(),
-            }));
-          }),
-        )).flat();
-
-        setItems(results);
-        setWishes(allWishes);
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Không thể tải dữ liệu quà & lời chúc";
-        if (message.includes("hết hạn") || message.includes("đăng nhập")) {
-          router.push("/login");
-          return;
-        }
-        setError(message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
-  }, [router]);
-
-  const summary = useMemo(() => {
-    const totalGiftAmount = items.reduce((sum, item) => sum + item.giftTotal, 0);
-    const totalWishes = items.reduce((sum, item) => sum + item.wishCount, 0);
-    const totalGuests = items.reduce((sum, item) => sum + item.guestCount, 0);
-    return [
-      { label: "Tổng quà mừng", value: `${new Intl.NumberFormat("vi-VN").format(totalGiftAmount)}đ`, tone: "pink" },
-      { label: "Lời chúc mới", value: String(totalWishes), tone: "blue" },
-      { label: "Đã xác nhận", value: String(totalGuests), tone: "green" },
-      { label: "Thiệp đang theo dõi", value: String(items.length), tone: "gold" },
-    ];
-  }, [items]);
-
-  const toggleWishVisibility = async (wishId: string, nextHidden: boolean) => {
-    await userAuth.apiFetch(`/wishes/${wishId}/hidden`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isHidden: nextHidden }),
-    });
-
-    setWishes((current) =>
-      current.map((wish) =>
-        wish.id === wishId ? { ...wish, isHidden: nextHidden } : wish,
-      ),
+export default function GiftsPage() {
+  const { data, loading, error, reload } = useDashboardQuery(async () => {
+    const invitations = await fetchInvitations();
+    const [lists, wallet, hearts] = await Promise.all([
+      fetchPerInvitation<GiftList>(invitations, (id) => `/invitations/${id}/gifts`),
+      fetchWallet(),
+      api<HeartInfo>("/hearts/me").catch(() => null),
+    ]);
+    const gifts: GiftRow[] = lists.flatMap(({ invitation, data: list }) =>
+      (list?.gifts ?? []).map((gift) => ({ ...gift, invitationTitle: invitation.title })),
     );
-  };
+    return { gifts, wallet, hearts, invitationsWithGifts: lists.filter(({ data: list }) => list?.gifts.length).length };
+  });
 
-  if (loading) {
-    return <Card loading title="Đang tải dữ liệu quà & lời chúc" />;
-  }
-
-  if (error) {
-    return <Alert type="error" message={error} showIcon />;
-  }
-
-  const visibleProgress = items.length ? Math.min(100, Math.round((items.filter((item) => item.wishCount > 0).length / items.length) * 100)) : 0;
-  const giftProgress = items.length ? Math.min(100, Math.round((items.reduce((sum, item) => sum + item.giftTotal, 0) / Math.max(1, items.length * 5000000)) * 100)) : 0;
+  const gifts = useMemo(
+    () => [...(data?.gifts ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [data],
+  );
+  const totalValue = gifts.reduce((sum, gift) => sum + Number(gift.amount ?? 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <Typography.Title level={3} className="!mb-1">Quà & lời chúc</Typography.Title>
-        <Typography.Text type="secondary">Theo dõi tổng quà mừng, lời chúc và trạng thái hiển thị trên thiệp của bạn.</Typography.Text>
+    <>
+      <PageHeader title="Quà tặng & mừng cưới" description="Theo dõi quà khách gửi qua thiệp và rút về tài khoản ngân hàng." />
+
+      {error && <ErrorState message={error} onRetry={reload} />}
+
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          highlight
+          icon={Wallet}
+          label="Số dư có thể rút"
+          loading={loading}
+          value={formatVnd(data?.wallet.balance ?? 0)}
+          hint={data?.hearts ? `${formatNumber(data.hearts.receivedHearts)} tim chờ quy đổi` : undefined}
+          action={
+            <Link href="/dashboard/wallet">
+              <Button type="primary" shape="round" size="small">
+                Xem ví
+              </Button>
+            </Link>
+          }
+        />
+        <StatCard icon={Gift} label="Quà đã nhận" loading={loading} value={formatNumber(gifts.length)} hint="Từ tất cả thiệp của bạn" />
+        <StatCard icon={Banknote} label="Tổng giá trị quà" loading={loading} value={formatVnd(totalValue)} hint="Gồm chuyển khoản và quà tim" />
+        <StatCard icon={Mails} label="Thiệp có quà" loading={loading} value={formatNumber(data?.invitationsWithGifts ?? 0)} hint="Số thiệp đã nhận quà" />
       </div>
 
-      <Row gutter={[16, 16]}>
-        {summary.map((item) => (
-          <Col xs={24} sm={12} lg={6} key={item.label}>
-            <Card className="shadow-sm">
-              <div className="text-sm text-slate-500">{item.label}</div>
-              <div className={`mt-3 text-2xl font-bold ${
-                item.tone === "pink" ? "text-pink-600" : item.tone === "blue" ? "text-blue-600" : item.tone === "green" ? "text-emerald-600" : "text-amber-600"
-              }`}>{item.value}</div>
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <Callout className="mb-6">
+        Quà chuyển khoản đi thẳng vào tài khoản ngân hàng ghi trên thiệp. Quà tim được cộng vào ví Wedify
+        {data?.hearts ? ` (1 tim = ${formatVnd(data.hearts.cashoutRateVnd)})` : ""} và rút được về ngân hàng.
+      </Callout>
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={14}>
-          <Card title="Quà mừng theo thiệp" className="shadow-sm">
-            <Space direction="vertical" className="w-full">
-              {items.length === 0 ? (
-                <div className="text-slate-500">Chưa có thiệp nào để hiển thị quà mừng.</div>
-              ) : (
-                items.map((item) => (
-                  <div key={item.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                      <div>
-                        <div className="font-semibold text-slate-800">{item.title}</div>
-                        <div className="text-sm text-slate-500">{item.guestCount} khách mời</div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card title="Quà gần đây" className="lg:col-span-8">
+          {loading ? (
+            <Skeleton active paragraph={{ rows: 4 }} title={false} />
+          ) : gifts.length === 0 ? (
+            <EmptyState
+              illustration="empty-gifts"
+              title="Chưa có quà nào"
+              description="Chia sẻ thiệp để khách mời có thể gửi quà và lời chúc ngay trên thiệp."
+              action={
+                <Link href="/dashboard/invitations">
+                  <Button shape="round">Thiệp của tôi</Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="-mx-2 divide-y divide-line-subtle">
+              {gifts.slice(0, 12).map((gift) => {
+                const isHeart = gift.type !== "BANK_QR";
+                return (
+                  <div key={gift.id} className="flex items-start gap-3 rounded-lg px-2 py-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link">
+                      {isHeart ? <Heart size={16} /> : <Banknote size={16} />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-ink">{gift.senderName || "Khách mời"}</span>
+                        <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                          {isHeart && gift.hearts ? `${formatNumber(gift.hearts)} tim` : formatVnd(gift.amount)}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Tag color="pink">{item.wishCount} lời chúc</Tag>
-                        <span className="font-semibold text-slate-800">{new Intl.NumberFormat("vi-VN").format(item.giftTotal)}đ</span>
+                      {gift.message && <p className="mt-0.5 mb-0 line-clamp-2 text-[13px] text-ink-2">{gift.message}</p>}
+                      <div className="mt-0.5 text-xs text-ink-3">
+                        {gift.invitationTitle} · {formatRelative(gift.createdAt)}
                       </div>
                     </div>
                   </div>
-                ))
-              )}
-            </Space>
-          </Card>
-        </Col>
-
-        <Col xs={24} lg={10}>
-          <Card title="Tình trạng hiển thị" className="shadow-sm">
-            <Space direction="vertical" className="w-full">
-              <div>
-                <div className="mb-1 flex justify-between text-sm"><span>Thiệp có lời chúc</span><b>{visibleProgress}%</b></div>
-                <Progress percent={visibleProgress} strokeColor="#f25f7c" status="active" />
-              </div>
-              <div>
-                <div className="mb-1 flex justify-between text-sm"><span>Quà mừng đã ghi nhận</span><b>{giftProgress}%</b></div>
-                <Progress percent={giftProgress} strokeColor="#5b7cfa" status="active" />
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">
-                {items.length === 0 ? "Chưa có dữ liệu từ khách mời." : "Hệ thống đang ghi nhận dữ liệu quà mừng và lời chúc từ các thiệp của bạn."}
-              </div>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
-
-      <Card title="Duyệt lời chúc công khai" className="shadow-sm">
-        <Space direction="vertical" className="w-full">
-          {wishes.length === 0 ? (
-            <div className="text-slate-500">Chưa có lời chúc nào.</div>
-          ) : (
-            wishes.map((wish) => (
-              <div key={wish.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <div className="font-semibold text-slate-800">{wish.guestName}</div>
-                    <div className="text-xs text-slate-500">{wish.invitationTitle ?? "Thiệp của tôi"}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Tag color={wish.isHidden ? "default" : "green"}>{wish.isHidden ? "Đã ẩn" : "Hiển thị"}</Tag>
-                    <Button size="small" onClick={() => toggleWishVisibility(wish.id, !wish.isHidden)}>{wish.isHidden ? "Hiện lại" : "Ẩn"}</Button>
-                  </div>
-                </div>
-                <p className="mt-3 text-sm leading-7 text-slate-600">{wish.message}</p>
-                <div className="mt-2 text-xs text-slate-400">{new Date(wish.createdAt).toLocaleDateString("vi-VN")}</div>
-              </div>
-            ))
+                );
+              })}
+            </div>
           )}
-        </Space>
-      </Card>
-    </div>
+        </Card>
+
+        <Card title="Quản lý" className="self-start lg:col-span-4">
+          <LinkList
+            items={[
+              { href: "/dashboard/wallet", label: "Số dư & giao dịch", icon: Wallet },
+              { href: "/dashboard/wallet#withdraw", label: "Tài khoản ngân hàng", icon: Landmark },
+              { href: "/dashboard/wallet#history", label: "Lịch sử rút tiền", icon: History },
+            ]}
+          />
+        </Card>
+      </div>
+    </>
   );
 }

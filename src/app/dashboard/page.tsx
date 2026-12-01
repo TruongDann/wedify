@@ -1,320 +1,211 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import dayjs from "dayjs";
-import { Badge, Button, Card, Col, DatePicker, Form, Input, Modal, Progress, Row, Space, Statistic, Table, Tag, Typography } from "antd";
+import Link from "next/link";
+import { Button, Skeleton, Tag } from "antd";
 import {
-  ArrowRightOutlined,
-  CopyOutlined,
-  GiftOutlined,
-  HeartOutlined,
-  LinkOutlined,
-  TeamOutlined,
-  WalletOutlined,
-} from "@ant-design/icons";
-import { userAuth } from "@/lib/auth";
+  CalendarCheck,
+  Eye,
+  Gift,
+  Heart,
+  LayoutTemplate,
+  Mails,
+  MessageSquareHeart,
+  PlaySquare,
+  Plus,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  fetchInvitations,
+  fetchPerInvitation,
+  fetchWallet,
+  formatDate,
+  formatVnd,
+  INVITATION_STATUS,
+  invitationEditHref,
+  PLAN_NAME,
+  useDashboardQuery,
+  type GiftList,
+  type RsvpStats,
+} from "@/features/dashboard/api";
+import { displayName, useDashboardSession } from "@/features/dashboard/session";
+import { InvitationThumb } from "@/features/dashboard/components/InvitationThumb";
+import { Card, CardLink, EmptyState, ErrorState, Illustration, LinkList, PageHeader, UsageMeter } from "@/features/dashboard/ui";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-
-type InvitationRow = {
-  id: string;
-  title: string;
-  status: string;
-  viewCount?: number;
-  eventDate?: string;
-  _count?: { guests?: number; wishes?: number };
-};
-
-const shortcuts = [
-  { label: "Tạo thiệp mới", href: "/editor", icon: <HeartOutlined />, type: "primary" },
-  { label: "Thiệp của tôi", href: "/dashboard/invitations", icon: <LinkOutlined />, type: "default" },
-  { label: "Quà & lời chúc", href: "/dashboard/gifts", icon: <GiftOutlined />, type: "default" },
-  { label: "Ví & rút tiền", href: "/dashboard/wallet", icon: <WalletOutlined />, type: "default" },
-  { label: "Hồ sơ cá nhân", href: "/dashboard/profile", icon: <TeamOutlined />, type: "default" },
+const SHORTCUTS: { href: string; label: string; description: string; icon: LucideIcon; external?: boolean }[] = [
+  { href: "/dashboard/templates", label: "Mẫu thiết kế", description: "Tìm mẫu cho lời mời của bạn", icon: LayoutTemplate },
+  { href: "/dashboard/templates?tab=favorite", label: "Mẫu yêu thích", description: "Xem lại những mẫu đã lưu", icon: Heart },
+  { href: "/dashboard/invitations", label: "Thiệp thực tế", description: "Thiệp bạn đã tạo và chia sẻ", icon: Mails },
+  { href: "https://www.youtube.com/results?search_query=wedify", label: "Video hướng dẫn", description: "Cách tạo thiệp trên YouTube", icon: PlaySquare, external: true },
 ];
 
-const statusMap: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: "Nháp", color: "default" },
-  PUBLISHED: { label: "Đang mở", color: "pink" },
-  ARCHIVED: { label: "Lưu trữ", color: "gold" },
-};
+export default function DashboardOverviewPage() {
+  const { me, tier } = useDashboardSession();
 
-export default function DashboardPage() {
-  const router = useRouter();
-  const [profile, setProfile] = useState({ name: "Người dùng", email: "" });
-  const [balance, setBalance] = useState(0);
-  const [recentInvitations, setRecentInvitations] = useState<InvitationRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [creatingInvitation, setCreatingInvitation] = useState(false);
-  const [form] = Form.useForm<{ title: string; eventDate?: string }>();
+  const { data, loading, error, reload } = useDashboardQuery(async () => {
+    const [invitations, wallet] = await Promise.all([fetchInvitations(), fetchWallet()]);
+    const [gifts, rsvp] = await Promise.all([
+      fetchPerInvitation<GiftList>(invitations, (id) => `/invitations/${id}/gifts`),
+      fetchPerInvitation<RsvpStats>(invitations, (id) => `/invitations/${id}/rsvp-stats`),
+    ]);
+    return {
+      invitations,
+      wallet,
+      wishCount: invitations.reduce((sum, item) => sum + (item._count?.wishes ?? 0), 0),
+      giftCount: gifts.reduce((sum, { data }) => sum + (data?.gifts.length ?? 0), 0),
+      attendingCount: rsvp.reduce((sum, { data }) => sum + (data?.attending ?? 0), 0),
+      viewCount: invitations.reduce((sum, item) => sum + (item.viewCount ?? 0), 0),
+    };
+  });
 
-  useEffect(() => {
-    const token = userAuth.getAccess();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    Promise.all([
-      fetch(`${API_BASE_URL}/auth/me`, {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      }),
-      fetch(`${API_BASE_URL}/wallet/me`, {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      }),
-      fetch(`${API_BASE_URL}/invitations/mine`, {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      }),
-    ])
-      .then(async ([userRes, walletRes, invitationsRes]) => {
-        const userData = await userRes.json().catch(() => ({}));
-        const walletData = await walletRes.json().catch(() => ({}));
-        const invitationData = await invitationsRes.json().catch(() => []);
-
-        if (userRes.ok && userData?.name) {
-          setProfile({ name: userData.name, email: userData.email || "" });
-        }
-        if (walletRes.ok && typeof walletData?.balance === "number") {
-          setBalance(walletData.balance);
-        }
-
-        const items = Array.isArray(invitationData) ? invitationData : invitationData.items ?? [];
-        setRecentInvitations(items.slice(0, 5).map((item: any) => ({
-          id: item.id,
-          title: item.title,
-          status: item.status,
-          viewCount: item.viewCount ?? 0,
-          eventDate: item.eventDate,
-          _count: item._count ?? { guests: 0, wishes: 0 },
-        })));
-      })
-      .catch(() => {
-        setProfile({ name: "Người dùng", email: "" });
-        setBalance(0);
-        setRecentInvitations([]);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  const stats = useMemo(() => {
-    const inviteCount = recentInvitations.filter((item) => item.status === "PUBLISHED").length;
-    const guestCount = recentInvitations.reduce((sum, item) => sum + Number(item._count?.guests ?? 0), 0);
-    const wishCount = recentInvitations.reduce((sum, item) => sum + Number(item._count?.wishes ?? 0), 0);
-    return [
-      { title: "Thiệp đang hoạt động", value: inviteCount },
-      { title: "Khách mời đã RSVP", value: guestCount },
-      { title: "Lời chúc mới", value: wishCount },
-      { title: "Tổng quà mừng", value: `${new Intl.NumberFormat("vi-VN").format(balance)}đ` },
-    ];
-  }, [balance, recentInvitations]);
-
-  const columns = [
-    { title: "Thiệp", dataIndex: "title", key: "title" },
-    { title: "Trạng thái", key: "status", render: (_: unknown, item: InvitationRow) => <Tag color={statusMap[item.status]?.color ?? "default"}>{statusMap[item.status]?.label ?? item.status}</Tag> },
-    { title: "Lượt xem", dataIndex: "viewCount", key: "viewCount" },
-    { title: "RSVP", dataIndex: "_count", key: "rsvp", render: (_: unknown, item: InvitationRow) => item._count?.guests ?? 0 },
-    { title: "Ngày sự kiện", key: "eventDate", render: (_: unknown, item: InvitationRow) => item.eventDate ? new Date(item.eventDate).toLocaleDateString("vi-VN") : "Chưa lên lịch" },
-    { title: "Hành động", key: "action", render: () => <Button type="link" icon={<ArrowRightOutlined />}>Chi tiết</Button> },
-  ];
-
-  const handleCreateInvitation = async (values?: { title?: string; eventDate?: string | { toISOString: () => string } }) => {
-    const token = userAuth.getAccess();
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-
-    setCreatingInvitation(true);
-
-    try {
-      const title = (values?.title || "Thiệp cưới của tôi").trim() || "Thiệp cưới của tôi";
-      const eventDateValue = values?.eventDate
-        ? (typeof values.eventDate === "string" ? values.eventDate : values.eventDate.toISOString())
-        : new Date().toISOString();
-
-      const payload = {
-        title,
-        contentJson: { canvasSettings: { width: 600, height: 3200, backgroundColor: "#ffffff", backgroundImage: null, backgroundSize: "cover", backgroundMusic: null, isMusicPlaying: false }, elements: [] },
-        location: "Chưa cập nhật",
-        eventDate: eventDateValue,
-        profileJson: {
-          templateName: "Moonlit Romance",
-          story: "Tình yêu là hành trình bắt đầu từ những điều nhỏ bé và dần lớn lên cùng nhau. Chúng tôi xin kính mời mọi người cùng chia sẻ niềm vui hạnh phúc trong ngày cưới của chúng tôi.",
-          gallery: [
-            "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80",
-          ],
-          timeline: [
-            { time: "09:00", title: "Tiếp đón khách", note: "Đón khách và chào hỏi tại sảnh chính" },
-            { time: "11:00", title: "Lễ cưới", note: "Lễ thành hôn theo nghi thức gia đình" },
-            { time: "13:30", title: "Tiệc cưới", note: "Ăn uống, chúc mừng và chụp ảnh" },
-          ],
-        },
-      };
-
-      const response = await fetch(`${API_BASE_URL}/invitations`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Không thể tạo thiệp");
-      setCreateModalOpen(false);
-      form.resetFields();
-      router.push(`/editor?id=${encodeURIComponent(data.id)}&title=${encodeURIComponent(data.title || payload.title)}`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Không thể tạo thiệp";
-      if (message.includes("hết hạn") || message.includes("đăng nhập") || message.includes("401")) {
-        router.push("/login");
-        return;
-      }
-      window.alert(message);
-    } finally {
-      setCreatingInvitation(false);
-    }
-  };
+  const recent = data?.invitations.slice(0, 3) ?? [];
+  const plan = me?.plan;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-pink-50 via-white to-white px-4 py-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-pink-100 bg-white/80 p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div>
-            <Typography.Title level={3} className="!mb-1">Chào mừng, {profile.name}</Typography.Title>
-            <Typography.Text type="secondary">Theo dõi thiệp, khách mời, quà mừng và doanh thu.</Typography.Text>
-          </div>
-          <Space>
-            <Button type="primary" size="large" onClick={() => setCreateModalOpen(true)} loading={loading}>Tạo thiệp mới</Button>
-            <Button icon={<CopyOutlined />} size="large">Sao chép link</Button>
-          </Space>
+    <>
+      <PageHeader
+        title={`Chào ${displayName(me)}`}
+        description="Theo dõi thiệp, lời chúc, quà mừng và khách tham dự ở một nơi."
+        action={
+          <Link href="/dashboard/templates">
+            <Button type="primary" shape="round" icon={<Plus size={16} />}>
+              Tạo thiệp mới
+            </Button>
+          </Link>
+        }
+      />
+
+      {error && <ErrorState message={error} onRetry={reload} />}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <Card title="Thiệp gần đây" action={<CardLink href="/dashboard/invitations">Tất cả thiệp</CardLink>}>
+            {loading ? (
+              <Skeleton active paragraph={{ rows: 3 }} />
+            ) : recent.length === 0 ? (
+              <div className="flex items-center gap-4 rounded-xl bg-surface-subtle p-5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold text-ink">Bắt đầu với lời mời đầu tiên của bạn</div>
+                  <p className="mt-1 mb-3.5 text-[13px] text-ink-3">
+                    Chọn một mẫu thiệp, điền thông tin và gửi tới những người thương.
+                  </p>
+                  <Link href="/dashboard/templates">
+                    <Button shape="round" size="small">
+                      Khám phá mẫu thiệp
+                    </Button>
+                  </Link>
+                </div>
+                <Illustration name="welcome-rings" size={104} className="hidden sm:block" />
+              </div>
+            ) : (
+              <div className="-mx-2 divide-y divide-line-subtle">
+                {recent.map((item) => {
+                  const status = INVITATION_STATUS[item.status] ?? { label: item.status, color: "default" };
+                  return (
+                    <Link
+                      key={item.id}
+                      href={invitationEditHref(item)}
+                      className="flex items-center gap-3.5 rounded-lg px-2 py-2.5 hover:bg-surface-subtle transition-colors"
+                    >
+                      <InvitationThumb item={item} className="h-14 w-11 shrink-0 rounded-lg" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-ink">{item.title}</div>
+                        <div className="mt-0.5 flex items-center gap-3 text-xs text-ink-3">
+                          <span>{item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày cưới"}</span>
+                          <span className="flex items-center gap-1">
+                            <Eye size={12} /> {item.viewCount ?? 0}
+                          </span>
+                        </div>
+                      </div>
+                      <Tag color={status.color} className="m-0! rounded-full!">
+                        {status.label}
+                      </Tag>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          <Card
+            title="Hạn mức & gói"
+            description={plan ? `Gói ${plan.name || PLAN_NAME[tier]}` : undefined}
+            action={
+              <Link href="/dashboard/plan">
+                <Button size="small" shape="round">
+                  Quản lý gói
+                </Button>
+              </Link>
+            }
+          >
+            {loading ? (
+              <Skeleton active paragraph={{ rows: 1 }} title={false} />
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <UsageMeter icon={Mails} label="Thiệp" used={data?.invitations.length ?? 0} limit={plan?.maxInvitations} />
+                <UsageMeter icon={Eye} label="Lượt xem" used={data?.viewCount ?? 0} limit={plan?.maxViews} />
+              </div>
+            )}
+          </Card>
+
+          <Card title="Lối tắt">
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {SHORTCUTS.map(({ href, label, description, icon: Icon, external }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                  className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-surface-subtle transition-colors"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-link">
+                    <Icon size={16} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink">{label}</span>
+                    <span className="block truncate text-xs text-ink-3">{description}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </Card>
         </div>
 
-        <Row gutter={[16, 16]}>
-          {stats.map((item) => (
-            <Col xs={24} sm={12} lg={6} key={item.title}>
-              <Card bordered={false} className="shadow-sm">
-                <Statistic title={item.title} value={item.value} />
-              </Card>
-            </Col>
-          ))}
-        </Row>
+        <div className="space-y-4 lg:col-span-4">
+          <Card title="Từ những người thương">
+            {loading ? (
+              <Skeleton active paragraph={{ rows: 3 }} title={false} />
+            ) : (
+              <LinkList
+                items={[
+                  { href: "/dashboard/wishes", label: "Lời chúc", icon: MessageSquareHeart, extra: data?.wishCount ?? 0 },
+                  { href: "/dashboard/gifts", label: "Quà tặng", icon: Gift, extra: data?.giftCount ?? 0 },
+                  { href: "/dashboard/rsvp", label: "Tham dự", icon: CalendarCheck, extra: data?.attendingCount ?? 0 },
+                  { href: "/dashboard/wallet", label: "Ví", icon: Wallet, extra: formatVnd(data?.wallet.balance ?? 0) },
+                ]}
+              />
+            )}
+          </Card>
 
-        <Row gutter={[16, 16]} className="mt-2">
-          <Col xs={24} lg={16}>
-            <Card title="Thiệp gần đây" className="shadow-sm">
-              <Table
-                columns={columns}
-                dataSource={recentInvitations}
-                loading={loading}
-                pagination={false}
-                rowKey="id"
-                locale={{ emptyText: "Bạn chưa có thiệp nào. Hãy tạo thiệp đầu tiên." }}
+          {tier !== "PREMIUM" && (
+            <Card>
+              <EmptyState
+                illustration="upgrade-premium"
+                title="Mở khoá toàn bộ mẫu thiệp"
+                description="Nâng cấp để dùng mẫu cao cấp, nhạc và font riêng, bỏ logo Wedify trên thiệp."
+                className="py-4!"
+                action={
+                  <Link href="/dashboard/plan">
+                    <Button type="primary" shape="round" size="small">
+                      Xem các gói
+                    </Button>
+                  </Link>
+                }
               />
             </Card>
-          </Col>
-
-          <Col xs={24} lg={8}>
-            <Card title="Thao tác nhanh" className="shadow-sm">
-              <Space direction="vertical" className="w-full">
-                {shortcuts.map((item) => (
-                  <Button key={item.label} type={item.type === "primary" ? "primary" : "default"} icon={item.icon} href={item.href} block size="large" className="justify-center">
-                    {item.label}
-                  </Button>
-                ))}
-              </Space>
-            </Card>
-
-            <Card title="Tình trạng hệ thống" className="mt-4 shadow-sm">
-              <Space direction="vertical" className="w-full">
-                <div>
-                  <div className="mb-1 flex justify-between text-sm"><span>Độ hoàn thiện thiệp</span><b>78%</b></div>
-                  <Progress percent={78} strokeColor="#f25f7c" status="active" />
-                </div>
-                <div>
-                  <div className="mb-1 flex justify-between text-sm"><span>Khách mời đăng ký</span><b>64%</b></div>
-                  <Progress percent={64} strokeColor="#5b7cfa" status="active" />
-                </div>
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span>Đã nhận quà mừng</span>
-                  <Tag color="green">24 giao dịch</Tag>
-                </div>
-              </Space>
-            </Card>
-          </Col>
-        </Row>
-
-        <Row gutter={[16, 16]} className="mt-2">
-          <Col xs={24} md={12}>
-            <Card title="Khách mời mới" className="shadow-sm">
-              <Space direction="vertical" className="w-full">
-                <div className="flex items-center justify-between rounded-xl bg-pink-50 p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-10 place-items-center rounded-full bg-white text-pink-500"><TeamOutlined /></div>
-                    <div>
-                      <div className="font-semibold">Nguyễn Thị Hà</div>
-                      <div className="text-sm text-gray-500">Đã xác nhận tham dự</div>
-                    </div>
-                  </div>
-                  <Badge status="success" text="RSVP" />
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-sky-50 p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-10 place-items-center rounded-full bg-white text-sky-500"><TeamOutlined /></div>
-                    <div>
-                      <div className="font-semibold">Trần Văn Nam</div>
-                      <div className="text-sm text-gray-500">Đã gửi lời chúc</div>
-                    </div>
-                  </div>
-                  <Badge status="processing" text="Mới" />
-                </div>
-              </Space>
-            </Card>
-          </Col>
-
-          <Col xs={24} md={12}>
-            <Card title="Ví của bạn" className="shadow-sm">
-              <Space direction="vertical" size={18} className="w-full">
-                <div className="rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 p-5 text-white">
-                  <div className="text-sm opacity-80">Số dư hiện tại</div>
-                  <div className="mt-2 text-3xl font-bold">{new Intl.NumberFormat("vi-VN").format(balance)}đ</div>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span>Đã rút</span>
-                  <b>4.600.000đ</b>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span>Chờ duyệt</span>
-                  <b>1.200.000đ</b>
-                </div>
-                <Button type="primary" block href="/dashboard/wallet">Yêu cầu rút tiền</Button>
-              </Space>
-            </Card>
-          </Col>
-        </Row>
-
-        <Modal
-          title="Tạo thiệp mới"
-          open={createModalOpen}
-          onCancel={() => setCreateModalOpen(false)}
-          footer={null}
-        >
-          <Form form={form} layout="vertical" onFinish={handleCreateInvitation} initialValues={{ title: "Thiệp cưới của tôi", eventDate: dayjs() }}>
-            <Form.Item label="Tên thiệp" name="title" rules={[{ required: true, message: "Vui lòng nhập tên thiệp" }]}> 
-              <Input placeholder="Ví dụ: Đám cưới Minh Anh & Hoàng Nam" />
-            </Form.Item>
-            <Form.Item label="Ngày sự kiện" name="eventDate">
-              <DatePicker className="w-full" format="DD/MM/YYYY" />
-            </Form.Item>
-            <div className="flex justify-end gap-2">
-              <Button onClick={() => setCreateModalOpen(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit" loading={creatingInvitation}>Tạo thiệp</Button>
-            </div>
-          </Form>
-        </Modal>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
