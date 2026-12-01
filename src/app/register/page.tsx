@@ -41,7 +41,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-pink-50 via-white to-white px-4 py-8">
-      <Card className="w-full max-w-lg shadow-lg" bordered={false}>
+      <Card className="w-full max-w-lg shadow-lg" variant="borderless">
         <Typography.Title level={2} className="!mb-2 text-center">Đăng ký</Typography.Title>
         <Typography.Text type="secondary" className="block text-center">Tạo tài khoản mới để làm thiệp cưới của bạn</Typography.Text>
 
