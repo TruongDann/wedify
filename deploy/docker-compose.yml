@@ -1,7 +1,9 @@
-# Wedify production stack. On the server: ~/wedify/{docker-compose.yml,.env,api.env}
-# Ingress (Cloudflare Tunnel / reverse proxy) points at:
-#   wedify.365home.vn       -> http://${BIND_IP}:${WEB_PORT}
-#   api-wedify.365home.vn   -> http://${BIND_IP}:${API_PORT}
+# Wedify production stack. On the server: ~/wedify/{docker-compose.yml,deploy.sh,.env,api.env}
+# docker-compose.yml and deploy.sh are copied from the repo on every deploy; .env and api.env live only on the server.
+# Ingress (Cloudflare tunnel "DMZ-Caddy-RP-tunnel") points at:
+#   wedify.365home.vn       -> http://192.168.100.5:${WEB_PORT}
+#   api-wedify.365home.vn   -> http://192.168.100.5:${API_PORT}
+# IMAGE_PREFIX/TAG are written into .env by deploy.sh, so `docker compose ...` in ~/wedify targets the live release.
 name: wedify
 
 services:
@@ -26,7 +28,7 @@ services:
       start_period: 30s
 
   api:
-    image: wedify-api:${TAG:-latest}
+    image: ${IMAGE_PREFIX:-wedify}-api:${TAG:-latest}
     restart: unless-stopped
     mem_limit: 512m
     env_file: api.env
@@ -40,17 +42,29 @@ services:
       - storage:/data/storage
     depends_on:
       mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/plans').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     ports:
       - "${BIND_IP:-127.0.0.1}:${API_PORT:-8111}:4000"
 
   web:
-    image: wedify-web:${TAG:-latest}
+    image: ${IMAGE_PREFIX:-wedify}-web:${TAG:-latest}
     restart: unless-stopped
     mem_limit: 384m
     environment:
       TZ: Asia/Ho_Chi_Minh
     depends_on:
-      - api
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     ports:
       - "${BIND_IP:-127.0.0.1}:${WEB_PORT:-8110}:3000"
 
