@@ -1,0 +1,28 @@
+# Self-hosted GitHub Actions runner for the Deploy workflow, on the server at ~/wedify-runner.
+# Runs as a container so it survives logout/reboot without systemd/sudo.
+# First start (registration token is valid 1 hour; the registration is persisted in the runner-data volume):
+#   RUNNER_TOKEN=$(gh api -X POST repos/TruongDann/wedify/actions/runners/registration-token --jq .token) docker compose up -d
+name: wedify-runner
+
+services:
+  runner:
+    image: myoung34/github-runner:ubuntu-noble
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      REPO_URL: https://github.com/TruongDann/wedify
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      RUNNER_NAME: wedify-prod-192-168-100-5
+      LABELS: wedify,production
+      RUNNER_SCOPE: repo
+      RUNNER_WORKDIR: /tmp/runner/work
+      CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
+      DISABLE_AUTOMATIC_DEREGISTRATION: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and outside, so deploy.sh and docker compose resolve ~/wedify identically.
+      - /home/khang/wedify:/home/khang/wedify
+      - runner-data:/runner/data
+
+volumes:
+  runner-data:
