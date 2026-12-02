@@ -30,6 +30,7 @@ Chủ đạo xanh tím, phối lavender, nền trắng.
 | `accent` | `#5865F2` | Hover nút chính; điểm cuối gradient (`from-primary to-accent`) cho nút đặc biệt (vd. "Xóa nền (AI)") |
 | `primary-soft` | `#EFEBFF` | Nền mục đang chọn (chip, ô biểu tượng), hover tiêu đề section |
 | `lavender` | `#C4B5FD` | Điểm nhấn trang trí, thanh cuộn |
+| `azure` / `azure-soft` | `#8DAAD6` / `#DCE6F4` | Nền xanh trời của hero trang chủ (chuyển xuống `surface-subtle`) |
 | `link` | `#4F5BEF` | Chữ dạng link, icon/nhãn đang chọn |
 | `ink` | `#1F2040` | Chữ chính, tiêu đề, icon mặc định |
 | `ink-2` | `#4A4C6A` | Chữ phụ đậm, tiêu đề mục nhỏ (`SectionTitle`) |

@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -11,6 +12,7 @@ import { randomUUID } from 'crypto';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../common/email/email.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -30,6 +32,7 @@ export class AuthService {
     private jwt: JwtService,
     private config: ConfigService,
     private emailService: EmailService,
+    private subscriptions: SubscriptionsService,
   ) {}
 
   private sanitizeUser<T extends { passwordHash: string | null }>(
@@ -201,7 +204,40 @@ export class AuthService {
     return { user: this.sanitizeUser(user), ...tokens };
   }
 
+  /**
+   * Chong "token substitution": access token phai do CHINH app Wedify xin (Google client ID /
+   * Facebook app ID), neu khong mot app khac co the dung token cua nguoi dung de dang nhap thay ho.
+   */
+  private async assertOAuthTokenAudience(provider: OAuthProvider, accessToken: string) {
+    if (provider === OAuthProvider.GOOGLE) {
+      const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+      if (!clientId) throw new ServiceUnavailableException('Chưa cấu hình đăng nhập Google (GOOGLE_CLIENT_ID)');
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      );
+      const info = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok || (info.aud !== clientId && info.azp !== clientId)) {
+        throw new UnauthorizedException('Token Google không hợp lệ');
+      }
+      return;
+    }
+
+    const appId = this.config.get<string>('FACEBOOK_APP_ID');
+    const appSecret = this.config.get<string>('FACEBOOK_APP_SECRET');
+    if (!appId || !appSecret) {
+      throw new ServiceUnavailableException('Chưa cấu hình đăng nhập Facebook (FACEBOOK_APP_ID/SECRET)');
+    }
+    const res = await fetch(
+      `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(`${appId}|${appSecret}`)}`,
+    );
+    const body = (await res.json().catch(() => ({}))) as { data?: { app_id?: string; is_valid?: boolean } };
+    if (!res.ok || !body.data?.is_valid || body.data.app_id !== appId) {
+      throw new UnauthorizedException('Token Facebook không hợp lệ');
+    }
+  }
+
   private async getOAuthProfile(provider: OAuthProvider, accessToken: string) {
+    await this.assertOAuthTokenAudience(provider, accessToken);
     const url = provider === OAuthProvider.GOOGLE
       ? 'https://www.googleapis.com/oauth2/v3/userinfo'
       : `https://graph.facebook.com/me?fields=id,name,email,picture&access_token=${encodeURIComponent(accessToken)}`;
@@ -284,6 +320,8 @@ export class AuthService {
   }
 
   async me(userId: string) {
+    // Goi tra phi het han thi chuyen ve Free truoc khi tra thong tin
+    await this.subscriptions.expireIfNeeded(userId);
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       include: { plan: true },

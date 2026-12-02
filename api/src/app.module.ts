@@ -10,6 +10,8 @@ import { HeartsModule } from './hearts/hearts.module';
 import { GuestsModule } from './guests/guests.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { PlansModule } from './plans/plans.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RsvpModule } from './rsvp/rsvp.module';
 import { TemplatesModule } from './templates/templates.module';
@@ -26,6 +28,8 @@ import { UploadsModule } from './uploads/uploads.module';
     AuthModule,
     UsersModule,
     PlansModule,
+    SubscriptionsModule,
+    PaymentsModule,
     TemplatesModule,
     ComponentsModule,
     InvitationsModule,
