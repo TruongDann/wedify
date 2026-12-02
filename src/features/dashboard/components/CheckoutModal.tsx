@@ -174,10 +174,11 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
         <>
           <div className="grid grid-cols-1 gap-6 pt-1 md:grid-cols-[240px_1fr]">
             <div className="flex flex-col items-center">
-              <div className="grid size-60 place-items-center overflow-hidden rounded-2xl border border-line bg-white p-2">
+              {/* VietQR "compact2" is portrait (540x640): account number and amount sit under the code, so keep its ratio. */}
+              <div className="flex aspect-[27/32] w-60 items-center justify-center overflow-hidden rounded-2xl border border-line bg-white p-2">
                 {order.qrUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={order.qrUrl} alt="Mã QR chuyển khoản" className="size-full object-contain" />
+                  <img src={order.qrUrl} alt="Mã QR chuyển khoản" className="max-h-full max-w-full object-contain" />
                 ) : (
                   <div className="flex flex-col items-center gap-2 px-4 text-center text-[13px] text-ink-3">
                     <QrCode size={32} />
