@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ConfigProvider, Spin, App } from "antd";
 import viVN from "antd/locale/vi_VN";
@@ -20,9 +20,11 @@ import {
   type TabKey,
 } from "@/features/editor/components";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
+import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
 import { userAuth } from "@/lib/auth";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import ElementToolbar from "@/features/editor/components/ElementToolbar";
+import type { EditorElement } from "@/types/editor";
 
 /** Khóa localStorage nhớ thước kẻ / lưới */
 const VIEW_OPTIONS_KEY = "wedify:editor-view";
@@ -56,6 +58,25 @@ const EditorPage: React.FC = () => {
     setViewOption,
   } = useEditorStore();
   const canvasScrollRef = useRef<HTMLDivElement>(null);
+  const canvasFrameRef = useRef<HTMLDivElement>(null);
+  /** Cuộn khung canvas để phần tử nằm giữa vùng nhìn. */
+  const scrollToElement = useCallback(
+    (el: EditorElement) => {
+      const scroller = canvasScrollRef.current;
+      const frame = canvasFrameRef.current;
+      if (!scroller || !frame) return;
+      const box = scroller.getBoundingClientRect();
+      const origin = frame.getBoundingClientRect();
+      const cx = origin.left - box.left + scroller.scrollLeft + (el.position.x + el.size.width / 2) * canvasZoom;
+      const cy = origin.top - box.top + scroller.scrollTop + (el.position.y + el.size.height / 2) * canvasZoom;
+      scroller.scrollTo({
+        left: Math.max(0, cx - scroller.clientWidth / 2),
+        top: Math.max(0, cy - scroller.clientHeight / 2),
+        behavior: "smooth",
+      });
+    },
+    [canvasZoom],
+  );
 
   // Nhớ lựa chọn thước kẻ / lưới theo trình duyệt (chỉ là tiện ích hiển thị, không thuộc thiệp)
   useEffect(() => {
@@ -122,6 +143,21 @@ const EditorPage: React.FC = () => {
       })
       .catch(() => undefined);
   }, []);
+
+  // Mở editor từ thư viện mẫu: /editor?template=... — nạp sau khi bản nháp đã khôi phục để không bị ghi đè,
+  // rồi bỏ tham số khỏi URL để tải lại trang không nạp mẫu lần nữa.
+  useEffect(() => {
+    if (saveStatus === "loading") return;
+    const params = new URLSearchParams(window.location.search);
+    const template = getEditorTemplate(params.get("template"));
+    if (!template || params.get("id")) return;
+    useEditorStore
+      .getState()
+      .loadTemplate(template.elements.map(withTemplateDefaults), { ...template.canvasSettings, isMusicPlaying: false });
+    params.delete("template");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [saveStatus]);
 
   // Chế độ xem trước: ẩn 2 panel, thay khung thiết kế bằng thiệp chạy thật (trang /preview).
   // Lưu bản nháp trước để /preview đọc được bản mới nhất.
@@ -354,13 +390,14 @@ const EditorPage: React.FC = () => {
                         zoom={canvasZoom}
                         onZoomChange={changeCanvasZoom}
                         onZoomReset={() => setCanvasZoom(1)}
+                        onFocusElement={scrollToElement}
                         onOpenTab={(tab) => {
                           setActiveTab(tab);
                           setIsLeftPanelOpen(true);
                         }}
                       />
                     </div>
-                    <QuickReplaceBar elements={elements} />
+                    <QuickReplaceBar elements={elements} onFocusElement={scrollToElement} />
                   </div>
                 </>
               )}
@@ -375,6 +412,7 @@ const EditorPage: React.FC = () => {
               >
                 <div className="relative">
                   <div
+                    ref={canvasFrameRef}
                     style={{
                       width: canvasSettings.width * canvasZoom,
                       height: canvasSettings.height * canvasZoom,

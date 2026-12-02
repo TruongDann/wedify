@@ -204,7 +204,7 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
 
       <div className={`mt-7 border-t pt-6 ${tone.divider}`}>
         <div className={`mb-3 text-xs font-semibold uppercase tracking-[0.08em] ${tone.label}`}>Hạn mức</div>
-        <ul className="m-0 list-none space-y-2.5 p-0">
+        <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
           {LIMIT_ROWS.map((row) => (
             <li key={row.label} className="flex items-center justify-between gap-3 text-sm">
               <span className={`flex items-center gap-2 ${tone.muted}`}>
@@ -217,7 +217,7 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
         </ul>
 
         <div className={`mt-6 mb-3 text-xs font-semibold uppercase tracking-[0.08em] ${tone.label}`}>Tính năng</div>
-        <ul className="m-0 list-none space-y-2.5 p-0">
+        <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
           {FEATURES.map((f) => {
             const on = Boolean(plan[f.key]);
             return (
@@ -325,7 +325,7 @@ export const PricingShowcase: React.FC = () => (
           Thiệp hiện đúng tên người nhận. Bạn biết khách đã mở thiệp hay chưa để nhắc khéo.
         </p>
 
-        <div aria-hidden className="mt-6 space-y-2.5">
+        <div aria-hidden className="mt-6 flex flex-col gap-2.5">
           {GUEST_SAMPLE.map((g, i) => (
             <div
               key={g.slug}

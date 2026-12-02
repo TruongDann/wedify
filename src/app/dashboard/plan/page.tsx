@@ -171,7 +171,7 @@ function PlanContent() {
           ]}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="rounded-2xl border border-primary/20 bg-primary-soft px-5 py-4.5 lg:col-span-5">
               <div className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -202,7 +202,7 @@ function PlanContent() {
               {loading ? (
                 <Skeleton active paragraph={{ rows: 2 }} title={false} />
               ) : (
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <UsageMeter icon={Mails} label="Số thiệp" used={data?.invitations.length ?? 0} limit={current?.maxInvitations} />
                   <UsageMeter icon={Eye} label="Lượt xem (tổng các thiệp)" used={views} limit={current?.maxViews} />
                 </div>
@@ -215,7 +215,7 @@ function PlanContent() {
               <Skeleton active paragraph={{ rows: 3 }} title={false} />
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   <li className="flex items-center gap-2 text-sm text-ink">
                     <ImageIcon size={15} className="text-ink-3" /> {limitText(current.maxImages, "ảnh mỗi thiệp")}
                   </li>
@@ -229,7 +229,7 @@ function PlanContent() {
                       : "Lưu thiệp không thời hạn"}
                   </li>
                 </ul>
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   {FEATURES.map((f) => (
                     <Feature key={f.key} on={Boolean(current[f.key])}>
                       {f.label}
@@ -262,7 +262,7 @@ function PlanContent() {
                       <div className="mt-2 text-2xl font-semibold text-ink tabular-nums">
                         {plan.price > 0 ? formatVnd(plan.price) : "Miễn phí"}
                       </div>
-                      <ul className="mt-4 mb-5 list-none space-y-2 p-0">
+                      <ul className="mt-4 mb-5 list-none flex flex-col gap-2 p-0">
                         <Feature on>{limitText(plan.maxInvitations, "thiệp")}</Feature>
                         <Feature on>{limitText(plan.maxViews, "lượt xem")}</Feature>
                         <Feature on>{limitText(plan.maxImages, "ảnh mỗi thiệp")}</Feature>

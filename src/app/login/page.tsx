@@ -53,7 +53,7 @@ export default function LoginPage() {
         <Typography.Text type="secondary" className="block text-center">Chào mừng bạn quay lại Wedify</Typography.Text>
 
         {error ? (
-          <Alert className="mt-4" type="error" showIcon message={error} />
+          <Alert className="mt-4!" type="error" showIcon message={error} />
         ) : null}
 
         <div className="mt-5">
@@ -70,7 +70,7 @@ export default function LoginPage() {
             <Input.Password size="large" placeholder="••••••••" />
           </Form.Item>
 
-          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2">
+          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2!">
             Đăng nhập
           </Button>
         </Form>

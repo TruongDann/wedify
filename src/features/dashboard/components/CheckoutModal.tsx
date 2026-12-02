@@ -166,7 +166,7 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
             Có hiệu lực đến <span className="font-medium text-ink">{formatDate(order.expiresAt)}</span>. Cảm ơn bạn đã
             tin dùng Wedify.
           </p>
-          <Button type="primary" shape="round" className="mt-6" onClick={onClose}>
+          <Button type="primary" shape="round" className="mt-6!" onClick={onClose}>
             Xong
           </Button>
         </div>

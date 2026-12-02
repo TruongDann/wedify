@@ -6,7 +6,7 @@ import type { Template } from "@/types/editor";
 
 const PublicCanvas = dynamic(() => import("./PublicCanvas"), { ssr: false });
 
-interface GuidedPreviewProps {
+interface TemplatePreviewProps {
   template: Template | null;
   /** Chiều rộng khung hiển thị (px). Chiều cao tự tính theo tỉ lệ điện thoại. */
   width?: number;
@@ -18,7 +18,7 @@ interface GuidedPreviewProps {
 }
 
 /** Khung điện thoại xem trước thiệp, cuộn bên trong giống trang xuất bản. */
-const GuidedPreview: React.FC<GuidedPreviewProps> = ({
+const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   template,
   width = 390,
   height = 780,
@@ -88,4 +88,4 @@ const GuidedPreview: React.FC<GuidedPreviewProps> = ({
   );
 };
 
-export default GuidedPreview;
+export default TemplatePreview;

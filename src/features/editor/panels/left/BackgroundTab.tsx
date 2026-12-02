@@ -120,7 +120,7 @@ export const BackgroundTab: React.FC = () => {
 
       <div className="flex-1 overflow-y-auto">
         {bgSubTab === "color" && (
-          <div className="p-4 space-y-6">
+          <div className="p-4 flex flex-col gap-6">
             {/* Màu trơn */}
             <section>
               <SectionTitle

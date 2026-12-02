@@ -1,5 +1,5 @@
 import { NotFoundException, Injectable } from '@nestjs/common';
-import { RsvpStatus } from '@prisma/client';
+import { InvitationStatus, RsvpStatus } from '@prisma/client';
 import { InvitationsService } from '../invitations/invitations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitPublicRsvpDto } from './dto/submit-public-rsvp.dto';
@@ -43,13 +43,15 @@ export class RsvpService {
     const invitation = await this.prisma.invitation.findUnique({
       where: { slug },
     });
-    if (!invitation) throw new NotFoundException('Không tìm thấy thiệp');
+    if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Không tìm thấy thiệp');
+    }
 
     const guest = await this.prisma.guest.create({
       data: { invitationId: invitation.id, name: dto.name.trim() },
     });
 
-    return this.prisma.rsvp.create({
+    const rsvp = await this.prisma.rsvp.create({
       data: {
         guestId: guest.id,
         status: dto.status,
@@ -58,6 +60,9 @@ export class RsvpService {
         respondedAt: new Date(),
       },
     });
+    // Tra token cua khach vua tao de trinh duyet luu lai: lan sau khach sua xac nhan qua
+    // POST guest-links/:token/rsvp (upsert) thay vi tao them mot Guest trung ten.
+    return { ...rsvp, guestToken: guest.personalizedToken };
   }
 
   // Host-facing - thong ke tong hop (muc 3.6: da gui/da xem/da xac nhan/tu choi/chua phan hoi).

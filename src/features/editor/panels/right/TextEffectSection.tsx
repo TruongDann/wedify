@@ -416,7 +416,7 @@ export const TextEffectSection: React.FC<TextEffectSectionProps> = ({
 
             {/* Curve Amount Slider - only show when curve is selected */}
             {textEffect.type === "curve" && (
-              <div className="mt-4 space-y-3 pt-3 border-t border-gray-100">
+              <div className="mt-4 flex flex-col gap-3 pt-3 border-t border-gray-100">
                 <PropertyRow label="Độ cong">
                   <Slider
                     value={textEffect.curveAmount || 0}
@@ -467,7 +467,7 @@ const EffectSettings: React.FC<EffectSettingsProps> = ({
   settings,
   onUpdate,
 }) => (
-  <div className="space-y-3 mb-4 pt-3 border-t border-gray-100">
+  <div className="flex flex-col gap-3 mb-4 pt-3 border-t border-gray-100">
     {settings.map((setting) => (
       <PropertyRow key={setting.key} label={setting.label}>
         <Slider

@@ -256,6 +256,13 @@ const cloneElements = (
     );
 };
 
+/**
+ * Một thao tác của người dùng có thể gọi saveHistory nhiều lần trong cùng một lượt sự kiện
+ * (vd. kéo cả nhóm: Konva bắn dragend / transformend cho từng phần tử). Các lần gọi đó được gộp
+ * thành một bước hoàn tác; hết lượt sự kiện (setTimeout 0) thì bước tiếp theo mới tách riêng.
+ */
+let historyBatchTimer: ReturnType<typeof setTimeout> | null = null;
+
 // =============================================================================
 // Store
 // =============================================================================
@@ -717,11 +724,15 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   // ---------------------------------------------------------------------------
   saveHistory: () => {
     const { elements, canvasSettings, history, historyIndex } = get();
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push({
+    const snapshot = {
       elements: JSON.parse(JSON.stringify(elements)),
       canvasSettings: { ...canvasSettings },
-    });
+    };
+    const newHistory = history.slice(0, historyIndex + 1);
+    // Cùng lượt sự kiện với lần lưu trước (và chưa hoàn tác): ghi đè bước cuối thay vì thêm bước mới
+    const merge = historyBatchTimer !== null && historyIndex >= 1 && historyIndex === history.length - 1;
+    if (merge) newHistory[newHistory.length - 1] = snapshot;
+    else newHistory.push(snapshot);
 
     // Keep only last 50 states
     if (newHistory.length > 50) {
@@ -732,6 +743,11 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       history: newHistory,
       historyIndex: newHistory.length - 1,
     });
+
+    if (historyBatchTimer) clearTimeout(historyBatchTimer);
+    historyBatchTimer = setTimeout(() => {
+      historyBatchTimer = null;
+    }, 0);
   },
 
   undo: () => {
@@ -742,6 +758,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         elements: JSON.parse(JSON.stringify(prevState.elements)),
         canvasSettings: { ...prevState.canvasSettings },
         historyIndex: historyIndex - 1,
+        selectedElementIds: [],
         selectedElementId: null,
       });
     }
@@ -755,6 +772,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         elements: JSON.parse(JSON.stringify(nextState.elements)),
         canvasSettings: { ...nextState.canvasSettings },
         historyIndex: historyIndex + 1,
+        selectedElementIds: [],
         selectedElementId: null,
       });
     }
