@@ -184,8 +184,12 @@ model Subscription {
   expiresAt     DateTime
   paymentStatus PaymentStatus @default(PENDING)
   amountPaid    Int
+  // Noi dung chuyen khoan de doi soat (null voi subscription Admin tao tay)
+  paymentCode   String?       @unique
+  paidAt        DateTime?
   createdAt     DateTime      @default(now())
 
+  @@index([userId, createdAt])
   @@map("subscriptions")
 }
 
@@ -512,4 +516,36 @@ model HeartTransaction {
 
   @@index([userId, createdAt])
   @@map("heart_transactions")
+}
+
+enum BankTransactionStatus {
+  MATCHED // da kich hoat goi / cong tim
+  ALREADY_PAID // don da thanh toan truoc do (webhook lap, chuyen 2 lan...)
+  UNDERPAID // chuyen thieu tien - can doi soat tay
+  UNMATCHED // khong tim thay ma don trong noi dung
+  NEEDS_REVIEW // don da hoan tien... - can doi soat tay
+}
+
+// Giao dich tien vao tai khoan nhan tien (SePay webhook). Khoa unique (provider, providerTxnId)
+// chong xu ly trung khi cong gui lai; cac dong UNMATCHED/UNDERPAID la danh sach can doi soat tay.
+model BankTransaction {
+  id              String                @id @default(uuid())
+  provider        String // "sepay"
+  providerTxnId   String
+  gateway         String?
+  accountNumber   String?
+  amount          Int
+  content         String                @db.Text
+  referenceCode   String?
+  transactionDate String?
+  paymentCode     String?
+  matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP"
+  matchedId       String?
+  status          BankTransactionStatus
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([provider, providerTxnId])
+  @@index([status, createdAt])
+  @@map("bank_transactions")
 }

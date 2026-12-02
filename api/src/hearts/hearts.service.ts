@@ -16,6 +16,7 @@ import {
 } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import type { BankSettleResult } from '../subscriptions/subscriptions.service';
 import {
   DEFAULT_GIFT_ITEMS,
   DEFAULT_HEART_BUY_VND,
@@ -124,13 +125,16 @@ export class HeartsService implements OnModuleInit {
 
   // Cong tim CHI MOT LAN: updateMany co dieu kien status=PENDING lam khoa idempotent o muc DB
   // (webhook goi lap lai se khong cong lan 2).
-  private async settleTopup(where: { id?: string; userId?: string }) {
+  private async settleTopup(
+    where: { id?: string; userId?: string },
+    claimable: HeartTopupStatus[] = [HeartTopupStatus.PENDING],
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const topup = await tx.heartTopup.findFirst({ where });
       if (!topup) throw new NotFoundException('Không tìm thấy đơn nạp');
 
       const claimed = await tx.heartTopup.updateMany({
-        where: { id: topup.id, status: HeartTopupStatus.PENDING },
+        where: { id: topup.id, status: { in: claimable } },
         data: { status: HeartTopupStatus.PAID, paidAt: new Date() },
       });
       if (claimed.count === 0) return { topup, alreadyPaid: true };
@@ -181,6 +185,15 @@ export class HeartsService implements OnModuleInit {
       throw new BadRequestException('Số tiền thanh toán không đủ');
     }
     return this.settleTopup({ id: topup.id });
+  }
+
+  /** Tien da vao tai khoan (SePay bao) → cong tim theo ma chuyen khoan. Don da huy van cong (khach da tra tien). */
+  async settleTopupFromBankTransfer(paymentCode: string, amount: number): Promise<BankSettleResult> {
+    const topup = await this.prisma.heartTopup.findUnique({ where: { paymentCode } });
+    if (!topup) return { status: 'NOT_FOUND' };
+    if (amount < topup.amountVnd) return { status: 'UNDERPAID', id: topup.id };
+    const result = await this.settleTopup({ id: topup.id }, [HeartTopupStatus.PENDING, HeartTopupStatus.CANCELLED]);
+    return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: topup.id };
   }
 
   // ---- Tang qua -----------------------------------------------------------------------------
