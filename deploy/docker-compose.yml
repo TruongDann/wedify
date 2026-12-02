@@ -1,0 +1,59 @@
+# Wedify production stack. On the server: ~/wedify/{docker-compose.yml,.env,api.env}
+# Ingress (Cloudflare Tunnel / reverse proxy) points at:
+#   wedify.365home.vn       -> http://${BIND_IP}:${WEB_PORT}
+#   api-wedify.365home.vn   -> http://${BIND_IP}:${API_PORT}
+name: wedify
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--performance_schema=OFF", "--innodb-buffer-pool-size=128M", "--max-connections=60"]
+    mem_limit: 512m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?missing}
+      MYSQL_DATABASE: wedify
+      MYSQL_USER: wedify
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?missing}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    image: wedify-api:${TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 512m
+    env_file: api.env
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Ho_Chi_Minh
+      PORT: "4000"
+      STORAGE_ROOT: /data/storage
+      DATABASE_URL: mysql://wedify:${MYSQL_PASSWORD}@mysql:3306/wedify
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      mysql: { condition: service_healthy }
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${API_PORT:-8111}:4000"
+
+  web:
+    image: wedify-web:${TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    depends_on:
+      - api
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${WEB_PORT:-8110}:3000"
+
+volumes:
+  mysql-data:
+  storage:
