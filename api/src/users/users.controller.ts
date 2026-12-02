@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -29,6 +29,18 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.usersService.updateProfile(user.sub, dto);
+  }
+
+  /** Nguoi dung yeu cau xoa tai khoan: du lieu bi xoa vinh vien sau 30 ngay, huy duoc truoc thoi han */
+  @HttpCode(HttpStatus.OK)
+  @Post('me/deletion-request')
+  requestDeletion(@CurrentUser() user: JwtPayload) {
+    return this.usersService.requestDeletion(user.sub);
+  }
+
+  @Delete('me/deletion-request')
+  cancelDeletion(@CurrentUser() user: JwtPayload) {
+    return this.usersService.cancelDeletion(user.sub);
   }
 
   @UseGuards(RolesGuard)

@@ -78,7 +78,7 @@ export default function DashboardOverviewPage() {
       {error && <ErrorState message={error} onRetry={reload} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+        <div className="flex flex-col gap-4 lg:col-span-8">
           <Card title="Thiệp gần đây" action={<CardLink href="/dashboard/invitations">Tất cả thiệp</CardLink>}>
             {loading ? (
               <Skeleton active paragraph={{ rows: 3 }} />
@@ -171,7 +171,7 @@ export default function DashboardOverviewPage() {
           </Card>
         </div>
 
-        <div className="space-y-4 lg:col-span-4">
+        <div className="flex flex-col gap-4 lg:col-span-4">
           <Card title="Từ những người thương">
             {loading ? (
               <Skeleton active paragraph={{ rows: 3 }} title={false} />

@@ -31,6 +31,22 @@ export class UsersService {
     return this.getProfile(userId);
   }
 
+  async requestDeletion(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { deletionRequestedAt: true } });
+    if (user.deletionRequestedAt) return { deletionRequestedAt: user.deletionRequestedAt };
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { deletionRequestedAt: new Date() },
+      select: { deletionRequestedAt: true },
+    });
+    return { deletionRequestedAt: updated.deletionRequestedAt };
+  }
+
+  async cancelDeletion(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { deletionRequestedAt: null } });
+    return { deletionRequestedAt: null };
+  }
+
   // Danh sach user cho Admin Panel (muc 3.15): tim kiem + phan trang.
   async findAll(search?: string, page = 1) {
     const where = search

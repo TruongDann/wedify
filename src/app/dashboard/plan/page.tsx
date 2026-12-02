@@ -1,22 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { Button, Modal, Skeleton, Tag } from "antd";
-import { Check, Crown, Eye, Image as ImageIcon, Mails, Minus } from "lucide-react";
+import { Suspense, useCallback, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Button, Skeleton, Tag } from "antd";
+import { Check, Crown, Eye, Image as ImageIcon, Mails, Minus, RefreshCw } from "lucide-react";
 import {
   api,
   fetchInvitations,
   formatDate,
   formatNumber,
   formatVnd,
+  PAYMENT_STATUS,
   PLAN_NAME,
   useDashboardQuery,
   type PlanInfo,
+  type Subscription,
 } from "@/features/dashboard/api";
+import { CheckoutModal } from "@/features/dashboard/components/CheckoutModal";
 import { useDashboardSession } from "@/features/dashboard/session";
-import { PLAN_TIER_ORDER } from "@/lib/auth";
-import { Card, EmptyState, ErrorState, PageHeader, PageTabs, UsageMeter } from "@/features/dashboard/ui";
+import { normalizePlanTier, PLAN_TIER_ORDER, type PlanTierName } from "@/lib/auth";
+import { Card, DataTable, EmptyState, ErrorState, PageHeader, PageTabs, UsageMeter } from "@/features/dashboard/ui";
 
 type Tab = "features" | "history";
 
@@ -35,21 +38,43 @@ const Feature: React.FC<{ on: boolean; children: React.ReactNode }> = ({ on, chi
 );
 
 const limitText = (value: number, unit: string) => (value > 0 ? `${formatNumber(value)} ${unit}` : `Không giới hạn ${unit}`);
+const rank = (tier: PlanTierName) => PLAN_TIER_ORDER.indexOf(tier);
 
-export default function PlanPage() {
-  const { me, tier } = useDashboardSession();
+function PlanContent() {
+  const { me, tier, reloadMe } = useDashboardSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>("features");
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [checkoutTier, setCheckoutTier] = useState<PlanTierName | null>(null);
 
   const { data, loading, error, reload } = useDashboardQuery(async () => {
-    const [plans, invitations] = await Promise.all([api<PlanInfo[]>("/plans"), fetchInvitations()]);
-    return { plans, invitations };
+    const [plans, invitations, orders] = await Promise.all([
+      api<PlanInfo[]>("/plans"),
+      fetchInvitations(),
+      api<Subscription[]>("/subscriptions/mine").catch(() => [] as Subscription[]),
+    ]);
+    return { plans, invitations, orders };
   });
 
   const plans = data?.plans ?? [];
+  const orders = data?.orders ?? [];
   const current = me?.plan ?? plans.find((plan) => plan.tier === tier) ?? null;
   const views = (data?.invitations ?? []).reduce((sum, item) => sum + (item.viewCount ?? 0), 0);
-  const isTop = tier === PLAN_TIER_ORDER[PLAN_TIER_ORDER.length - 1];
+  const nextTier: PlanTierName | null = PLAN_TIER_ORDER[rank(tier) + 1] ?? null;
+  // Gói trả phí đang dùng: cho gia hạn (cộng nối tiếp hạn hiện tại)
+  const canRenew = tier !== "FREE";
+
+  // /dashboard/plan?checkout=BASIC (từ trang bảng giá) → mở thanh toán ngay
+  const wanted = searchParams.get("checkout");
+  const wantedTier = wanted ? normalizePlanTier(wanted) : null;
+  const paramTier = me && wantedTier && wantedTier !== "FREE" && rank(wantedTier) >= rank(tier) ? wantedTier : null;
+  const openTier = checkoutTier ?? paramTier;
+
+  const handlePaid = useCallback(() => {
+    void reloadMe();
+    reload();
+  }, [reloadMe, reload]);
 
   return (
     <>
@@ -57,9 +82,13 @@ export default function PlanPage() {
         title="Gói dịch vụ của tôi"
         description="Xem gói đang dùng, hạn mức và so sánh các gói."
         action={
-          !isTop && (
-            <Button type="primary" shape="round" icon={<Crown size={16} />} onClick={() => setUpgradeOpen(true)}>
+          nextTier ? (
+            <Button type="primary" shape="round" icon={<Crown size={16} />} onClick={() => setCheckoutTier(nextTier)}>
               Nâng cấp gói
+            </Button>
+          ) : (
+            <Button type="primary" shape="round" icon={<RefreshCw size={16} />} onClick={() => setCheckoutTier(tier)}>
+              Gia hạn gói
             </Button>
           )
         }
@@ -77,15 +106,72 @@ export default function PlanPage() {
       {error && <ErrorState message={error} onRetry={reload} />}
 
       {tab === "history" ? (
-        <Card>
-          <EmptyState
-            illustration="empty-history"
-            title="Chưa có giao dịch nào"
-            description="Các lần mua và gia hạn gói sẽ được lưu tại đây."
-          />
-        </Card>
+        <DataTable<Subscription>
+          rowKey="id"
+          loading={loading}
+          dataSource={orders}
+          total={orders.length > 0 ? `${orders.length} giao dịch` : undefined}
+          empty={
+            <EmptyState
+              illustration="empty-history"
+              title="Chưa có giao dịch nào"
+              description="Các lần mua và gia hạn gói sẽ được lưu tại đây."
+            />
+          }
+          columns={[
+            {
+              title: "Ngày tạo",
+              dataIndex: "createdAt",
+              render: (value: string) => <span className="text-ink-2">{formatDate(value, true)}</span>,
+            },
+            {
+              title: "Gói",
+              key: "plan",
+              render: (_, row) => <span className="font-medium text-ink">{row.plan?.name}</span>,
+            },
+            {
+              title: "Số tiền",
+              dataIndex: "amountPaid",
+              align: "right",
+              render: (value: number) => <span className="tabular-nums">{formatVnd(value)}</span>,
+            },
+            {
+              title: "Mã chuyển khoản",
+              dataIndex: "paymentCode",
+              render: (value: string | null) => <span className="font-mono text-[13px] text-ink-2">{value ?? "—"}</span>,
+            },
+            {
+              title: "Hiệu lực",
+              key: "period",
+              render: (_, row) =>
+                row.paymentStatus === "PAID" ? (
+                  <span className="text-ink-2">
+                    {formatDate(row.startedAt)} – {formatDate(row.expiresAt)}
+                  </span>
+                ) : (
+                  <span className="text-ink-4">—</span>
+                ),
+            },
+            {
+              title: "Trạng thái",
+              dataIndex: "paymentStatus",
+              render: (value: Subscription["paymentStatus"], row) => (
+                <span className="flex items-center gap-2">
+                  <Tag color={PAYMENT_STATUS[value]?.color} className="m-0! rounded-full!">
+                    {PAYMENT_STATUS[value]?.label ?? value}
+                  </Tag>
+                  {value === "PENDING" && row.plan && rank(row.plan.tier) >= rank(tier) && (
+                    <Button size="small" type="link" className="px-0!" onClick={() => setCheckoutTier(row.plan.tier)}>
+                      Thanh toán
+                    </Button>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+        />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="rounded-2xl border border-primary/20 bg-primary-soft px-5 py-4.5 lg:col-span-5">
               <div className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -98,18 +184,25 @@ export default function PlanPage() {
                 {current && current.price > 0 ? formatVnd(current.price) : "Miễn phí"}
                 {me?.planExpiresAt ? ` · Hết hạn ${formatDate(me.planExpiresAt)}` : tier === "FREE" ? " · Không thời hạn" : ""}
               </div>
-              {!isTop && (
-                <Button type="primary" shape="round" size="small" className="mt-4" onClick={() => setUpgradeOpen(true)}>
-                  Nâng cấp gói
-                </Button>
-              )}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {nextTier && (
+                  <Button type="primary" shape="round" size="small" onClick={() => setCheckoutTier(nextTier)}>
+                    Nâng cấp lên {PLAN_NAME[nextTier]}
+                  </Button>
+                )}
+                {canRenew && (
+                  <Button shape="round" size="small" icon={<RefreshCw size={14} />} onClick={() => setCheckoutTier(tier)}>
+                    Gia hạn
+                  </Button>
+                )}
+              </div>
             </div>
 
             <Card title="Mức sử dụng" className="lg:col-span-7">
               {loading ? (
                 <Skeleton active paragraph={{ rows: 2 }} title={false} />
               ) : (
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <UsageMeter icon={Mails} label="Số thiệp" used={data?.invitations.length ?? 0} limit={current?.maxInvitations} />
                   <UsageMeter icon={Eye} label="Lượt xem (tổng các thiệp)" used={views} limit={current?.maxViews} />
                 </div>
@@ -122,7 +215,7 @@ export default function PlanPage() {
               <Skeleton active paragraph={{ rows: 3 }} title={false} />
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   <li className="flex items-center gap-2 text-sm text-ink">
                     <ImageIcon size={15} className="text-ink-3" /> {limitText(current.maxImages, "ảnh mỗi thiệp")}
                   </li>
@@ -136,7 +229,7 @@ export default function PlanPage() {
                       : "Lưu thiệp không thời hạn"}
                   </li>
                 </ul>
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   {FEATURES.map((f) => (
                     <Feature key={f.key} on={Boolean(current[f.key])}>
                       {f.label}
@@ -169,7 +262,7 @@ export default function PlanPage() {
                       <div className="mt-2 text-2xl font-semibold text-ink tabular-nums">
                         {plan.price > 0 ? formatVnd(plan.price) : "Miễn phí"}
                       </div>
-                      <ul className="mt-4 mb-5 list-none space-y-2 p-0">
+                      <ul className="mt-4 mb-5 list-none flex flex-col gap-2 p-0">
                         <Feature on>{limitText(plan.maxInvitations, "thiệp")}</Feature>
                         <Feature on>{limitText(plan.maxViews, "lượt xem")}</Feature>
                         <Feature on>{limitText(plan.maxImages, "ảnh mỗi thiệp")}</Feature>
@@ -181,11 +274,17 @@ export default function PlanPage() {
                       </ul>
                       <div className="mt-auto">
                         {isCurrent ? (
-                          <Button block shape="round" disabled>
-                            Gói hiện tại
-                          </Button>
-                        ) : PLAN_TIER_ORDER.indexOf(plan.tier) > PLAN_TIER_ORDER.indexOf(tier) ? (
-                          <Button block type="primary" shape="round" onClick={() => setUpgradeOpen(true)}>
+                          canRenew ? (
+                            <Button block shape="round" onClick={() => setCheckoutTier(plan.tier)}>
+                              Gia hạn gói {plan.name}
+                            </Button>
+                          ) : (
+                            <Button block shape="round" disabled>
+                              Gói hiện tại
+                            </Button>
+                          )
+                        ) : rank(plan.tier) > rank(tier) ? (
+                          <Button block type="primary" shape="round" onClick={() => setCheckoutTier(plan.tier)}>
                             Chọn gói {plan.name}
                           </Button>
                         ) : null}
@@ -199,17 +298,24 @@ export default function PlanPage() {
         </div>
       )}
 
-      <Modal title="Nâng cấp gói" open={upgradeOpen} onCancel={() => setUpgradeOpen(false)} footer={null} centered>
-        <p className="text-sm text-ink-2">
-          Thanh toán online đang được hoàn thiện. Gửi yêu cầu nâng cấp cho Wedify, chúng tôi sẽ liên hệ và kích hoạt gói cho bạn.
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button onClick={() => setUpgradeOpen(false)}>Để sau</Button>
-          <Link href="/dashboard/feedback?type=upgrade">
-            <Button type="primary">Gửi yêu cầu nâng cấp</Button>
-          </Link>
-        </div>
-      </Modal>
+      <CheckoutModal
+        tier={openTier}
+        renew={openTier !== null && openTier === tier && canRenew}
+        onClose={() => {
+          setCheckoutTier(null);
+          if (wanted) router.replace(pathname, { scroll: false });
+          reload();
+        }}
+        onPaid={handlePaid}
+      />
     </>
+  );
+}
+
+export default function PlanPage() {
+  return (
+    <Suspense fallback={<Skeleton active />}>
+      <PlanContent />
+    </Suspense>
   );
 }

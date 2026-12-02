@@ -33,7 +33,44 @@ export interface Me {
   createdAt?: string;
   plan?: PlanInfo | null;
   planExpiresAt?: string | null;
+  /** Đã có mật khẩu đăng nhập bằng email chưa (tài khoản chỉ đăng ký bằng Google/Facebook thì chưa) */
+  hasPassword?: boolean;
+  /** Mạng xã hội đã liên kết: "google" | "facebook" */
+  providers?: string[];
+  /** Thời điểm gửi yêu cầu xoá tài khoản (xoá vĩnh viễn sau 30 ngày) */
+  deletionRequestedAt?: string | null;
 }
+
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+
+/** Đơn đăng ký / gia hạn gói (bảng subscriptions) */
+export interface Subscription {
+  id: string;
+  planId: string;
+  plan: PlanInfo;
+  amountPaid: number;
+  paymentStatus: PaymentStatus;
+  paymentCode: string | null;
+  startedAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+/** Đơn kèm thông tin chuyển khoản (trả về từ checkout / chi tiết đơn) */
+export interface SubscriptionCheckout extends Subscription {
+  bank: { bankName: string; accountNumber: string; accountHolder: string | null } | null;
+  qrUrl: string | null;
+  /** Bật nút xác nhận thanh toán thử (môi trường dev) */
+  sandbox: boolean;
+}
+
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
+  PENDING: { label: "Chờ thanh toán", color: "gold" },
+  PAID: { label: "Đã thanh toán", color: "green" },
+  FAILED: { label: "Đã huỷ", color: "default" },
+  REFUNDED: { label: "Đã hoàn tiền", color: "purple" },
+};
 
 export type InvitationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
@@ -106,6 +143,10 @@ export interface SessionItem {
   id: string;
   expires: string;
   isCurrent: boolean;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  createdAt?: string;
+  lastActiveAt?: string;
 }
 
 // Gọi API
@@ -264,14 +305,8 @@ export const PLAN_NAME: Record<PlanTierName, string> = {
   PREMIUM: "Premium",
 };
 
-/** Đường dẫn sửa thiệp: thiệp tạo theo mẫu mở trang điền thông tin, còn lại mở editor. */
-export const invitationEditHref = (item: Invitation) => {
-  const profile = item.profileJson ?? {};
-  if (profile.guided && typeof profile.templateId === "string") {
-    return `/create/${encodeURIComponent(profile.templateId)}?id=${encodeURIComponent(item.id)}`;
-  }
-  return `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
-};
+/** Đường dẫn sửa thiệp: mọi thiệp đều mở trong editor (kể cả thiệp tạo từ luồng điền thông tin cũ). */
+export const invitationEditHref = (item: Invitation) => `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
 
 /** Ảnh đại diện của thiệp: ảnh mẫu, hoặc ảnh đầu tiên trong hồ sơ cưới. */
 export const invitationCover = (item: Invitation): string | null => {

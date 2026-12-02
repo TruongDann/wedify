@@ -1,0 +1,107 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { userAuth, PLAN_TIER_ORDER } from "@/lib/auth";
+import type { PlanInfo } from "@/features/dashboard/api";
+import { HomeHeader } from "@/features/home/components/HomeHeader";
+import { HomeCta, HomeFooter } from "@/features/home/components/HomeSections";
+import { PricingCompare, PricingFaq, PricingHero, PricingShowcase } from "@/features/pricing/components/PricingSections";
+
+/**
+ * Gói mặc định, chép từ `api/prisma/seed.ts`. Chỉ dùng khi chưa gọi được `GET /plans`
+ * (backend chưa chạy / lỗi mạng) để trang không bị trống. Đổi giá trong seed thì cập nhật cả ở đây.
+ */
+const FALLBACK_PLANS: PlanInfo[] = [
+  {
+    id: "fallback-free",
+    tier: "FREE",
+    name: "Free",
+    price: 0,
+    maxImages: 10,
+    maxViews: 300,
+    maxInvitations: 1,
+    storageDurationMonths: 6,
+    templateTierAccess: "FREE",
+    hasWatermarkRemoval: false,
+    hasCustomMusic: false,
+    hasCustomFont: false,
+    hasZenAi: false,
+  },
+  {
+    id: "fallback-basic",
+    tier: "BASIC",
+    name: "Basic",
+    price: 169000,
+    maxImages: 50,
+    maxViews: 10000,
+    maxInvitations: 5,
+    storageDurationMonths: 24,
+    templateTierAccess: "BASIC",
+    hasWatermarkRemoval: true,
+    hasCustomMusic: true,
+    hasCustomFont: true,
+    hasZenAi: true,
+  },
+  {
+    id: "fallback-premium",
+    tier: "PREMIUM",
+    name: "Premium",
+    price: 269000,
+    maxImages: 100,
+    maxViews: 50000,
+    maxInvitations: 10,
+    storageDurationMonths: 60,
+    templateTierAccess: "PREMIUM",
+    hasWatermarkRemoval: true,
+    hasCustomMusic: true,
+    hasCustomFont: true,
+    hasZenAi: true,
+  },
+];
+
+/** Trang bảng giá công khai: dữ liệu gói lấy từ `GET /plans` (không cần đăng nhập). */
+export default function PricingPage() {
+  const router = useRouter();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [plans, setPlans] = useState<PlanInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadPlans = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await userAuth.apiFetch<PlanInfo[]>("/plans");
+      const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_PLANS;
+      // Sắp theo thứ tự Free → Basic → Premium
+      setPlans([...list].sort((a, b) => PLAN_TIER_ORDER.indexOf(a.tier) - PLAN_TIER_ORDER.indexOf(b.tier)));
+    } catch {
+      // Không gọi được API: vẫn hiện bảng giá mặc định thay vì báo lỗi
+      setPlans(FALLBACK_PLANS);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncSession = async () => {
+      await userAuth.hydrateSession();
+      setIsLoggedIn(Boolean(userAuth.getAccess()));
+    };
+    void syncSession();
+    void loadPlans();
+  }, [loadPlans]);
+
+  return (
+    <div id="top" className="min-h-screen bg-surface-subtle">
+      <HomeHeader isLoggedIn={isLoggedIn} onSearch={() => router.push("/dashboard/templates")} />
+      <main>
+        <PricingHero plans={plans} loading={loading} isLoggedIn={isLoggedIn} />
+        <PricingShowcase />
+        <PricingCompare plans={plans} loading={loading} />
+        <PricingFaq />
+        <HomeCta isLoggedIn={isLoggedIn} />
+      </main>
+      <HomeFooter />
+    </div>
+  );
+}

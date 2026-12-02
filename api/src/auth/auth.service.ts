@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -11,11 +12,14 @@ import { randomUUID } from 'crypto';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../common/email/email.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import type { JwtPayload } from './strategies/jwt.strategy';
+import type { ClientInfo } from './decorators/client-info.decorator';
+import { SetPasswordDto } from './dto/set-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { OAuthLoginDto, OAuthProvider } from './dto/oauth-login.dto';
 
@@ -30,6 +34,7 @@ export class AuthService {
     private jwt: JwtService,
     private config: ConfigService,
     private emailService: EmailService,
+    private subscriptions: SubscriptionsService,
   ) {}
 
   private sanitizeUser<T extends { passwordHash: string | null }>(
@@ -57,11 +62,14 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private async createSessionTokens(user: {
-    id: string;
-    email: string;
-    role: JwtPayload['role'];
-  }) {
+  private async createSessionTokens(
+    user: {
+      id: string;
+      email: string;
+      role: JwtPayload['role'];
+    },
+    client?: ClientInfo,
+  ) {
     const sid = randomUUID();
     const tokens = await this.signTokens({
       sub: user.id,
@@ -79,12 +87,14 @@ export class AuthService {
         userId: user.id,
         sessionToken: this.hashToken(tokens.refreshToken),
         expires: new Date(decoded.exp * 1000),
+        userAgent: client?.userAgent ?? null,
+        ipAddress: client?.ipAddress ?? null,
       },
     });
     return tokens;
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, client?: ClientInfo) {
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -112,11 +122,11 @@ export class AuthService {
       where: { id: user.id },
       include: { plan: true },
     });
-    const tokens = await this.createSessionTokens(user);
+    const tokens = await this.createSessionTokens(user, client);
     return { user: hydratedUser ? this.sanitizeUser(hydratedUser) : this.sanitizeUser(user), ...tokens };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, client?: ClientInfo) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: { plan: true },
@@ -137,11 +147,11 @@ export class AuthService {
       );
     }
 
-    const tokens = await this.createSessionTokens(user);
+    const tokens = await this.createSessionTokens(user, client);
     return { user: this.sanitizeUser(user), ...tokens };
   }
 
-  async oauthLogin(dto: OAuthLoginDto) {
+  async oauthLogin(dto: OAuthLoginDto, client?: ClientInfo) {
     const profile = await this.getOAuthProfile(dto.provider, dto.accessToken);
     const account = await this.prisma.oAuthAccount.findUnique({
       where: {
@@ -197,11 +207,44 @@ export class AuthService {
       id: user.id,
       email: user.email,
       role: user.role,
-    });
+    }, client);
     return { user: this.sanitizeUser(user), ...tokens };
   }
 
+  /**
+   * Chong "token substitution": access token phai do CHINH app Wedify xin (Google client ID /
+   * Facebook app ID), neu khong mot app khac co the dung token cua nguoi dung de dang nhap thay ho.
+   */
+  private async assertOAuthTokenAudience(provider: OAuthProvider, accessToken: string) {
+    if (provider === OAuthProvider.GOOGLE) {
+      const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+      if (!clientId) throw new ServiceUnavailableException('Chưa cấu hình đăng nhập Google (GOOGLE_CLIENT_ID)');
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      );
+      const info = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok || (info.aud !== clientId && info.azp !== clientId)) {
+        throw new UnauthorizedException('Token Google không hợp lệ');
+      }
+      return;
+    }
+
+    const appId = this.config.get<string>('FACEBOOK_APP_ID');
+    const appSecret = this.config.get<string>('FACEBOOK_APP_SECRET');
+    if (!appId || !appSecret) {
+      throw new ServiceUnavailableException('Chưa cấu hình đăng nhập Facebook (FACEBOOK_APP_ID/SECRET)');
+    }
+    const res = await fetch(
+      `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(`${appId}|${appSecret}`)}`,
+    );
+    const body = (await res.json().catch(() => ({}))) as { data?: { app_id?: string; is_valid?: boolean } };
+    if (!res.ok || !body.data?.is_valid || body.data.app_id !== appId) {
+      throw new UnauthorizedException('Token Facebook không hợp lệ');
+    }
+  }
+
   private async getOAuthProfile(provider: OAuthProvider, accessToken: string) {
+    await this.assertOAuthTokenAudience(provider, accessToken);
     const url = provider === OAuthProvider.GOOGLE
       ? 'https://www.googleapis.com/oauth2/v3/userinfo'
       : `https://graph.facebook.com/me?fields=id,name,email,picture&access_token=${encodeURIComponent(accessToken)}`;
@@ -232,7 +275,7 @@ export class AuthService {
     };
   }
 
-  async refresh(refreshToken: string) {
+  async refresh(refreshToken: string, client?: ClientInfo) {
     let payload: JwtPayload;
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
@@ -275,6 +318,9 @@ export class AuthService {
       data: {
         sessionToken: this.hashToken(tokens.refreshToken),
         expires: new Date(decoded.exp * 1000),
+        lastActiveAt: new Date(),
+        ...(client?.ipAddress ? { ipAddress: client.ipAddress } : {}),
+        ...(client?.userAgent ? { userAgent: client.userAgent } : {}),
       },
     });
     if (rotated.count !== 1) {
@@ -284,11 +330,19 @@ export class AuthService {
   }
 
   async me(userId: string) {
+    // Goi tra phi het han thi chuyen ve Free truoc khi tra thong tin
+    await this.subscriptions.expireIfNeeded(userId);
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      include: { plan: true },
+      include: { plan: true, accounts: { select: { provider: true } } },
     });
-    return this.sanitizeUser(user);
+    const { accounts, ...rest } = user;
+    return {
+      ...this.sanitizeUser(rest),
+      // Trang tai khoan: phuong thuc dang ky va co mat khau chua (khong tra ve hash)
+      hasPassword: Boolean(user.passwordHash),
+      providers: [...new Set(accounts.map((account) => account.provider))],
+    };
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -360,6 +414,22 @@ export class AuthService {
     return { message: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.' };
   }
 
+  /** Tai khoan chi dang nhap bang Google/Facebook tao mat khau de dang nhap them bang email. */
+  async setPassword(userId: string, dto: SetPasswordDto) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.passwordHash) {
+      throw new ConflictException('Tài khoản đã có mật khẩu, hãy dùng chức năng đổi mật khẩu');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    // Chi ghi khi van chua co mat khau (tranh 2 request song song)
+    const updated = await this.prisma.user.updateMany({
+      where: { id: userId, passwordHash: null },
+      data: { passwordHash },
+    });
+    if (!updated.count) throw new ConflictException('Tài khoản đã có mật khẩu');
+    return { message: 'Đã tạo mật khẩu' };
+  }
+
   async logout(userId: string, sessionId: string) {
     if (sessionId) {
       await this.prisma.session.deleteMany({ where: { id: sessionId, userId } });
@@ -372,11 +442,19 @@ export class AuthService {
     return { message: 'Đã đăng xuất khỏi tất cả thiết bị' };
   }
 
+  /** Dang xuat moi thiet bi tru thiet bi dang dung */
+  async logoutOthers(userId: string, currentSessionId: string) {
+    const result = await this.prisma.session.deleteMany({
+      where: { userId, ...(currentSessionId ? { NOT: { id: currentSessionId } } : {}) },
+    });
+    return { message: 'Đã đăng xuất các thiết bị khác', count: result.count };
+  }
+
   getSessions(userId: string, currentSessionId: string) {
     return this.prisma.session.findMany({
       where: { userId, expires: { gt: new Date() } },
-      select: { id: true, expires: true },
-      orderBy: { expires: 'desc' },
+      select: { id: true, expires: true, userAgent: true, ipAddress: true, createdAt: true, lastActiveAt: true },
+      orderBy: { lastActiveAt: 'desc' },
     }).then((sessions) => sessions.map((session) => ({
       ...session,
       isCurrent: session.id === currentSessionId,

@@ -36,7 +36,7 @@ export const DashboardSidebar: React.FC = () => {
             <div className="mb-1.5 px-3 text-[11.5px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-3">
               {section.title}
             </div>
-            <div className="space-y-0.5">
+            <div className="flex flex-col gap-0.5">
               {section.items.map(({ label, icon: Icon, href }) => {
                 if (!href) {
                   return (

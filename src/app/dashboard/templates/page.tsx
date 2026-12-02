@@ -5,10 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Modal, Skeleton, Tooltip } from "antd";
 import { Heart, PenTool } from "lucide-react";
-import { REQUIRE_PREMIUM } from "@/lib/premium";
-import { templateMetas, weddingTemplates } from "@/data/templates";
-import GuidedPreview from "@/features/invitation/components/GuidedPreview";
-import { useDashboardSession } from "@/features/dashboard/session";
+import { EDITOR_TEMPLATES, editorTemplateHref } from "@/data/editorTemplates";
+import TemplatePreview from "@/features/invitation/components/TemplatePreview";
 import { EmptyState, PageHeader, PageTabs } from "@/features/dashboard/ui";
 import { Chip } from "@/features/editor/panels/left/ui";
 
@@ -21,6 +19,8 @@ const KIND_FILTERS = [
 ] as const;
 
 type Kind = (typeof KIND_FILTERS)[number]["key"];
+
+const KIND_LABEL: Record<string, string> = Object.fromEntries(KIND_FILTERS.map((f) => [f.key, f.label]));
 type Tab = "all" | "favorite";
 
 // Mẫu yêu thích lưu trên trình duyệt (chưa có API)
@@ -57,13 +57,11 @@ const parseFavorites = (raw: string): string[] => {
 function TemplatesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { tier } = useDashboardSession();
   const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "favorite" ? "favorite" : "all");
   const [kind, setKind] = useState<Kind>("all");
   const favoritesRaw = useSyncExternalStore(subscribeFavorites, readFavoritesRaw, () => "[]");
   const favorites = useMemo(() => parseFavorites(favoritesRaw), [favoritesRaw]);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [upsellOpen, setUpsellOpen] = useState(false);
 
   const toggleFavorite = (id: string) => {
     const next = favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id];
@@ -77,27 +75,20 @@ function TemplatesContent() {
 
   const visible = useMemo(
     () =>
-      templateMetas.filter(
-        (meta) => (kind === "all" || meta.kind === kind) && (tab === "all" || favorites.includes(meta.id)),
+      EDITOR_TEMPLATES.filter(
+        (template) => (kind === "all" || template.category === kind) && (tab === "all" || favorites.includes(template.id)),
       ),
     [kind, tab, favorites],
   );
-  const previewTemplate = weddingTemplates.find((t) => t.id === previewId) ?? null;
+  const previewTemplate = EDITOR_TEMPLATES.find((t) => t.id === previewId) ?? null;
 
-  const pickTemplate = (id: string) => {
-    if (REQUIRE_PREMIUM && tier !== "PREMIUM") {
-      setPreviewId(null);
-      setUpsellOpen(true);
-      return;
-    }
-    router.push(`/create/${id}`);
-  };
+  const pickTemplate = (id: string) => router.push(editorTemplateHref(id));
 
   return (
     <>
       <PageHeader
         title="Tạo thiệp mới"
-        description="Chọn mẫu, điền thông tin — thiệp hoàn chỉnh với hiệu ứng đẹp mắt chỉ sau vài phút."
+        description="Chọn mẫu rồi đổi ảnh, chữ, màu theo ý bạn trong trình thiết kế."
         action={
           <Link href="/editor">
             <Button shape="round" icon={<PenTool size={15} />}>
@@ -179,7 +170,7 @@ function TemplatesContent() {
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3.5 py-3">
                   <span className="truncate text-sm font-semibold text-ink">{template.name}</span>
-                  <span className="shrink-0 text-xs text-ink-3">{template.tag}</span>
+                  <span className="shrink-0 text-xs text-ink-3">{KIND_LABEL[template.category] ?? ""}</span>
                 </div>
               </article>
             );
@@ -197,27 +188,13 @@ function TemplatesContent() {
         title={previewTemplate?.name}
       >
         <div className="flex flex-col items-center gap-4">
-          <GuidedPreview template={previewTemplate} width={360} height={620} />
+          <TemplatePreview template={previewTemplate} width={360} height={620} />
           <Button type="primary" shape="round" onClick={() => previewTemplate && pickTemplate(previewTemplate.id)}>
             Dùng mẫu này
           </Button>
         </div>
       </Modal>
 
-      <Modal open={upsellOpen} onCancel={() => setUpsellOpen(false)} footer={null} centered title="Mẫu dành cho gói Premium">
-        <p className="text-sm text-ink-2">
-          Chọn mẫu và điền thông tin để tạo thiệp hoàn chỉnh dành cho tài khoản Premium. Bạn vẫn có thể xem trước mọi mẫu,
-          hoặc tự thiết kế miễn phí trong editor.
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Link href="/editor">
-            <Button>Dùng editor</Button>
-          </Link>
-          <Link href="/dashboard/plan">
-            <Button type="primary">Xem các gói</Button>
-          </Link>
-        </div>
-      </Modal>
     </>
   );
 }

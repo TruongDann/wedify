@@ -39,7 +39,7 @@ export const ToolSettingsSection: React.FC<ToolSettingsProps> = ({ element, onUp
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden">
       <div className="border-b border-gray-100 px-4 py-3 text-sm font-medium">Cài đặt {WIDGET_TITLES[element.tool] ?? "tiện ích"}</div>
-      <div className="space-y-3 px-4 pb-4 pt-3">
+      <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
         {element.tool === "guestbook" ? (
           <>
             <PropertyRow label="Tiêu đề"><Input value={props.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></PropertyRow>
@@ -52,7 +52,7 @@ export const ToolSettingsSection: React.FC<ToolSettingsProps> = ({ element, onUp
           <>
             <PropertyRow label="Tiêu đề"><Input value={props.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></PropertyRow>
             {(Array.isArray(props.items) ? props.items : []).map((item: any, index: number) => (
-              <div key={index} className="space-y-1 rounded-lg border border-gray-200 p-2">
+              <div key={index} className="flex flex-col gap-1 rounded-lg border border-gray-200 p-2">
                 <div className="flex gap-2">
                   <Input size="small" value={item.label ?? ""} placeholder="Tên (vd. Chú rể)" onChange={(e) => set({ items: props.items.map((it: any, i: number) => (i === index ? { ...it, label: e.target.value } : it)) })} />
                   <button type="button" aria-label="Xoá" className="text-rose-500" onClick={() => set({ items: props.items.filter((_: unknown, i: number) => i !== index) })}><DeleteOutlined /></button>

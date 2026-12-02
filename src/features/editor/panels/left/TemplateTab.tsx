@@ -3,36 +3,8 @@
 import React from "react";
 import { App } from "antd";
 import { useEditorStore } from "@/features/editor/store/editorStore";
-import {
-  createImageElement,
-  createShapeElement,
-  createTextElement,
-  createWidgetElement,
-} from "@/features/editor/store/helpers/elementHelpers";
-import type { EditorElement, Template } from "@/types/editor";
-import { weddingTemplates } from "@/data/templates";
-import { fallInLoveTemplate } from "@/data/fallInLoveTemplate";
-
-const TEMPLATES: Template[] = [fallInLoveTemplate, ...weddingTemplates];
-
-/** Bổ sung thuộc tính còn thiếu — các mẫu cũ chỉ khai báo một phần. */
-const withDefaults = (el: EditorElement): EditorElement => {
-  const base = (() => {
-    switch (el.type) {
-      case "text":
-        return createTextElement();
-      case "image":
-        return createImageElement(el.src);
-      case "shape":
-        return createShapeElement(el.shapeType);
-      case "widget":
-        return createWidgetElement(el.widget);
-      default:
-        return {};
-    }
-  })();
-  return { ...base, ...el } as EditorElement;
-};
+import type { Template } from "@/types/editor";
+import { EDITOR_TEMPLATES, withTemplateDefaults } from "@/data/editorTemplates";
 
 export const TemplateTab: React.FC = () => {
   const { modal } = App.useApp();
@@ -41,7 +13,7 @@ export const TemplateTab: React.FC = () => {
     const run = () =>
       useEditorStore
         .getState()
-        .loadTemplate(template.elements.map(withDefaults), {
+        .loadTemplate(template.elements.map(withTemplateDefaults), {
           ...template.canvasSettings,
           isMusicPlaying: false,
         });
@@ -58,7 +30,7 @@ export const TemplateTab: React.FC = () => {
 
   return (
     <div className="px-4 pt-2 pb-8 grid grid-cols-2 gap-x-2 gap-y-4">
-      {TEMPLATES.map((template) => (
+      {EDITOR_TEMPLATES.map((template) => (
         <button
           key={template.id}
           type="button"

@@ -350,7 +350,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
         onToggle={onToggle}
       />
       <Collapsible open={expandedSections.includes("background")}>
-        <div className="px-4 pt-3 pb-4 space-y-4">
+        <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
           {/* Màu nền */}
           <div>
             <PropertyRow label="Màu nền">
@@ -385,7 +385,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
             <span className="text-sm font-medium text-ink-2 block mb-2">Ảnh nền</span>
 
             {backgroundImage ? (
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 <div className="relative">
                   <img
                     src={backgroundImage}
@@ -466,7 +466,7 @@ export const PageSettings: React.FC<PageSettingsProps> = ({
   sizeLinked,
   onToggleSizeLinked,
 }) => (
-  <div className="p-4 space-y-3">
+  <div className="p-4 flex flex-col gap-3">
     <CardInfoSection
       cardTitle={cardTitle}
       cardCategory={cardCategory}

@@ -24,3 +24,5 @@ Ngoài `EmptyState`, `ErrorState` tự hiện `error-offline` và `StatCard` nh�
 | 14 | `security` | Khiên có ổ khoá | Hồ sơ – mật khẩu, danh sách thiết bị trống |
 | 15 | `welcome-rings` | Cặp nhẫn cưới trong hộp nhung | Tổng quan – khung "Bắt đầu với lời mời đầu tiên" |
 | 16 | `template-library` | Xấp thiệp mẫu xếp chồng với cây bút | Mẫu thiết kế – mục không có mẫu |
+| 17 | `invitation-unavailable` | Phong bì đóng có dấu sáp, ổ khoá và đồng hồ cát | Trang thiệp công khai – thiệp chưa công bố / hết hạn |
+| 18 | `scan-phone` | Điện thoại hiển thị thiệp cạnh ô mã QR | Trang thiệp công khai – tab "Xem trên điện thoại" |

@@ -2,8 +2,7 @@
 
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Tooltip } from "antd";
-import { PictureOutlined } from "@ant-design/icons";
-import { ImagePlay } from "lucide-react";
+import { ImagePlay, Replace } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { EditorElement, ImageElement } from "@/types/editor";
@@ -11,6 +10,8 @@ import { useEditorStore } from "@/features/editor/store/editorStore";
 
 interface QuickReplaceBarProps {
   elements: EditorElement[];
+  /** Cuộn khung canvas tới phần tử vừa chọn */
+  onFocusElement?: (element: EditorElement) => void;
 }
 
 // Lề ngang khi thu gọn (px), như px-3.5 để nút không sát mép bo tròn
@@ -28,7 +29,7 @@ const ImageThumbnail: React.FC<ImageThumbnailProps> = ({
   alt,
   onClick,
 }) => (
-  <Tooltip title="Click để chọn ảnh này">
+  <Tooltip title="Bấm để tới ảnh này">
     <div
       onClick={onClick}
       className="relative w-14 h-14 rounded-lg overflow-hidden border-2 border-transparent hover:border-ink cursor-pointer group shrink-0 transition-all bg-surface-muted"
@@ -41,7 +42,7 @@ const ImageThumbnail: React.FC<ImageThumbnailProps> = ({
         className="block w-full h-full object-cover"
       />
       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-        <PictureOutlined className="text-white text-xl" />
+        <Replace size={20} className="text-white" />
       </div>
     </div>
   </Tooltip>
@@ -49,8 +50,8 @@ const ImageThumbnail: React.FC<ImageThumbnailProps> = ({
 
 export const QuickReplaceBar: React.FC<QuickReplaceBarProps> = ({
   elements,
+  onFocusElement,
 }) => {
-  const { selectElement } = useEditorStore();
   const imageElements = elements.filter(
     (el) => el.type === "image",
   ) as ImageElement[];
@@ -69,8 +70,10 @@ export const QuickReplaceBar: React.FC<QuickReplaceBarProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  const handleImageClick = (elementId: string) => {
-    selectElement(elementId);
+  // Chọn riêng ảnh đó (kể cả khi nằm trong nhóm) rồi cuộn canvas tới ảnh
+  const handleImageClick = (element: ImageElement) => {
+    useEditorStore.setState({ selectedElementId: element.id, selectedElementIds: [element.id] });
+    onFocusElement?.(element);
   };
 
   return (
@@ -118,7 +121,7 @@ export const QuickReplaceBar: React.FC<QuickReplaceBarProps> = ({
                   key={el.id}
                   src={el.src}
                   alt="Quick replace"
-                  onClick={() => handleImageClick(el.id)}
+                  onClick={() => handleImageClick(el)}
                 />
               ))
             ) : (
