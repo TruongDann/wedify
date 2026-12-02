@@ -32,7 +32,11 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
 
    Useful flags: `-Draft`, `-Watch` (wait for CI), `-NoIssue`, `-DryRun`, `-SkipChecks`.
 3. **Report** the issue URL, branch, and PR URL. If CI fails, fix and push to the same branch.
-4. **Merging** only when the user explicitly asks (`gh pr merge --squash --delete-branch`). Release = PR `dev` -> `main` (`-Base main` / `gh pr create --base main --head dev`), which triggers the deploy.
+4. **Merging** only when the user explicitly asks:
+   - feature/fix PR -> `dev`: `gh pr merge <n> --squash --delete-branch` (one commit per PR on `dev`).
+   - Release = PR `dev` -> `main` (`-Base main` / `gh pr create --base main --head dev`), which triggers the deploy.
+     Merge it with `gh pr merge <n> --rebase` and **never** `--delete-branch`. `.github/workflows/sync-dev.yml`
+     then resets `dev` to `main`, so both branches are identical after every release.
 
 ### Conventions
 
@@ -47,6 +51,8 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
 - Feature/fix branches branch off and PR into `dev` (integration); `main` is production and only receives `dev` via release PR. Every PR contains `Closes #<issue>`. Note: `Closes` only auto-closes issues when merged into the default branch (`main`), so close issues manually after merging to `dev`.
 - Issue labels: `bug` for fix, `documentation` for docs, `enhancement` otherwise.
 - Never force-push or push directly to `main`.
+- History is linear: the repo only allows squash and rebase merges (no merge commits), and `main`/`dev` require
+  linear history. Do not use `git merge` to update a branch; rebase it on `origin/dev` instead.
 
 ## CI/CD
 

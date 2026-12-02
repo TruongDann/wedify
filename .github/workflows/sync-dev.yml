@@ -1,0 +1,45 @@
+# Release PRs (dev -> main) are merged with "Rebase and merge", which re-creates dev's commits on main
+# with new SHAs. Reset dev to main afterwards so both branches stay identical and history stays linear.
+name: Sync dev with main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reset dev to main when they hold the same code
+        run: |
+          git fetch origin main dev
+          main_sha=$(git rev-parse origin/main)
+          dev_sha=$(git rev-parse origin/dev)
+
+          if [ "$main_sha" = "$dev_sha" ]; then
+            echo "dev is already main ($main_sha)."
+            exit 0
+          fi
+
+          # Only reset when dev has nothing that main lacks (same file tree), so no work merged into dev
+          # after the release PR is lost. Otherwise leave dev alone and ask for a manual check.
+          if ! git diff --quiet origin/main origin/dev; then
+            echo "::warning::dev has changes that are not on main yet; dev was NOT reset. Release them, or rebase dev on main manually."
+            git diff --stat origin/main origin/dev
+            exit 0
+          fi
+
+          git push --force-with-lease="refs/heads/dev:${dev_sha}" origin "${main_sha}:refs/heads/dev"
+          echo "dev reset from ${dev_sha} to ${main_sha}."

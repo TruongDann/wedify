@@ -82,7 +82,8 @@ if (-not $NoIssue) {
 }
 
 $slug = ConvertTo-Slug $Title
-$branchType = if ($Type -eq 'feat') { 'feature' } else { $Type }
+# Branch prefix = commit type (feat/52-...), as required by .githooks/pre-push and pr-policy.yml
+$branchType = $Type
 $branch = if ($issue) { "$branchType/$issue-$slug" } else { "$branchType/$slug" }
 
 Step "Branch: $branch (from $current)"
