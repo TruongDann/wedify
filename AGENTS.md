@@ -52,3 +52,7 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
 
 - `.github/workflows/ci.yml` – on PR/push to `dev` and `main`: `npm ci`, lint (non-blocking for now), typecheck, build.
 - Deploy: Vercel Git integration (no workflow). Push to `main` = production (`wedify-ruby.vercel.app`); other branches/PRs get Preview URLs. `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_REQUIRE_PREMIUM` are set in Vercel project env vars.
+- Self-hosted production (`https://wedify.365home.vn`, server `khang@192.168.100.5:~/wedify`): deploy any branch or
+  commit without Actions or merging via `npm run deploy:server -- -Ref <branch>` (`scripts/deploy-server.ps1`).
+  It builds the images locally with Docker Desktop, streams them over SSH, backs up the DB, runs `docker compose up --wait`
+  (Prisma migrations run on API start), rolls back on failure and smoke-tests the URLs. `-DryRun` builds only.

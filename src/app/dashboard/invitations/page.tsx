@@ -38,7 +38,10 @@ import { Chip } from "@/features/editor/panels/left/ui";
 type StatusFilter = "all" | "PUBLISHED" | "DRAFT";
 type SortKey = "updated" | "event" | "views";
 
-const publicPath = (item: Invitation) => `/invitation/${item.slug}`;
+// Cùng lưới với thư viện mẫu (/dashboard/templates)
+const CARD_GRID = "grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 xl:grid-cols-4";
+
+const publicPath =(item: Invitation) => `/invitation/${item.slug}`;
 
 export default function InvitationsPage() {
   const router = useRouter();
@@ -176,11 +179,11 @@ export default function InvitationsPage() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl border border-line bg-white p-4">
-              <Skeleton.Node active className="h-44! w-full!" />
-              <Skeleton active paragraph={{ rows: 1 }} className="mt-4!" />
+        <div className={CARD_GRID}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i}>
+              <Skeleton.Node active className="aspect-3/4! h-auto! w-full! rounded-2xl!" />
+              <Skeleton active title={false} paragraph={{ rows: 2 }} className="mt-3!" />
             </div>
           ))}
         </div>
@@ -202,35 +205,60 @@ export default function InvitationsPage() {
           <EmptyState illustration="empty-search" title="Không có thiệp phù hợp" description="Thử đổi từ khoá hoặc bộ lọc trạng thái." />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className={CARD_GRID}>
           {visible.map((item) => {
             const tag = INVITATION_STATUS[item.status] ?? { label: item.status, color: "default" };
             return (
-              <article key={item.id} className="group overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-line-strong">
-                <Link href={`/dashboard/invitations/${item.id}`} className="relative block">
-                  <InvitationThumb item={item} className="h-44 w-full" />
-                  <Tag color={tag.color} className="absolute! top-3 left-3 m-0! rounded-full!">
+              <article key={item.id} className="group min-w-0">
+                <div className="relative aspect-3/4 overflow-hidden rounded-2xl border border-line bg-surface-muted transition-colors group-hover:border-line-strong">
+                  <Link href={`/dashboard/invitations/${item.id}`} aria-label={`Quản lý thiệp ${item.title}`} className="block h-full w-full">
+                    <InvitationThumb
+                      item={item}
+                      className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </Link>
+                  <Tag color={tag.color} className="pointer-events-none absolute! top-2.5 left-2.5 m-0! rounded-full!">
                     {tag.label}
                   </Tag>
-                </Link>
-                <div className="p-4">
-                  <div className="flex items-start gap-2">
+
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-ink/55 to-transparent opacity-0 transition-opacity duration-200 md:group-hover:opacity-100 md:group-focus-within:opacity-100" />
+                  <div className="absolute inset-x-0 bottom-0 hidden gap-2 p-3 md:flex md:translate-y-2 md:opacity-0 md:transition md:duration-200 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
+                    <Button
+                      shape="round"
+                      className="min-w-0 flex-1 px-2!"
+                      onClick={() => window.open(publicPath(item), "_blank", "noopener,noreferrer")}
+                    >
+                      Xem thiệp
+                    </Button>
+                    <Button
+                      shape="round"
+                      type="primary"
+                      className="min-w-0 flex-1 px-2!"
+                      onClick={() => router.push(invitationEditHref(item))}
+                    >
+                      Sửa thiệp
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="mt-3 px-0.5">
+                  <div className="flex items-center gap-2">
                     <Link href={`/dashboard/invitations/${item.id}`} className="min-w-0 flex-1">
                       <h3 className="m-0 truncate text-[15px] font-semibold leading-[22px] text-ink">{item.title}</h3>
-                      <div className="mt-0.5 truncate text-xs text-ink-3">/{item.slug}</div>
                     </Link>
                     <Dropdown trigger={["click"]} placement="bottomRight" menu={{ items: menuFor(item) }}>
                       <button
                         type="button"
                         aria-label="Thao tác với thiệp"
                         title="Thao tác"
-                        className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-surface-muted transition-colors"
+                        className="-my-1.5 -mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-surface-muted transition-colors"
                       >
                         <MoreHorizontal size={18} />
                       </button>
                     </Dropdown>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+                  {/* Một dòng 20px như dòng loại thiệp ở thư viện mẫu, để hai loại card cao bằng nhau */}
+                  <div className="flex items-center gap-x-3 overflow-hidden whitespace-nowrap text-[13px] leading-5 text-ink-3">
                     <span className="flex items-center gap-1">
                       <CalendarDays size={13} />
                       {item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày"}

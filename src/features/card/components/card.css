@@ -70,33 +70,27 @@
   to { transform: rotate(360deg); }
 }
 
-/* Màn mở thiệp (IntroOverlay) */
-@keyframes wc-intro-rise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
+/* Màn mở hai cánh bằng ảnh (GateIntro): nhãn "Chạm để mở" thở nhẹ */
+@keyframes wc-gate-hint {
+  0%, 100% { opacity: 0.75; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-4px); }
 }
-
-@keyframes wc-intro-float {
-  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
-  50% { transform: translateY(-8px) rotate(0.4deg); }
+.wc-gate-hint {
+  animation: wc-gate-hint 2.4s ease-in-out infinite;
 }
-
-@keyframes wc-intro-seal-glow {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)); }
-  50% { transform: scale(1.06); filter: drop-shadow(0 0 10px rgba(212, 84, 92, 0.6)); }
+/* Con dấu bị ấn nhẹ trước khi tách đôi */
+@keyframes wc-gate-press {
+  0% { scale: 1; }
+  40% { scale: 0.92; }
+  100% { scale: 1.04; }
 }
-
-.wc-intro-seal:not(:disabled) svg {
-  animation: wc-intro-seal-glow 2.2s ease-in-out infinite;
-}
-
-.wc-intro-button:hover:not(:disabled) {
-  transform: translateY(-1px);
+.wc-gate-press {
+  animation: wc-gate-press 0.28s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wc-anim,
-  .wc-intro-seal svg {
+  .wc-gate-hint {
     animation: none !important;
   }
 }
