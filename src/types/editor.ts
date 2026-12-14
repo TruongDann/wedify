@@ -397,7 +397,8 @@ export interface FallingEffect {
   color?: string;
 }
 
-export type IntroStyle = "envelope" | "curtain";
+/** "gate-*" = màn mở hai cánh dùng ảnh có sẵn (xem GATE_INTROS) */
+export type IntroStyle = "envelope" | "curtain" | "gate-ivory" | "gate-floral" | "gate-olive" | "gate-lace";
 
 export interface IntroSettings {
   style: IntroStyle;

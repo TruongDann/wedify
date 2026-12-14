@@ -6,9 +6,7 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  Drama,
   Eye,
-  Mail,
 } from "lucide-react";
 import { ANIMATION_EFFECTS, AnimationEffect } from "@/data/animationEffects";
 import { useEditorStore } from "@/features/editor/store/editorStore";
@@ -19,7 +17,8 @@ import type {
   IntroSettings,
 } from "@/types/editor";
 import { FALLING_KINDS } from "@/features/card/components/FallingEffectLayer";
-import { DEFAULT_INTRO, IntroOverlay } from "@/features/card/components/IntroOverlay";
+import { DEFAULT_INTRO, IntroOverlay, normalizeIntroStyle } from "@/features/card/components/IntroOverlay";
+import { GATE_INTROS } from "@/features/card/components/GateIntro";
 import { PropertyRow } from "@/features/editor/shared";
 import { SectionTitle, Tile } from "./ui";
 
@@ -120,6 +119,8 @@ export const EffectsTab: React.FC = () => {
   const { elements, canvasSettings, setCanvasSettings, saveHistory } = useEditorStore();
   const falling = canvasSettings.fallingEffect ?? null;
   const intro = canvasSettings.intro ?? null;
+  // Thiệp cũ còn lưu "envelope"/"curtain": đánh dấu đúng ô ảnh đang được dùng thay thế
+  const introStyle = normalizeIntroStyle(intro?.style);
 
   const setFalling = (patch: Partial<FallingEffect> | null) =>
     setCanvasSettings({
@@ -252,43 +253,27 @@ export const EffectsTab: React.FC = () => {
           <section>
             <SectionTitle title="Kiểu mở màn" />
             <div className="grid grid-cols-3 gap-2 mb-5">
-              <Tile selected={!intro} className={OPTION} onClick={() => setIntro(null)}>
+              <Tile selected={!intro} className={`${OPTION} aspect-9/16`} onClick={() => setIntro(null)}>
                 {NONE_ICON}
                 Không
               </Tile>
-              <Tile
-                selected={intro?.style === "envelope"}
-                className={OPTION}
-                onClick={() => setIntro({ style: "envelope" })}
-              >
-                <Mail size={22} />
-                Phong bì
-              </Tile>
-              <Tile
-                selected={intro?.style === "curtain"}
-                className={OPTION}
-                onClick={() => setIntro({ style: "curtain" })}
-              >
-                <Drama size={22} />
-                Rèm
-              </Tile>
+              {GATE_INTROS.map((gate) => (
+                <Tile
+                  key={gate.style}
+                  title={gate.label}
+                  selected={Boolean(intro) && introStyle === gate.style}
+                  className="p-0.5"
+                  onClick={() => setIntro({ style: gate.style })}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={gate.image} alt={gate.label} className="block aspect-9/16 w-full rounded-lg object-cover" />
+                </Tile>
+              ))}
             </div>
             {intro && (
               <>
-                <PropertyRow label="Tiêu đề">
-                  <Input value={intro.title} onChange={(e) => setIntro({ title: e.target.value })} />
-                </PropertyRow>
-                <PropertyRow label="Dòng phụ">
-                  <Input value={intro.subtitle} onChange={(e) => setIntro({ subtitle: e.target.value })} />
-                </PropertyRow>
                 <PropertyRow label="Nút">
                   <Input value={intro.buttonText} onChange={(e) => setIntro({ buttonText: e.target.value })} />
-                </PropertyRow>
-                <PropertyRow label={intro.style === "curtain" ? "Màu rèm" : "Màu phong bì"}>
-                  <ColorPicker value={intro.color} onChange={(c) => setIntro({ color: c.toHexString() })} />
-                </PropertyRow>
-                <PropertyRow label="Màu chữ">
-                  <ColorPicker value={intro.textColor} onChange={(c) => setIntro({ textColor: c.toHexString() })} />
                 </PropertyRow>
                 <Modal
                   open={previewIntro}
