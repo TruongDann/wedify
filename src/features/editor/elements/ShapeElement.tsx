@@ -42,7 +42,8 @@ const ShapeElementComponent: React.FC<ShapeElementProps> = ({
 
   const commonProps = {
     id: element.id,
-    ref: nodeRef as any,
+    // Mỗi loại hình (Rect, Circle…) đòi ref đúng kiểu của nó; nodeRef chỉ dùng cho hiệu ứng nên ép về kiểu chung
+    ref: nodeRef as React.RefObject<never>,
     x: element.position.x,
     y: element.position.y,
     rotation: element.rotation,

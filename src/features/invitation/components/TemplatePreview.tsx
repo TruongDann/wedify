@@ -27,11 +27,8 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
-  const [scroll, setScroll] = useState({ top: 0, height });
-
-  useEffect(() => {
-    setScroll((prev) => ({ ...prev, height }));
-  }, [height]);
+  // Vùng nhìn thấy cao bằng khung (prop height), nên chỉ cần lưu vị trí cuộn
+  const [scrollTop, setScrollTop] = useState(0);
 
   // Đổi mẫu thì quay về đầu thiệp
   useEffect(() => {
@@ -71,16 +68,16 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
         onTouchStart={pause(true)}
         onScroll={() => {
           const node = scrollRef.current;
-          if (node) setScroll({ top: node.scrollTop, height: node.clientHeight });
+          if (node) setScrollTop(node.scrollTop);
         }}
       >
         {template ? (
           <PublicCanvas
-            elements={template.elements as unknown as Array<Record<string, any>>}
-            canvasSettings={template.canvasSettings as unknown as Record<string, any>}
+            elements={template.elements}
+            canvasSettings={template.canvasSettings}
             displayWidth={width}
-            scrollTop={scroll.top}
-            viewportHeight={scroll.height}
+            scrollTop={scrollTop}
+            viewportHeight={height}
           />
         ) : null}
       </div>
