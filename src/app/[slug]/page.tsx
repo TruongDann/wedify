@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -180,6 +180,7 @@ function ActionButton({
 
 export default function PublicInvitationPage() {
   const params = useParams<{ slug: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tokenParam = searchParams.get("g");
   const slug = params?.slug ?? "";
@@ -287,10 +288,18 @@ export default function PublicInvitationPage() {
     setLoading(true);
     setError(null);
     (async () => {
+      let redirecting = false;
       try {
         const [res, wishList] = await Promise.all([fetch(`${API_BASE_URL}/invitations/by-slug/${slug}`), fetchWishes(slug)]);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(errorText(data, "Không thể tải thiệp"));
+        // Chủ thiệp đã đổi đường dẫn: link cũ chuyển sang đường dẫn mới, giữ ?g= của khách
+        if (typeof data.slug === "string" && data.slug !== slug) {
+          const path = window.location.pathname.replace(/[^/]+\/?$/, encodeURIComponent(data.slug));
+          redirecting = true;
+          router.replace(`${path}${window.location.search}${window.location.hash}`);
+          return;
+        }
         setInvitation(data);
         if (wishList) setWishes(wishList);
       } catch (err) {
@@ -298,10 +307,10 @@ export default function PublicInvitationPage() {
         setNetworkError(err instanceof TypeError);
         setError(err instanceof TypeError ? "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại." : err instanceof Error ? err.message : "Không thể mở thiệp");
       } finally {
-        setLoading(false);
+        if (!redirecting) setLoading(false);
       }
     })();
-  }, [slug, fetchWishes, reloadKey]);
+  }, [slug, fetchWishes, reloadKey, router]);
 
   useEffect(() => {
     if (!tokenParam || !slug) return;

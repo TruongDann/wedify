@@ -105,12 +105,14 @@ model User {
   accounts OAuthAccount[]
   sessions Session[]
 
-  invitations   Invitation[]             @relation("InvitationOwner")
-  collaborates  InvitationCollaborator[]
-  wallet        Wallet?
-  heartTopups   HeartTopup[]
-  subscriptions Subscription[]
-  affiliate     AffiliatePartner?
+  invitations       Invitation[]             @relation("InvitationOwner")
+  collaborates      InvitationCollaborator[]
+  wallet            Wallet?
+  heartTopups       HeartTopup[]
+  subscriptions     Subscription[]
+  affiliate         AffiliatePartner?
+  feedbacks         Feedback[]
+  templateFavorites TemplateFavorite[]
 
   @@map("users")
 }
@@ -304,6 +306,7 @@ model Invitation {
   wishes        Wish[]
   gifts         Gift[]
   likes         InvitationLike[]
+  slugAliases   InvitationSlugAlias[]
 
   @@index([userId])
   @@map("invitations")
@@ -572,4 +575,64 @@ model BankTransaction {
   @@unique([provider, providerTxnId])
   @@index([status, createdAt])
   @@map("bank_transactions")
+}
+
+// ============================================================
+// GOP Y CUA NGUOI DUNG (dashboard /dashboard/feedback) - admin doc va tra loi
+// ============================================================
+
+enum FeedbackType {
+  IDEA
+  BUG
+  OTHER
+}
+
+enum FeedbackStatus {
+  RECEIVED
+  REVIEWING
+  RESPONDED
+}
+
+model Feedback {
+  id         String         @id @default(uuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   FeedbackType
+  content    String         @db.Text
+  imageUrl   String?        @db.VarChar(1024)
+  status     FeedbackStatus @default(RECEIVED)
+  adminReply String?        @db.Text
+  repliedAt  DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("feedbacks")
+}
+
+// Mau thiep yeu thich theo tai khoan. templateKey la id mau trong src/data/editorTemplates.ts
+// (mau dung san o frontend) hoac Template.id - khong rang buoc khoa ngoai de dung chung ca hai.
+model TemplateFavorite {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String   @db.VarChar(100)
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, templateKey])
+  @@map("template_favorites")
+}
+
+// Duong dan cu cua thiep sau khi chu thiep doi slug: link da gui cho khach van mo duoc
+// (API tra thiep kem slug moi, trang cong khai tu chuyen sang duong dan moi).
+model InvitationSlugAlias {
+  id           String     @id @default(uuid())
+  slug         String     @unique
+  invitationId String
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@index([invitationId])
+  @@map("invitation_slug_aliases")
 }

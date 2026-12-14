@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CollaboratorRole, GiftType, InvitationStatus, RsvpStatus } from '@prisma/client';
+import { CollaboratorRole, GiftType, InvitationStatus, Prisma, RsvpStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddCollaboratorDto } from './dto/add-collaborator.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
@@ -25,6 +25,19 @@ function slugify(text: string): string {
     .replace(/(^-|-$)+/g, '')
     .slice(0, 60);
 }
+
+// Duong dan nguoi dung tu dat: cat 60 ky tu co the de lai "-" o cuoi
+const normalizeSlug = (text: string) => slugify(text).replace(/-+$/, '');
+
+const SLUG_MIN_LENGTH = 3;
+// Moi thiep giu toi da ngan nay duong dan cu (link da gui cho khach van mo duoc)
+const MAX_SLUG_ALIASES = 10;
+// Trung voi route cua frontend (src/app/*) hoac de danh cho trang sap lam: khong cho dat lam slug
+const RESERVED_SLUGS = new Set([
+  'admin', 'api', 'assets', 'dashboard', 'editor', 'invitation', 'login', 'logout', 'preview', 'pricing',
+  'register', 'reset-password', 'show', 'template', 'templates', 'verify-email', 'huong-dan', 'legal',
+  'led', 'partner', 'support', 'wedify', 'favicon-ico', 'icon-png', 'robots-txt', 'sitemap-xml',
+]);
 
 @Injectable()
 export class InvitationsService {
@@ -133,12 +146,22 @@ export class InvitationsService {
     });
   }
 
+  // Slug hien tai cua thiep: slug cu (da doi) tra ve slug moi, khong co thi giu nguyen.
+  private async currentSlug(slug: string): Promise<string> {
+    const alias = await this.prisma.invitationSlugAlias.findUnique({
+      where: { slug },
+      select: { invitation: { select: { slug: true } } },
+    });
+    return alias?.invitation.slug ?? slug;
+  }
+
   // Guest-facing - hoan toan public, khong qua JwtAuthGuard (xem @Public() o controller).
   // Tang view_count moi lan xem, dung de doi soat gioi han luot xem theo goi (muc 4.1).
+  // Link cu (slug da doi) van mo duoc: ban ghi tra ve co slug moi, frontend tu chuyen duong dan.
   async findBySlug(slug: string) {
-    const invitation = await this.prisma.invitation.findUnique({
-      where: { slug },
-    });
+    const invitation =
+      (await this.prisma.invitation.findUnique({ where: { slug } })) ??
+      (await this.prisma.invitation.findUnique({ where: { slug: await this.currentSlug(slug) } }));
     if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
       throw new NotFoundException('Thiệp không tồn tại hoặc chưa được công bố');
     }
@@ -158,7 +181,7 @@ export class InvitationsService {
   // va anh mau. Khong tang viewCount (bot cua Messenger/Zalo goi lien tuc).
   async getShareInfo(slug: string) {
     const invitation = await this.prisma.invitation.findUnique({
-      where: { slug },
+      where: { slug: await this.currentSlug(slug) },
       select: {
         title: true,
         status: true,
@@ -203,6 +226,66 @@ export class InvitationsService {
         contentJson: dto.contentJson as never,
       },
     });
+  }
+
+  // Ly do khong dung duoc slug nay cho thiep id (null = dung duoc)
+  private async slugProblem(id: string, slug: string): Promise<string | null> {
+    if (slug.length < SLUG_MIN_LENGTH) return `Đường dẫn cần ít nhất ${SLUG_MIN_LENGTH} ký tự (chữ không dấu hoặc số)`;
+    if (RESERVED_SLUGS.has(slug)) return 'Đường dẫn này dành cho hệ thống, hãy chọn tên khác';
+    const [invitation, alias] = await Promise.all([
+      this.prisma.invitation.findUnique({ where: { slug }, select: { id: true } }),
+      this.prisma.invitationSlugAlias.findUnique({ where: { slug }, select: { invitationId: true } }),
+    ]);
+    if ((invitation && invitation.id !== id) || (alias && alias.invitationId !== id)) {
+      return 'Đường dẫn này đã có thiệp khác dùng';
+    }
+    return null;
+  }
+
+  async checkSlug(id: string, userId: string, raw: string) {
+    await this.assertAccess(id, userId);
+    const slug = normalizeSlug(raw ?? '');
+    const reason = await this.slugProblem(id, slug);
+    return { slug, available: !reason, reason };
+  }
+
+  // Doi duong dan cong khai. Slug cu thanh alias de link da gui cho khach van mo duoc.
+  async changeSlug(id: string, userId: string, raw: string) {
+    const role = await this.assertAccess(id, userId);
+    if (role === CollaboratorRole.EDITOR) {
+      throw new ForbiddenException('Chỉ chủ thiệp mới có thể đổi đường dẫn');
+    }
+    const slug = normalizeSlug(raw);
+    const current = await this.prisma.invitation.findUniqueOrThrow({ where: { id }, select: { slug: true } });
+    if (current.slug === slug) return this.prisma.invitation.findUniqueOrThrow({ where: { id } });
+
+    const reason = await this.slugProblem(id, slug);
+    if (reason) throw new BadRequestException(reason);
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // Dat lai mot slug cu cua chinh thiep nay: bo alias do
+        await tx.invitationSlugAlias.deleteMany({ where: { slug } });
+        await tx.invitationSlugAlias.create({ data: { slug: current.slug, invitationId: id } });
+        const aliases = await tx.invitationSlugAlias.findMany({
+          where: { invitationId: id },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (aliases.length > MAX_SLUG_ALIASES) {
+          await tx.invitationSlugAlias.deleteMany({
+            where: { id: { in: aliases.slice(MAX_SLUG_ALIASES).map((a) => a.id) } },
+          });
+        }
+        return tx.invitation.update({ where: { id }, data: { slug } });
+      });
+    } catch (err) {
+      // Hai nguoi cung dat mot slug cung luc
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new BadRequestException('Đường dẫn này đã có thiệp khác dùng');
+      }
+      throw err;
+    }
   }
 
   async publish(id: string, userId: string) {

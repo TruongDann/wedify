@@ -24,6 +24,7 @@ import {
 } from "@/features/dashboard/api";
 import { useDashboardSession } from "@/features/dashboard/session";
 import { Card } from "@/features/dashboard/ui";
+import { SlugSettings } from "@/features/dashboard/components/SlugSettings";
 
 /** Bản ghi đầy đủ từ GET /invitations/:id (thêm các trường danh sách không có). */
 type InvitationDetail = Invitation & {
@@ -231,6 +232,8 @@ export function InvitationSettings({
             />
           </div>
         </Card>
+
+        <SlugSettings invitation={invitation} onChange={onChange} />
 
         <Card
           title="Thời hạn & lượt xem"

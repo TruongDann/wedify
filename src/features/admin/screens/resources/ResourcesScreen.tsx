@@ -15,7 +15,7 @@ import { adminStyles as styles } from "@/features/admin/theme/theme";
 import type { AnyRow, ResourceModuleKey } from "@/features/admin/types";
 
 const editableModules: ResourceModuleKey[] = ["users", "invitations", "templates", "components", "plans", "subscriptions"];
-const deletableModules: ResourceModuleKey[] = ["users", "invitations", "templates", "components", "subscriptions", "affiliates", "wishes"];
+const deletableModules: ResourceModuleKey[] = ["users", "invitations", "templates", "components", "subscriptions", "affiliates", "wishes", "feedback"];
 
 export function ResourcesScreen({ module }: { module: ResourceModuleKey }) {
   const [selected, setSelected] = useState<AnyRow | null>(null);
