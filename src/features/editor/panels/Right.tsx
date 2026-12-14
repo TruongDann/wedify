@@ -238,7 +238,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <TextEffectSection
           element={element}
           isExpanded={expandedSections.includes("textEffect")}
@@ -351,7 +351,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ImageActionSection
           objectFit={element.objectFit}
           onObjectFitChange={(objectFit) => handleUpdate({ objectFit })}
@@ -446,7 +446,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ShapeColorSection
           element={element}
           expandedSections={expandedSections}
@@ -501,7 +501,7 @@ const Right: React.FC<RightProps> = ({
       onUpdate: handleUpdate as (updates: Partial<WidgetElement>) => void,
     };
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <WidgetStyleSection
           {...sectionProps}
           isExpanded={expandedSections.includes("widgetStyle")}
@@ -564,7 +564,7 @@ const Right: React.FC<RightProps> = ({
   };
 
   const renderToolProperties = (element: ToolElement) => (
-    <div className="p-4 space-y-3">
+    <div className="p-4 flex flex-col gap-3">
       <ToolSettingsSection
         element={element}
         onUpdate={handleUpdate as (updates: Partial<ToolElement>) => void}

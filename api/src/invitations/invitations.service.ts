@@ -126,7 +126,10 @@ export class InvitationsService {
     await this.assertAccess(id, userId);
     return this.prisma.invitation.findUniqueOrThrow({
       where: { id },
-      include: { collaborators: { include: { user: { select: { id: true, email: true, name: true } } } } },
+      include: {
+        template: { select: { id: true, name: true, thumbnailUrl: true } },
+        collaborators: { include: { user: { select: { id: true, email: true, name: true } } } },
+      },
     });
   }
 
@@ -149,6 +152,41 @@ export class InvitationsService {
     });
 
     return invitation;
+  }
+
+  // Open Graph cho link thiep: uu tien profileJson.share do chu thiep tu dat, con lai lay ten thiep
+  // va anh mau. Khong tang viewCount (bot cua Messenger/Zalo goi lien tuc).
+  async getShareInfo(slug: string) {
+    const invitation = await this.prisma.invitation.findUnique({
+      where: { slug },
+      select: {
+        title: true,
+        status: true,
+        eventDate: true,
+        profileJson: true,
+        template: { select: { thumbnailUrl: true } },
+      },
+    });
+    if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Thiệp không tồn tại hoặc chưa được công bố');
+    }
+    const profile = (invitation.profileJson ?? {}) as Record<string, unknown>;
+    const share = (profile.share ?? {}) as Record<string, unknown>;
+    const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    return {
+      title: text(share.title) ?? invitation.title,
+      description: text(share.description),
+      imageUrl: text(share.imageUrl) ?? invitation.template?.thumbnailUrl ?? this.profileCover(profile),
+      eventDate: invitation.eventDate,
+    };
+  }
+
+  // Anh dau tien trong ho so cuoi (giong invitationCover o frontend)
+  private profileCover(profile: Record<string, unknown>): string | null {
+    const photos = (profile.photos ?? profile.gallery) as unknown;
+    if (Array.isArray(photos) && typeof photos[0] === 'string') return photos[0];
+    const hero = photos && typeof photos === 'object' ? (photos as { hero?: unknown }).hero : null;
+    return typeof hero === 'string' ? hero : null;
   }
 
   async update(id: string, userId: string, dto: UpdateInvitationDto) {
@@ -184,6 +222,17 @@ export class InvitationsService {
     return this.prisma.invitation.update({
       where: { id },
       data: { status: InvitationStatus.PUBLISHED, expiresAt },
+    });
+  }
+
+  async unpublish(id: string, userId: string) {
+    const role = await this.assertAccess(id, userId);
+    if (role === CollaboratorRole.EDITOR) {
+      throw new ForbiddenException('Chỉ chủ thiệp mới có thể tắt công khai thiệp');
+    }
+    return this.prisma.invitation.update({
+      where: { id },
+      data: { status: InvitationStatus.DRAFT },
     });
   }
 

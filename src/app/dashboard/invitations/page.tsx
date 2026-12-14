@@ -115,7 +115,7 @@ export default function InvitationsPage() {
 
   const menuFor = (item: Invitation): MenuProps["items"] => [
     { key: "edit", icon: <Pencil size={14} />, label: "Sửa thiệp", onClick: () => router.push(invitationEditHref(item)) },
-    { key: "guests", icon: <Users size={14} />, label: "Khách mời", onClick: () => router.push(`/dashboard/invitations/${item.id}/guests`) },
+    { key: "guests", icon: <Users size={14} />, label: "Khách mời", onClick: () => router.push(`/dashboard/invitations/${item.id}?tab=guests`) },
     { key: "view", icon: <ExternalLink size={14} />, label: "Xem thiệp", onClick: () => window.open(publicPath(item), "_blank", "noopener,noreferrer") },
     { key: "copy", icon: <Copy size={14} />, label: "Sao chép link", onClick: () => copyLink(item) },
     { key: "activity", icon: <Activity size={14} />, label: "Hoạt động & quà tặng", onClick: () => setActivity(item) },
@@ -180,7 +180,7 @@ export default function InvitationsPage() {
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-2xl border border-line bg-white p-4">
               <Skeleton.Node active className="h-44! w-full!" />
-              <Skeleton active paragraph={{ rows: 1 }} className="mt-4" />
+              <Skeleton active paragraph={{ rows: 1 }} className="mt-4!" />
             </div>
           ))}
         </div>
@@ -207,7 +207,7 @@ export default function InvitationsPage() {
             const tag = INVITATION_STATUS[item.status] ?? { label: item.status, color: "default" };
             return (
               <article key={item.id} className="group overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-line-strong">
-                <Link href={invitationEditHref(item)} className="relative block">
+                <Link href={`/dashboard/invitations/${item.id}`} className="relative block">
                   <InvitationThumb item={item} className="h-44 w-full" />
                   <Tag color={tag.color} className="absolute! top-3 left-3 m-0! rounded-full!">
                     {tag.label}
@@ -215,7 +215,7 @@ export default function InvitationsPage() {
                 </Link>
                 <div className="p-4">
                   <div className="flex items-start gap-2">
-                    <Link href={invitationEditHref(item)} className="min-w-0 flex-1">
+                    <Link href={`/dashboard/invitations/${item.id}`} className="min-w-0 flex-1">
                       <h3 className="m-0 truncate text-[15px] font-semibold leading-[22px] text-ink">{item.title}</h3>
                       <div className="mt-0.5 truncate text-xs text-ink-3">/{item.slug}</div>
                     </Link>

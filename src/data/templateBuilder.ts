@@ -1,6 +1,6 @@
 /**
  * Bộ hàm dựng mẫu thiệp / khối mẫu bằng code: toạ độ viết như CSS (xoay quanh tâm),
- * mỗi phần tử có sẵn hiệu ứng xuất hiện. Dùng cho data/fallInLoveTemplate.ts và data/sectionBlocks.ts.
+ * mỗi phần tử có sẵn hiệu ứng xuất hiện. Dùng cho các mẫu trong data/editorTemplates.ts và data/sectionBlocks.ts.
  */
 
 import type {
@@ -8,12 +8,14 @@ import type {
   EditorElement,
   ElementAnimation,
   ImageElement,
+  ShapeElement,
   TextElement,
   WidgetElement,
   WidgetKind,
 } from "@/types/editor";
 import {
   createImageElement,
+  createShapeElement,
   createTextElement,
   createWidgetElement,
 } from "@/features/editor/store/helpers/elementHelpers";
@@ -137,5 +139,20 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
     );
   };
 
-  return { elements, text, photo, decor, widget };
+  const shape = (
+    shapeType: ShapeElement["shapeType"],
+    box: Box,
+    overrides: Partial<ShapeElement> = {},
+    animation: AnimationType = "slideUp",
+    delay = 0.2,
+  ) =>
+    push(
+      createShapeElement(shapeType, {
+        ...place(box),
+        animation: anim(animation, delay),
+        ...overrides,
+      }),
+    );
+
+  return { elements, text, photo, decor, widget, shape };
 };
