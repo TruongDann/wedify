@@ -35,6 +35,37 @@ export interface Me {
   planExpiresAt?: string | null;
 }
 
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+
+/** Đơn đăng ký / gia hạn gói (bảng subscriptions) */
+export interface Subscription {
+  id: string;
+  planId: string;
+  plan: PlanInfo;
+  amountPaid: number;
+  paymentStatus: PaymentStatus;
+  paymentCode: string | null;
+  startedAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+/** Đơn kèm thông tin chuyển khoản (trả về từ checkout / chi tiết đơn) */
+export interface SubscriptionCheckout extends Subscription {
+  bank: { bankName: string; accountNumber: string; accountHolder: string | null } | null;
+  qrUrl: string | null;
+  /** Bật nút xác nhận thanh toán thử (môi trường dev) */
+  sandbox: boolean;
+}
+
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
+  PENDING: { label: "Chờ thanh toán", color: "gold" },
+  PAID: { label: "Đã thanh toán", color: "green" },
+  FAILED: { label: "Đã huỷ", color: "default" },
+  REFUNDED: { label: "Đã hoàn tiền", color: "purple" },
+};
+
 export type InvitationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
 export interface Invitation {
