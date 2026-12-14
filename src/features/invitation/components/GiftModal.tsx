@@ -7,6 +7,7 @@ import { Copy, Heart } from "lucide-react";
 import { userAuth } from "@/lib/auth";
 import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import { GiftArt } from "@/features/invitation/giftArt";
+import type { InvitationProfile } from "@/types/editor";
 
 const fmt = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
@@ -27,7 +28,7 @@ interface GiftModalProps {
   open: boolean;
   onClose: () => void;
   slug: string;
-  profile: Record<string, any>;
+  profile: InvitationProfile;
   catalog: Catalog | null;
   /** Gọi sau khi tặng quà thành công để trang chủ làm mới lời chúc + chạy hiệu ứng. */
   onSent: (gift: GiftCatalogItem) => void;
@@ -174,7 +175,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
     }
   };
 
-  const bankQrUrl = hasBank && profile.bankName ? vietQrUrl(profile.bankName, profile.accountNumber, profile.accountHolder || "") : null;
+  const bankQrUrl = hasBank && profile.bankName ? vietQrUrl(profile.bankName, profile.accountNumber ?? "", profile.accountHolder || "") : null;
 
   const copy = async (text: string) => {
     try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -36,6 +36,8 @@ import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import GiftModal, { type GiftCatalogItem } from "@/features/invitation/components/GiftModal";
 import { GiftArt, INVITATION_ICONS } from "@/features/invitation/giftArt";
 import { MusicDisc } from "@/features/card/musicIcons";
+import type { WidgetActionProps } from "@/features/card/context/ViewerContext";
+import type { CanvasSettings, EditorElement, ImageElement, InvitationProfile, WidgetElement } from "@/types/editor";
 
 const PublicCanvas = dynamic(() => import("@/features/invitation/components/PublicCanvas"), { ssr: false });
 
@@ -51,10 +53,10 @@ type InvitationPublicData = {
   templateId?: string | null;
   eventDate?: string;
   location?: string;
-  profileJson?: Record<string, any>;
+  profileJson?: InvitationProfile;
   contentJson?: {
-    canvasSettings?: Record<string, any>;
-    elements?: Array<Record<string, any>>;
+    canvasSettings?: Partial<CanvasSettings>;
+    elements?: EditorElement[];
   };
 };
 
@@ -85,9 +87,9 @@ const timeAgo = (iso: string) => {
   return new Date(iso).toLocaleDateString("vi-VN");
 };
 
-const isRsvpElement = (element: Record<string, any>) => {
+const isRsvpElement = (element: EditorElement) => {
   const id = typeof element?.id === "string" ? element.id : "";
-  const content = typeof element?.content === "string" ? element.content : "";
+  const content = element?.type === "text" && typeof element.content === "string" ? element.content : "";
   // Khối RSVP trong canvas được thay bằng nút "Tham dự" của trang xuất bản.
   if (id.includes("-rsvpBox") || id.startsWith("rsvp-footer-element-")) return true;
   return content.toLowerCase().includes("rsvp");
@@ -180,6 +182,7 @@ function ActionButton({
 
 export default function PublicInvitationPage() {
   const params = useParams<{ slug: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tokenParam = searchParams.get("g");
   const slug = params?.slug ?? "";
@@ -287,10 +290,18 @@ export default function PublicInvitationPage() {
     setLoading(true);
     setError(null);
     (async () => {
+      let redirecting = false;
       try {
         const [res, wishList] = await Promise.all([fetch(`${API_BASE_URL}/invitations/by-slug/${slug}`), fetchWishes(slug)]);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(errorText(data, "Không thể tải thiệp"));
+        // Chủ thiệp đã đổi đường dẫn: link cũ chuyển sang đường dẫn mới, giữ ?g= của khách
+        if (typeof data.slug === "string" && data.slug !== slug) {
+          const path = window.location.pathname.replace(/[^/]+\/?$/, encodeURIComponent(data.slug));
+          redirecting = true;
+          router.replace(`${path}${window.location.search}${window.location.hash}`);
+          return;
+        }
         setInvitation(data);
         if (wishList) setWishes(wishList);
       } catch (err) {
@@ -298,10 +309,10 @@ export default function PublicInvitationPage() {
         setNetworkError(err instanceof TypeError);
         setError(err instanceof TypeError ? "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại." : err instanceof Error ? err.message : "Không thể mở thiệp");
       } finally {
-        setLoading(false);
+        if (!redirecting) setLoading(false);
       }
     })();
-  }, [slug, fetchWishes, reloadKey]);
+  }, [slug, fetchWishes, reloadKey, router]);
 
   useEffect(() => {
     if (!tokenParam || !slug) return;
@@ -434,7 +445,7 @@ export default function PublicInvitationPage() {
     }
   };
 
-  const profile = useMemo(() => (invitation?.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : {}), [invitation]);
+  const profile = useMemo<InvitationProfile>(() => (invitation?.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : {}), [invitation]);
   const viewerData = useMemo(
     () => ({ slug, guestToken, guestName: guestLink?.name ?? "", title: invitation?.title ?? "", apiBase: API_BASE_URL, profile }),
     [slug, guestToken, guestLink?.name, invitation?.title, profile],
@@ -450,7 +461,7 @@ export default function PublicInvitationPage() {
     if (invitation?.title) document.title = `${invitation.title} | Wedify`;
   }, [invitation?.title]);
 
-  const canvasSettings = useMemo<Record<string, any>>(
+  const canvasSettings = useMemo<Partial<CanvasSettings>>(
     () => ({ width: 600, height: 3200, backgroundColor: "#ffffff", ...(invitation?.contentJson?.canvasSettings ?? {}) }),
     [invitation],
   );
@@ -463,7 +474,7 @@ export default function PublicInvitationPage() {
   // tiện ích "Quà mừng QR" mà chủ thiệp đã thêm trong editor.
   const giftProfile = useMemo(() => {
     if (profile.accountNumber) return profile;
-    const widget = elements.find((el) => el.type === "widget" && el.widget === "giftQr") as { gift?: { bankCode?: string; accountNumber?: string; accountName?: string } } | undefined;
+    const widget = elements.find((el): el is WidgetElement => el.type === "widget" && el.widget === "giftQr");
     const gift = widget?.gift;
     return gift?.accountNumber ? { ...profile, bankName: gift.bankCode, accountNumber: gift.accountNumber, accountHolder: gift.accountName } : profile;
   }, [profile, elements]);
@@ -692,7 +703,7 @@ export default function PublicInvitationPage() {
     return profile.mapUrl || (typeof fallback === "string" && fallback) || (query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : "");
   };
 
-  const handleWidgetAction = (action: string, props: Record<string, any>) => {
+  const handleWidgetAction = (action: string, props: WidgetActionProps) => {
     switch (action) {
       case "rsvp":
         return setModal("rsvp");
@@ -761,7 +772,7 @@ export default function PublicInvitationPage() {
   const address = typeof profile.address === "string" ? profile.address : "";
   const coverImage: string | undefined =
     profile.cover?.image ||
-    (elements.find((el) => el.type === "image" && Number(el.size?.width) >= 500 && typeof el.src === "string")?.src as string | undefined);
+    elements.find((el): el is ImageElement => el.type === "image" && Number(el.size?.width) >= 500 && typeof el.src === "string")?.src;
   // Ảnh ở thẻ thông tin: ảnh xem trước -> ảnh bìa -> ảnh minh hoạ.
   const previewImage: string | undefined = profile.previewImage || profile.thumbnail || coverImage;
   const mapHref = location || address || profile.mapUrl ? mapTarget() : "";
@@ -899,7 +910,7 @@ export default function PublicInvitationPage() {
           }}
         />
       ) : null}
-      {elements.some((el) => isNotoAnimatedSrc(typeof el.src === "string" ? el.src : undefined)) ? (
+      {elements.some((el) => "src" in el && isNotoAnimatedSrc(typeof el.src === "string" ? el.src : undefined)) ? (
         <div className="pointer-events-none fixed bottom-1 left-1/2 z-10 -translate-x-1/2 text-[10px] text-ink-4">{NOTO_ANIMATED_ATTRIBUTION}</div>
       ) : null}
       <style>{`

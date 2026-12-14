@@ -21,6 +21,8 @@ import { WalletsModule } from './wallets/wallets.module';
 import { WishesModule } from './wishes/wishes.module';
 import { AdminModule } from './admin/admin.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { FeedbackModule } from './feedback/feedback.module';
+import { TemplateFavoritesModule } from './template-favorites/template-favorites.module';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { UploadsModule } from './uploads/uploads.module';
     AffiliatesModule,
     AdminModule,
     UploadsModule,
+    FeedbackModule,
+    TemplateFavoritesModule,
   ],
   providers: [
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao

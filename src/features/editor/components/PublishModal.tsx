@@ -5,6 +5,7 @@ import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import type { InvitationProfile } from "@/types/editor";
 
 interface PublishModalProps {
   open: boolean;
@@ -13,7 +14,7 @@ interface PublishModalProps {
   /** Id thiệp đang sửa (mở bằng /editor?id=...); trống = tạo thiệp mới. */
   invitationId: string | null;
   /** Hồ sơ thiệp đã có (tên, quà mừng, ảnh mở thiệp...) — giữ nguyên khi lưu từ editor. */
-  existingProfile: Record<string, any> | null;
+  existingProfile: InvitationProfile | null;
   initialEventDate?: string;
   onSaved: (id: string) => void;
 }
@@ -126,7 +127,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
           <span className="mb-1 block text-gray-500">Ngày tổ chức</span>
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-pink-400" />
         </label>
-        <p className="text-xs text-gray-400">"Chỉ lưu" giữ thiệp ở dạng nháp trong tài khoản; "Xuất bản" tạo link cho khách mở.</p>
+        <p className="text-xs text-gray-400">“Chỉ lưu” giữ thiệp ở dạng nháp trong tài khoản; “Xuất bản” tạo link cho khách mở.</p>
       </div>
     </Modal>
   );
