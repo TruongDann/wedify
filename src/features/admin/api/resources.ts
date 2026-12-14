@@ -8,7 +8,7 @@ export type ResourceField = {
   options?: string[];
   lookup?: "users" | "plans" | "templates" | "categories" | "styles" | "components";
 };
-export const resourceEndpoints: Record<ResourceModuleKey, string> = { users: "/users", invitations: "/admin/invitations", templates: "/templates", components: "/components", plans: "/plans", subscriptions: "/admin/subscriptions", withdrawals: "/admin/withdrawals", gifts: "/admin/gifts", affiliates: "/affiliates", wishes: "/admin/wishes" };
+export const resourceEndpoints: Record<ResourceModuleKey, string> = { users: "/users", invitations: "/admin/invitations", templates: "/templates", components: "/components", plans: "/plans", subscriptions: "/admin/subscriptions", withdrawals: "/admin/withdrawals", gifts: "/admin/gifts", affiliates: "/affiliates", wishes: "/admin/wishes", feedback: "/admin/feedback" };
 
 export const resourceFields: Partial<Record<ModuleKey, ResourceField[]>> = {
   users: [{ name: "email", label: "Email", required: true }, { name: "password", label: "Mật khẩu", required: true, type: "password" }, { name: "name", label: "Họ tên" }, { name: "phone", label: "Số điện thoại" }, { name: "role", label: "Vai trò", options: ["HOST", "ADMIN"] }, { name: "planId", label: "Gói dịch vụ", lookup: "plans" }],

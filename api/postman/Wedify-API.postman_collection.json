@@ -720,6 +720,70 @@
           }
         },
         {
+          "name": "Kiểm tra đường dẫn mới (slug)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/slug-check?slug=Minh và Lan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitationId}}",
+                "slug-check"
+              ],
+              "query": [
+                {
+                  "key": "slug",
+                  "value": "Minh và Lan"
+                }
+              ]
+            },
+            "description": "Chuẩn hoá (bỏ dấu, viết thường) và cho biết đường dẫn còn dùng được không: { slug, available, reason }."
+          }
+        },
+        {
+          "name": "Đổi đường dẫn thiệp (slug)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"minh-va-lan\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitationId}}",
+                "slug"
+              ]
+            },
+            "description": "Chỉ chủ thiệp. Đường dẫn cũ được giữ làm alias: GET /invitations/by-slug/<cũ> vẫn trả thiệp (kèm slug mới)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('invitationSlug', pm.response.json().slug);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Công bố thiệp (Publish)",
           "request": {
             "method": "POST",
@@ -1458,6 +1522,144 @@
                 "affiliates",
                 "{{affiliateId}}",
                 "status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feedback (Góp ý)",
+      "item": [
+        {
+          "name": "Gửi góp ý",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"IDEA\",\n  \"content\": \"Mình muốn có thêm mẫu thiệp màu xanh olive.\",\n  \"imageUrl\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "feedback"
+              ]
+            },
+            "description": "category: IDEA | BUG | OTHER. imageUrl tuỳ chọn (URL từ POST /uploads/photos). Tối đa 20 góp ý / 24 giờ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('feedbackId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Góp ý của tôi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/feedback/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "feedback",
+                "mine"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Template favorites (Mẫu yêu thích)",
+      "item": [
+        {
+          "name": "Danh sách mẫu yêu thích",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/template-favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-favorites"
+              ]
+            },
+            "description": "Trả về mảng mã mẫu (string[]), mới lưu trước."
+          }
+        },
+        {
+          "name": "Lưu mẫu vào yêu thích",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/template-favorites/ivory-keepsake",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-favorites",
+                "ivory-keepsake"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bỏ mẫu khỏi yêu thích",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/template-favorites/ivory-keepsake",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-favorites",
+                "ivory-keepsake"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gộp danh sách cũ từ trình duyệt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateKeys\": [\n    \"ivory-keepsake\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-favorites/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-favorites",
+                "import"
               ]
             }
           }

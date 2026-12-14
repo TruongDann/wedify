@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Modal, Skeleton, Tooltip } from "antd";
+import { App, Button, Modal, Skeleton, Tooltip } from "antd";
 import { Heart, PenTool } from "lucide-react";
 import { EDITOR_TEMPLATES, editorTemplateHref } from "@/data/editorTemplates";
 import TemplatePreview from "@/features/invitation/components/TemplatePreview";
-import { EmptyState, PageHeader, PageTabs } from "@/features/dashboard/ui";
+import { api, errorText, useDashboardQuery } from "@/features/dashboard/api";
+import { EmptyState, ErrorState, PageHeader, PageTabs } from "@/features/dashboard/ui";
 import { Chip } from "@/features/editor/panels/left/ui";
 
 const KIND_FILTERS = [
@@ -23,35 +24,31 @@ type Kind = (typeof KIND_FILTERS)[number]["key"];
 const KIND_LABEL: Record<string, string> = Object.fromEntries(KIND_FILTERS.map((f) => [f.key, f.label]));
 type Tab = "all" | "favorite";
 
-// Mẫu yêu thích lưu trên trình duyệt (chưa có API)
-const FAVORITE_KEY = "wedify_favorite_templates";
+// Bản cũ lưu mẫu yêu thích trên trình duyệt: lần đầu mở trang thì gộp vào tài khoản rồi xoá
+const LEGACY_FAVORITE_KEY = "wedify_favorite_templates";
 
-const FAVORITE_EVENT = "wedify:favorite-templates";
-
-const subscribeFavorites = (onChange: () => void) => {
-  window.addEventListener(FAVORITE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(FAVORITE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-};
-
-const readFavoritesRaw = () => {
+const takeLegacyFavorites = (): string[] => {
   try {
-    return localStorage.getItem(FAVORITE_KEY) || "[]";
-  } catch {
-    return "[]";
-  }
-};
-
-const parseFavorites = (raw: string): string[] => {
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed: unknown = JSON.parse(localStorage.getItem(LEGACY_FAVORITE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
+};
+
+const loadFavorites = async () => {
+  const legacy = takeLegacyFavorites();
+  if (!legacy.length) return api<string[]>("/template-favorites");
+  const merged = await api<string[]>("/template-favorites/import", {
+    method: "POST",
+    body: JSON.stringify({ templateKeys: legacy }),
+  });
+  try {
+    localStorage.removeItem(LEGACY_FAVORITE_KEY);
+  } catch {
+    // bộ nhớ trình duyệt bị chặn: lần sau gộp lại, API bỏ qua mẫu đã có
+  }
+  return merged;
 };
 
 function TemplatesContent() {
@@ -59,17 +56,30 @@ function TemplatesContent() {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "favorite" ? "favorite" : "all");
   const [kind, setKind] = useState<Kind>("all");
-  const favoritesRaw = useSyncExternalStore(subscribeFavorites, readFavoritesRaw, () => "[]");
-  const favorites = useMemo(() => parseFavorites(favoritesRaw), [favoritesRaw]);
+  const { message } = App.useApp();
+  const {
+    data: favoriteData,
+    setData: setFavorites,
+    loading: loadingFavorites,
+    error: favoritesError,
+    reload: reloadFavorites,
+  } = useDashboardQuery(loadFavorites);
+  const favorites = useMemo(() => favoriteData ?? [], [favoriteData]);
   const [previewId, setPreviewId] = useState<string | null>(null);
 
-  const toggleFavorite = (id: string) => {
-    const next = favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id];
+  // Đổi ngay trên giao diện, lỗi thì trả lại như cũ
+  const toggleFavorite = async (id: string) => {
+    const liked = favorites.includes(id);
+    const previous = favorites;
+    setFavorites(liked ? favorites.filter((f) => f !== id) : [id, ...favorites]);
     try {
-      localStorage.setItem(FAVORITE_KEY, JSON.stringify(next));
-      window.dispatchEvent(new Event(FAVORITE_EVENT));
-    } catch {
-      // bộ nhớ trình duyệt bị chặn: không lưu được mẫu yêu thích
+      const next = await api<string[]>(`/template-favorites/${encodeURIComponent(id)}`, {
+        method: liked ? "DELETE" : "PUT",
+      });
+      setFavorites(next);
+    } catch (err) {
+      setFavorites(previous);
+      message.error(errorText(err, liked ? "Chưa bỏ được mẫu khỏi yêu thích" : "Chưa lưu được mẫu yêu thích"));
     }
   };
 
@@ -115,7 +125,11 @@ function TemplatesContent() {
         ))}
       </div>
 
-      {visible.length === 0 ? (
+      {tab === "favorite" && favoritesError ? (
+        <ErrorState message={favoritesError} onRetry={reloadFavorites} />
+      ) : tab === "favorite" && loadingFavorites ? (
+        <Skeleton active paragraph={{ rows: 4 }} />
+      ) : visible.length === 0 ? (
         <div className="rounded-2xl border border-line bg-white">
           <EmptyState
             illustration={tab === "favorite" ? "empty-favorites" : "template-library"}
