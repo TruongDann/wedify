@@ -6,7 +6,7 @@ Next.js 16 / React 19 wedding-card editor. Node 22, npm.
 
 - `npm run typecheck` – must pass
 - `npm run build` – must pass
-- `npm run lint` – has known pre-existing errors; do not add new ones
+- `npm run lint` – must pass with 0 errors (warnings are tolerated; do not add new ones)
 
 ## UI / design system
 
@@ -50,5 +50,5 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` – on PR/push to `dev` and `main`: `npm ci`, lint (non-blocking for now), typecheck, build.
+- `.github/workflows/ci.yml` – on PR/push to `dev` and `main`: `npm ci`, lint, typecheck, build.
 - Deploy: Vercel Git integration (no workflow). Push to `main` = production (`wedify-ruby.vercel.app`); other branches/PRs get Preview URLs. `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_REQUIRE_PREMIUM` are set in Vercel project env vars.

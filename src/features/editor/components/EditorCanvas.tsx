@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback, useMemo } from "react";
+import React, { useRef, useEffect, useState, useCallback, useMemo, useSyncExternalStore } from "react";
 import {
   Stage,
   Layer,
@@ -87,6 +87,9 @@ const MusicIconOnCanvas: React.FC<MusicIconOnCanvasProps> = ({
 };
 
 // Màu đường gióng (đỏ như Figma, nổi trên mọi màu nền thiệp)
+/** useSyncExternalStore không cần theo dõi gì: chỉ để phân biệt server và trình duyệt */
+const subscribeNothing = () => () => {};
+
 const GUIDE_COLOR = "#F24E6B";
 
 /** Đường gióng thẳng hàng hoặc đoạn đo khoảng cách kèm nhãn số px */
@@ -581,12 +584,8 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
     }
   };
 
-  // Hydration fix
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  // Hydration fix: chỉ vẽ Konva ở trình duyệt (server / lúc hydrate trả về khung trống)
+  const isMounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
   if (!isMounted) {
     return (
