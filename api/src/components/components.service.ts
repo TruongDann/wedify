@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PlanTier, Prisma } from '@prisma/client';
+import { PlanTier } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateComponentDto } from './dto/create-component.dto';
 import { UpdateComponentDto } from './dto/update-component.dto';
@@ -98,7 +98,7 @@ export class ComponentsService {
         description: item.description,
         tier: item.tier,
         thumbnailUrl: item.thumbnailUrl,
-        configJson: item.configJson as Prisma.InputJsonValue,
+        configJson: item.configJson as any,
         isActive: item.isActive,
         sortOrder: item.sortOrder,
       })),
@@ -142,18 +142,16 @@ export class ComponentsService {
   }
 
   create(dto: CreateComponentDto) {
-    const { configJson, ...rest } = dto;
-    return this.prisma.component.create({
-      data: { ...rest, configJson: (configJson ?? {}) as Prisma.InputJsonValue },
-    });
+    const data: any = { ...dto };
+    data.configJson = dto.configJson ?? {};
+    return this.prisma.component.create({ data });
   }
 
   async update(id: string, dto: UpdateComponentDto) {
     await this.findOne(id);
-    const { configJson, ...rest } = dto;
-    const data: Prisma.ComponentUpdateInput = { ...rest };
-    if (configJson !== undefined) {
-      data.configJson = configJson as Prisma.InputJsonValue;
+    const data: any = { ...dto };
+    if (dto.configJson !== undefined) {
+      data.configJson = dto.configJson;
     }
     return this.prisma.component.update({ where: { id }, data });
   }

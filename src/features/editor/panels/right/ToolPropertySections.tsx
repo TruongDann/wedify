@@ -3,7 +3,7 @@
 import React from "react";
 import { Button, ColorPicker, Input, InputNumber, Select, Switch } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import type { ContactItem, ToolElement, ToolProps } from "@/types/editor";
+import type { ToolElement } from "@/types/editor";
 import { FONT_SELECT_GROUPS } from "@/constants/fonts";
 import { loadGoogleFont } from "@/utils/fontLoader";
 import { PropertyRow } from "@/features/editor/shared";
@@ -33,11 +33,8 @@ const Color: React.FC<{ value?: string; fallback: string; alpha?: boolean; onCha
 );
 
 export const ToolSettingsSection: React.FC<ToolSettingsProps> = ({ element, onUpdate, onError }) => {
-  const props: ToolProps = element.props ?? {};
-  const items = Array.isArray(props.items) ? props.items : [];
-  const set = (patch: Partial<ToolProps>) => onUpdate({ props: { ...props, ...patch } });
-  const setItem = (index: number, patch: Partial<ContactItem>) =>
-    set({ items: items.map((it, i) => (i === index ? { ...it, ...patch } : it)) });
+  const props = element.props ?? {};
+  const set = (patch: Record<string, any>) => onUpdate({ props: { ...props, ...patch } });
 
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden">
@@ -54,19 +51,19 @@ export const ToolSettingsSection: React.FC<ToolSettingsProps> = ({ element, onUp
         {element.tool === "contactCard" ? (
           <>
             <PropertyRow label="Tiêu đề"><Input value={props.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></PropertyRow>
-            {items.map((item, index) => (
+            {(Array.isArray(props.items) ? props.items : []).map((item: any, index: number) => (
               <div key={index} className="flex flex-col gap-1 rounded-lg border border-gray-200 p-2">
                 <div className="flex gap-2">
-                  <Input size="small" value={item.label ?? ""} placeholder="Tên (vd. Chú rể)" onChange={(e) => setItem(index, { label: e.target.value })} />
-                  <button type="button" aria-label="Xoá" className="text-rose-500" onClick={() => set({ items: items.filter((_, i) => i !== index) })}><DeleteOutlined /></button>
+                  <Input size="small" value={item.label ?? ""} placeholder="Tên (vd. Chú rể)" onChange={(e) => set({ items: props.items.map((it: any, i: number) => (i === index ? { ...it, label: e.target.value } : it)) })} />
+                  <button type="button" aria-label="Xoá" className="text-rose-500" onClick={() => set({ items: props.items.filter((_: unknown, i: number) => i !== index) })}><DeleteOutlined /></button>
                 </div>
                 <div className="flex gap-2">
-                  <Select size="small" style={{ width: 130 }} value={item.type ?? "phone"} options={CONTACT_TYPES} onChange={(v) => setItem(index, { type: v })} />
-                  <Input size="small" value={item.value ?? ""} placeholder="Số / link / email" onChange={(e) => setItem(index, { value: e.target.value })} />
+                  <Select size="small" style={{ width: 130 }} value={item.type ?? "phone"} options={CONTACT_TYPES} onChange={(v) => set({ items: props.items.map((it: any, i: number) => (i === index ? { ...it, type: v } : it)) })} />
+                  <Input size="small" value={item.value ?? ""} placeholder="Số / link / email" onChange={(e) => set({ items: props.items.map((it: any, i: number) => (i === index ? { ...it, value: e.target.value } : it)) })} />
                 </div>
               </div>
             ))}
-            <Button size="small" icon={<PlusOutlined />} onClick={() => set({ items: [...items, { label: "", type: "phone", value: "" }] })}>Thêm liên hệ</Button>
+            <Button size="small" icon={<PlusOutlined />} onClick={() => set({ items: [...(props.items ?? []), { label: "", type: "phone", value: "" }] })}>Thêm liên hệ</Button>
           </>
         ) : null}
 

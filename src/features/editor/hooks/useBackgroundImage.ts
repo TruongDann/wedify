@@ -1,18 +1,20 @@
 import { useState, useEffect } from "react";
 
 export const useBackgroundImage = (src: string | null) => {
-  // Đổi ảnh: giữ ảnh cũ cho tới khi ảnh mới tải xong; bỏ ảnh (src rỗng) thì trả null ngay
-  const [loaded, setLoaded] = useState<HTMLImageElement | null>(null);
+  const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    if (!src) return;
+    if (!src) {
+      setBgImage(null);
+      return;
+    }
 
     let isMounted = true;
     const img = new window.Image();
     img.crossOrigin = "anonymous";
     img.src = src;
     img.onload = () => {
-      if (isMounted) setLoaded(img);
+      if (isMounted) setBgImage(img);
     };
 
     return () => {
@@ -20,5 +22,5 @@ export const useBackgroundImage = (src: string | null) => {
     };
   }, [src]);
 
-  return src ? loaded : null;
+  return bgImage;
 };

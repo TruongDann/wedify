@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import TextElementComponent from "@/features/editor/elements/TextElement";
 import ImageElementComponent from "@/features/editor/elements/ImageElement";
@@ -15,19 +15,20 @@ import { Group } from "react-konva";
 import { Html } from "react-konva-utils";
 import WidgetView from "@/features/card/components/WidgetView";
 import "@/features/card/components/card.css";
-import { ViewerContext, type ViewerData, type WidgetActionProps } from "@/features/card/context/ViewerContext";
-import type { CanvasSettings, EditorElement } from "@/types/editor";
+import { ViewerContext, type ViewerData } from "@/features/card/context/ViewerContext";
 
-/** Cài đặt thiệp đọc từ API: thiệp cũ có thể thiếu trường nên đều tuỳ chọn */
-export type PublicCanvasSettings = Partial<CanvasSettings>;
+export type PublicCanvasSettings = {
+  width?: number;
+  height?: number;
+  backgroundColor?: string;
+  backgroundImage?: string | null;
+  [key: string]: any;
+};
 
 const noop = () => undefined;
 
-/** Chỉ chữ và ảnh có liên kết (hyperlink) */
-const hyperlinkOf = (el: EditorElement) => (el.type === "text" || el.type === "image" ? el.hyperlink : "");
-
 interface PublicCanvasProps {
-  elements: EditorElement[];
+  elements: Array<Record<string, any>>;
   canvasSettings: PublicCanvasSettings;
   /** Chiều rộng hiển thị thực tế (px). Canvas được scale từ chiều rộng thiết kế. */
   displayWidth: number;
@@ -35,7 +36,7 @@ interface PublicCanvasProps {
   scrollTop?: number;
   viewportHeight?: number;
   /** Khách bấm nút tiện ích (tham dự, quà mừng, bản đồ...). */
-  onAction?: (action: string, props: WidgetActionProps) => void;
+  onAction?: (action: string, props: Record<string, any>) => void;
   /** Thay thế {{khoá}} trong chữ, vd. {{guest}} -> tên khách mời. */
   placeholders?: Record<string, string>;
   /** Dữ liệu thiệp cho các tiện ích dạng form (tham dự, sổ lưu bút, quà mừng). */
@@ -61,19 +62,17 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
 
   // Hiệu ứng "hiện ra khi cuộn": chỉ mount phần tử khi mép trên của nó sắp vào vùng nhìn thấy.
   // Phần tử đã hiện thì giữ nguyên (không chạy lại khi cuộn ngược lên).
-  // Lưu mốc xa nhất đã cuộn tới bằng state (cập nhật ngay trong lúc render, xem "storing information from previous renders" của React).
+  const revealedUntil = useRef(0);
   const limit = (scrollTop + viewportHeight) / scale - 60;
-  const [revealedUntil, setRevealedUntil] = useState(0);
-  if (limit > revealedUntil) setRevealedUntil(limit);
-  const revealLimit = Math.max(revealedUntil, limit);
-  const visibleElements = sortedElements.filter((el) => (el.position?.y ?? 0) <= revealLimit);
+  if (limit > revealedUntil.current) revealedUntil.current = limit;
+  const visibleElements = sortedElements.filter((el) => (el.position?.y ?? 0) <= revealedUntil.current);
 
   // Konva vẽ chữ lên <canvas> nên phải chờ font tải xong rồi mới render, nếu không sẽ dùng font dự phòng.
   const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
     const families = elements
-      .map((el) => (el.type === "text" || el.type === "widget" ? el.fontFamily : el.type === "tool" ? el.props?.fontFamily : ""))
+      .map((el) => (el.type === "text" ? el.fontFamily : el.type === "widget" ? el.props?.fontFamily : ""))
       .map((family) => String(family || ""))
       .filter(Boolean);
     loadGoogleFonts(families).finally(() => {
@@ -95,26 +94,28 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
 
   // Chỉ bật bắt sự kiện khi thiệp có nút/liên kết để bấm (đỡ tốn tài nguyên vẽ lớp "hit").
   const interactive = elements.some(
-    (el) => Boolean(hyperlinkOf(el)) || (el.clickAction && el.clickAction.type !== "none"),
+    (el) => Boolean(el.hyperlink) || (el.clickAction && el.clickAction.type !== "none"),
   );
 
   const viewerValue = useMemo(() => ({ readOnly: true, onAction, data: viewerData }), [onAction, viewerData]);
 
-  const prepare = (element: EditorElement): EditorElement => {
-    const next = { ...element, locked: true };
-    if (next.type !== "text" || !placeholders || typeof next.content !== "string") return next;
-    let content = next.content;
-    if (content.includes("{{")) content = content.replace(/\{\{(\w+)\}\}/g, (match: string, key: string) => placeholders[key] ?? match);
-    if (placeholders.guest) content = fillGuestName(content, placeholders.guest);
-    return { ...next, content };
+  const prepare = (element: Record<string, any>) => {
+    let next: Record<string, any> = { ...element, locked: true };
+    if (element.type === "text" && placeholders && typeof element.content === "string") {
+      let content: string = element.content;
+      if (content.includes("{{")) content = content.replace(/\{\{(\w+)\}\}/g, (match: string, key: string) => placeholders[key] ?? match);
+      if (placeholders.guest) content = fillGuestName(content, placeholders.guest);
+      next = { ...next, content };
+    }
+    return next;
   };
   // Khách bấm vào phần tử: liên kết, gọi điện hoặc mở hộp quà (clickAction của editor)
-  const openLink = (element: EditorElement) => () => {
+  const openLink = (element: Record<string, any>) => () => {
     const action = element.clickAction;
     if (action?.type === "link" && /^https?:\/\//i.test(action.url ?? "")) window.open(action.url, "_blank", "noopener,noreferrer");
     else if (action?.type === "call" && action.phone) window.location.href = "tel:" + String(action.phone).replace(/[^0-9+]/g, "");
     else if (action?.type === "gift") onAction?.("gift", {});
-    else if (hyperlinkOf(element)) window.open(hyperlinkOf(element), "_blank", "noopener,noreferrer");
+    else if (element.hyperlink) window.open(element.hyperlink, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -156,13 +157,13 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
               const props = { ...commonProps, onSelect: openLink(element) };
               switch (element.type) {
                 case "text":
-                  return <TextElementComponent key={element.id} {...props} element={element} />;
+                  return <TextElementComponent key={element.id} {...props} element={element as any} />;
                 case "image":
-                  return <ImageElementComponent key={element.id} {...props} element={element} />;
+                  return <ImageElementComponent key={element.id} {...props} element={element as any} />;
                 case "shape":
-                  return <ShapeElementComponent key={element.id} {...props} element={element} />;
+                  return <ShapeElementComponent key={element.id} {...props} element={element as any} />;
                 case "tool":
-                  return <ToolElementComponent key={element.id} {...props} element={element} />;
+                  return <ToolElementComponent key={element.id} {...props} element={element as any} />;
                 case "widget":
                   // Tiện ích gốc của nhánh dev (lịch, đếm ngược, form tham dự, bản đồ...) là HTML nên đặt lên canvas bằng <Html>
                   return (
@@ -170,7 +171,7 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
                       <Html divProps={{ style: { pointerEvents: "auto" } }}>
                         <div style={{ width: element.size.width, height: element.size.height, position: "relative" }}>
                           {/* WidgetView -> ElementFrame tự đặt phần tử theo position/rotation của nó; vị trí đã do <Group> lo nên đưa về 0 */}
-                          <WidgetView element={{ ...element, position: { x: 0, y: 0 }, rotation: 0 }} />
+                          <WidgetView element={{ ...(element as any), position: { x: 0, y: 0 }, rotation: 0 }} />
                         </div>
                       </Html>
                     </Group>

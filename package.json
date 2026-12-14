@@ -10,7 +10,6 @@
     "graphics:manifest": "node scripts/generate-graphics-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "ship": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ship.ps1",
-    "deploy:server": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-server.ps1",
     "prepare": "node scripts/setup-git-hooks.mjs"
   },
   "dependencies": {
@@ -31,7 +30,7 @@
     "lucide": "^1.84.0",
     "lucide-react": "^0.562.0",
     "morphicons": "^2.0.2",
-    "next": "16.5.1",
+    "next": "16.1.1",
     "qrcode.react": "^4.2.0",
     "react": "19.2.3",
     "react-colorful": "^5.6.1",
@@ -52,7 +51,6 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
-    "eslint-plugin-react-hooks": "7.0.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

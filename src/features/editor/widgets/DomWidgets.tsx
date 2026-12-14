@@ -5,7 +5,6 @@ import { Gift, Link as LinkIcon, Mail, MessageCircle, Phone, Send } from "lucide
 import type { LucideIcon } from "lucide-react";
 import { vietQrUrl } from "@/utils/vietqr";
 import type { ViewerContextValue } from "@/features/card/context/ViewerContext";
-import type { ContactItem, ToolProps } from "@/types/editor";
 
 /**
  * Tiện ích dạng DOM thật còn lại: thẻ liên hệ và sổ lưu bút.
@@ -14,13 +13,13 @@ import type { ContactItem, ToolProps } from "@/types/editor";
  */
 
 export interface DomWidgetProps {
-  p: ToolProps;
+  p: Record<string, any>;
   w: number;
   h: number;
   viewer: ViewerContextValue | null;
 }
 
-const fontOf = (p: ToolProps) => `'${p.fontFamily || "Playfair Display"}', serif`;
+const fontOf = (p: Record<string, any>) => `'${p.fontFamily || "Playfair Display"}', serif`;
 
 const Shell: React.FC<DomWidgetProps & { children: React.ReactNode; scroll?: boolean }> = ({ p, w, h, children, scroll = true }) => (
   <div
@@ -45,7 +44,7 @@ const Shell: React.FC<DomWidgetProps & { children: React.ReactNode; scroll?: boo
   </div>
 );
 
-const Title: React.FC<{ p: ToolProps; fallback: string; description?: string }> = ({ p, fallback, description }) => (
+const Title: React.FC<{ p: Record<string, any>; fallback: string; description?: string }> = ({ p, fallback, description }) => (
   <div style={{ textAlign: "center", marginBottom: 12 }}>
     <div style={{ fontSize: 24, fontWeight: 700, color: p.accent || "#ef4565" }}>{p.title ?? fallback}</div>
     {(description ?? p.description) ? <div style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>{description ?? p.description}</div> : null}
@@ -107,7 +106,7 @@ export const CONTACT_TYPES = Object.entries(CONTACT_META).map(([value, meta]) =>
 export const ContactWidget: React.FC<DomWidgetProps> = (props) => {
   const { p } = props;
   const accent = p.accent || "#2563eb";
-  const items: ContactItem[] = Array.isArray(p.items) ? p.items : [];
+  const items: Array<{ label?: string; type?: string; value?: string }> = Array.isArray(p.items) ? p.items : [];
   return (
     <Shell {...props}>
       <Title p={{ ...p, accent }} fallback="Liên hệ" />

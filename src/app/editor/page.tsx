@@ -24,7 +24,7 @@ import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates"
 import { userAuth } from "@/lib/auth";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import ElementToolbar from "@/features/editor/components/ElementToolbar";
-import type { CanvasSettings, EditorElement, InvitationProfile } from "@/types/editor";
+import type { EditorElement } from "@/types/editor";
 
 /** Khóa localStorage nhớ thước kẻ / lưới */
 const VIEW_OPTIONS_KEY = "wedify:editor-view";
@@ -114,7 +114,7 @@ const EditorPage: React.FC = () => {
   // Lưu / xuất bản lên tài khoản (API)
   const [publishOpen, setPublishOpen] = useState(false);
   const [invitationId, setInvitationId] = useState<string | null>(null);
-  const [existingProfile, setExistingProfile] = useState<InvitationProfile | null>(null);
+  const [existingProfile, setExistingProfile] = useState<Record<string, any> | null>(null);
   const [existingEventDate, setExistingEventDate] = useState<string | undefined>();
 
   // Mở thiệp đã lưu: /editor?id=...
@@ -123,7 +123,7 @@ const EditorPage: React.FC = () => {
     if (!id || !userAuth.getAccess()) return;
     setInvitationId(id);
     userAuth
-      .apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: { elements?: EditorElement[]; canvasSettings?: Partial<CanvasSettings> } }>(`/invitations/${id}`)
+      .apiFetch<{ title?: string; eventDate?: string; profileJson?: Record<string, any>; contentJson?: { elements?: any[]; canvasSettings?: any } }>(`/invitations/${id}`)
       .then((invitation) => {
         if (invitation.title) setCardTitle(invitation.title);
         if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
