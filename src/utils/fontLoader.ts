@@ -108,7 +108,7 @@ export const loadGoogleFont = async (rawFontFamily: string): Promise<void> => {
     }
 
     // Chờ trình duyệt tải thật sự file font (cả chữ thường, đậm, nghiêng) để Konva vẽ đúng font.
-    const fonts = (document as any).fonts;
+    const fonts: FontFaceSet | undefined = document.fonts;
     if (fonts?.load) {
       // Tải cả phần chữ có dấu tiếng Việt (Google Fonts tách thành file riêng) và bản đậm/nghiêng:
       // canvas không tự tải các phần này như HTML nên Konva sẽ vẽ chữ có dấu bằng font dự phòng.
@@ -179,7 +179,7 @@ export const preloadFontPreviews = async (rawFamilies: string[]): Promise<void> 
   });
 
   // Font riêng: chủ động tải file ngay (không đợi trình duyệt render dòng đó), 6 font song song cho khỏi nghẽn
-  const fontSet = (document as any).fonts;
+  const fontSet: FontFaceSet | undefined = document.fonts;
   const customQueue = [...custom];
   const customWorkers = Array.from({ length: 6 }, async () => {
     while (customQueue.length) {

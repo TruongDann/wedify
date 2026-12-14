@@ -318,10 +318,32 @@ export type ToolKind = "contactCard" | "guestbook";
  * Cấu hình nằm trong `props`.
  * Tách khỏi `WidgetElement` (tiện ích gốc của nhánh dev) để hai hệ cùng tồn tại.
  */
+/** Một dòng của thẻ liên hệ: tên, kênh (phone, zalo, email…) và số / link */
+export interface ContactItem {
+  label?: string;
+  type?: string;
+  value?: string;
+}
+
+/** Cấu hình tiện ích DOM (thẻ liên hệ, sổ lưu bút); mọi trường đều tuỳ chọn vì thiệp cũ có thể thiếu */
+export interface ToolProps {
+  title?: string;
+  description?: string;
+  /** Sổ lưu bút: cho khách viết lời chúc */
+  showForm?: boolean;
+  /** Thẻ liên hệ */
+  items?: ContactItem[];
+  accent?: string;
+  textColor?: string;
+  bgColor?: string;
+  fontFamily?: string;
+  radius?: number;
+}
+
 export interface ToolElement extends BaseElement {
   type: "tool";
   tool: ToolKind;
-  props: Record<string, any>;
+  props: ToolProps;
   animation?: ElementAnimation;
 }
 
@@ -433,4 +455,28 @@ export interface CardDocument {
 export interface HistoryState {
   elements: EditorElement[];
   canvasSettings: CanvasSettings;
+}
+
+/**
+ * Hồ sơ thiệp (`Invitation.profileJson`): ngày giờ cưới, địa điểm, tài khoản nhận mừng, ảnh chia sẻ...
+ * Dữ liệu tự do từ API: mọi trường đều tuỳ chọn, trường khác được giữ nguyên khi lưu lại.
+ */
+export interface InvitationProfile {
+  weddingDate?: string;
+  weddingTime?: string;
+  location?: string;
+  address?: string;
+  mapUrl?: string;
+  bankName?: string;
+  accountNumber?: string;
+  accountHolder?: string;
+  /** Lời xưng hô thay cho {{guest}} khi khách mở link chung */
+  guestDefault?: string;
+  cover?: { image?: string };
+  previewImage?: string;
+  thumbnail?: string;
+  templateId?: string;
+  /** Thiệp tạo theo luồng điền thông tin, chưa mở trong editor */
+  guided?: boolean;
+  [key: string]: unknown;
 }

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { PlanTier } from '@prisma/client';
+import { PlanTier, type User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { createHash } from 'crypto';
@@ -163,7 +163,7 @@ export class AuthService {
       include: { user: true },
     });
 
-    let user: any = account?.user ?? null;
+    let user: User | null = account?.user ?? null;
     if (!user) {
       const existing = await this.prisma.user.findUnique({ where: { email: profile.email } });
       if (existing && !profile.emailVerified) {
