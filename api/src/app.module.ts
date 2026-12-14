@@ -9,6 +9,7 @@ import { GiftsModule } from './gifts/gifts.module';
 import { HeartsModule } from './hearts/hearts.module';
 import { GuestsModule } from './guests/guests.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { LikesModule } from './likes/likes.module';
 import { PlansModule } from './plans/plans.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -36,6 +37,7 @@ import { UploadsModule } from './uploads/uploads.module';
     GuestsModule,
     RsvpModule,
     WishesModule,
+    LikesModule,
     GiftsModule,
     HeartsModule,
     WalletsModule,

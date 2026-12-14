@@ -39,6 +39,13 @@ export class InvitationsController {
     return this.invitationsService.findBySlug(slug);
   }
 
+  // Thong tin xem truoc khi gui link qua Messenger/Zalo (Open Graph) - khong tang luot xem
+  @Public()
+  @Get('by-slug/:slug/share')
+  shareInfo(@Param('slug') slug: string) {
+    return this.invitationsService.getShareInfo(slug);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.invitationsService.findOne(id, user.sub);
@@ -62,6 +69,12 @@ export class InvitationsController {
   @Post(':id/publish')
   publish(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.invitationsService.publish(id, user.sub);
+  }
+
+  // Tat cong khai: thiep ve ban nhap, khach mo link se thay "chua duoc cong bo"
+  @Post(':id/unpublish')
+  unpublish(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.invitationsService.unpublish(id, user.sub);
   }
 
   @Delete(':id')

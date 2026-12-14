@@ -57,7 +57,7 @@ export const ViewerDisplaySection: React.FC<Props> = ({ expandedSections, onTogg
           <div className="text-sm font-medium text-ink-2 mb-2">Giao diện trên máy tính</div>
           <Segmented
             block
-            className="mb-2"
+            className="mb-2!"
             value={viewer.desktopLayout}
             onChange={(desktopLayout) => set({ desktopLayout: desktopLayout as ViewerSettings["desktopLayout"] })}
             options={[
@@ -117,7 +117,7 @@ export const ViewerInteractionSection: React.FC<Props> = ({ expandedSections, on
                   <div className="text-sm font-medium text-ink-2 mb-2">Hiển thị lời chúc</div>
                   <Segmented
                     block
-                    className="mb-3"
+                    className="mb-3!"
                     value={interaction.showWishesPublicly ? "public" : "private"}
                     onChange={(v) => set({ showWishesPublicly: v === "public" })}
                     options={[

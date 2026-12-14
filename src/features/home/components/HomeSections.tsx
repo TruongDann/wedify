@@ -379,7 +379,7 @@ export const HomeFooter: React.FC = () => (
         {FOOTER_COLUMNS.map((col) => (
           <div key={col.title}>
             <div className="mb-4 text-sm font-semibold text-white">{col.title}</div>
-            <ul className="m-0 space-y-2.5 p-0">
+            <ul className="m-0 flex flex-col gap-2.5 p-0">
               {col.links.map((link) => (
                 <li key={link.label} className="list-none">
                   <Link href={link.href} className="text-sm text-white/65! transition-colors hover:text-lavender!">

@@ -18,6 +18,8 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import type { JwtPayload } from './strategies/jwt.strategy';
+import type { ClientInfo } from './decorators/client-info.decorator';
+import { SetPasswordDto } from './dto/set-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { OAuthLoginDto, OAuthProvider } from './dto/oauth-login.dto';
 
@@ -60,11 +62,14 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private async createSessionTokens(user: {
-    id: string;
-    email: string;
-    role: JwtPayload['role'];
-  }) {
+  private async createSessionTokens(
+    user: {
+      id: string;
+      email: string;
+      role: JwtPayload['role'];
+    },
+    client?: ClientInfo,
+  ) {
     const sid = randomUUID();
     const tokens = await this.signTokens({
       sub: user.id,
@@ -82,12 +87,14 @@ export class AuthService {
         userId: user.id,
         sessionToken: this.hashToken(tokens.refreshToken),
         expires: new Date(decoded.exp * 1000),
+        userAgent: client?.userAgent ?? null,
+        ipAddress: client?.ipAddress ?? null,
       },
     });
     return tokens;
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, client?: ClientInfo) {
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -115,11 +122,11 @@ export class AuthService {
       where: { id: user.id },
       include: { plan: true },
     });
-    const tokens = await this.createSessionTokens(user);
+    const tokens = await this.createSessionTokens(user, client);
     return { user: hydratedUser ? this.sanitizeUser(hydratedUser) : this.sanitizeUser(user), ...tokens };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, client?: ClientInfo) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: { plan: true },
@@ -140,11 +147,11 @@ export class AuthService {
       );
     }
 
-    const tokens = await this.createSessionTokens(user);
+    const tokens = await this.createSessionTokens(user, client);
     return { user: this.sanitizeUser(user), ...tokens };
   }
 
-  async oauthLogin(dto: OAuthLoginDto) {
+  async oauthLogin(dto: OAuthLoginDto, client?: ClientInfo) {
     const profile = await this.getOAuthProfile(dto.provider, dto.accessToken);
     const account = await this.prisma.oAuthAccount.findUnique({
       where: {
@@ -200,7 +207,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       role: user.role,
-    });
+    }, client);
     return { user: this.sanitizeUser(user), ...tokens };
   }
 
@@ -268,7 +275,7 @@ export class AuthService {
     };
   }
 
-  async refresh(refreshToken: string) {
+  async refresh(refreshToken: string, client?: ClientInfo) {
     let payload: JwtPayload;
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
@@ -311,6 +318,9 @@ export class AuthService {
       data: {
         sessionToken: this.hashToken(tokens.refreshToken),
         expires: new Date(decoded.exp * 1000),
+        lastActiveAt: new Date(),
+        ...(client?.ipAddress ? { ipAddress: client.ipAddress } : {}),
+        ...(client?.userAgent ? { userAgent: client.userAgent } : {}),
       },
     });
     if (rotated.count !== 1) {
@@ -324,9 +334,15 @@ export class AuthService {
     await this.subscriptions.expireIfNeeded(userId);
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      include: { plan: true },
+      include: { plan: true, accounts: { select: { provider: true } } },
     });
-    return this.sanitizeUser(user);
+    const { accounts, ...rest } = user;
+    return {
+      ...this.sanitizeUser(rest),
+      // Trang tai khoan: phuong thuc dang ky va co mat khau chua (khong tra ve hash)
+      hasPassword: Boolean(user.passwordHash),
+      providers: [...new Set(accounts.map((account) => account.provider))],
+    };
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -398,6 +414,22 @@ export class AuthService {
     return { message: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.' };
   }
 
+  /** Tai khoan chi dang nhap bang Google/Facebook tao mat khau de dang nhap them bang email. */
+  async setPassword(userId: string, dto: SetPasswordDto) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.passwordHash) {
+      throw new ConflictException('Tài khoản đã có mật khẩu, hãy dùng chức năng đổi mật khẩu');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    // Chi ghi khi van chua co mat khau (tranh 2 request song song)
+    const updated = await this.prisma.user.updateMany({
+      where: { id: userId, passwordHash: null },
+      data: { passwordHash },
+    });
+    if (!updated.count) throw new ConflictException('Tài khoản đã có mật khẩu');
+    return { message: 'Đã tạo mật khẩu' };
+  }
+
   async logout(userId: string, sessionId: string) {
     if (sessionId) {
       await this.prisma.session.deleteMany({ where: { id: sessionId, userId } });
@@ -410,11 +442,19 @@ export class AuthService {
     return { message: 'Đã đăng xuất khỏi tất cả thiết bị' };
   }
 
+  /** Dang xuat moi thiet bi tru thiet bi dang dung */
+  async logoutOthers(userId: string, currentSessionId: string) {
+    const result = await this.prisma.session.deleteMany({
+      where: { userId, ...(currentSessionId ? { NOT: { id: currentSessionId } } : {}) },
+    });
+    return { message: 'Đã đăng xuất các thiết bị khác', count: result.count };
+  }
+
   getSessions(userId: string, currentSessionId: string) {
     return this.prisma.session.findMany({
       where: { userId, expires: { gt: new Date() } },
-      select: { id: true, expires: true },
-      orderBy: { expires: 'desc' },
+      select: { id: true, expires: true, userAgent: true, ipAddress: true, createdAt: true, lastActiveAt: true },
+      orderBy: { lastActiveAt: 'desc' },
     }).then((sessions) => sessions.map((session) => ({
       ...session,
       isCurrent: session.id === currentSessionId,

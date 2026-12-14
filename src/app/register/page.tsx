@@ -53,7 +53,7 @@ export default function RegisterPage() {
         <Typography.Text type="secondary" className="block text-center">Tạo tài khoản mới để làm thiệp cưới của bạn</Typography.Text>
 
         {error ? (
-          <Alert className="mt-4" type="error" showIcon message={error} />
+          <Alert className="mt-4!" type="error" showIcon message={error} />
         ) : null}
 
         <div className="mt-5">
@@ -78,7 +78,7 @@ export default function RegisterPage() {
             <Input.Password size="large" placeholder="••••••••" />
           </Form.Item>
 
-          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2">
+          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2!">
             Tạo tài khoản
           </Button>
         </Form>

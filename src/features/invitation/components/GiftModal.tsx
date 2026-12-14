@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { vietQrUrl } from "@/utils/vietqr";
-import { Button, Modal, Segmented } from "antd";
+import { Alert, Button, Drawer, Input, Modal, Segmented } from "antd";
 import { Copy, Heart } from "lucide-react";
 import { userAuth } from "@/lib/auth";
+import { EmptyState, Illustration } from "@/features/dashboard/ui";
+import { GiftArt } from "@/features/invitation/giftArt";
 
-const BRAND = "#ef4565";
 const fmt = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
 export type GiftCatalogItem = { code: string; name: string; emoji: string; heartPrice: number; animationType?: string | null };
@@ -31,13 +32,20 @@ interface GiftModalProps {
   /** Gọi sau khi tặng quà thành công để trang chủ làm mới lời chúc + chạy hiệu ứng. */
   onSent: (gift: GiftCatalogItem) => void;
   notify: { success: (m: string) => void; error: (m: string) => void; warning: (m: string) => void };
+  /** Mobile: mở dạng ngăn kéo từ dưới lên thay cho hộp thoại giữa màn hình. */
+  mobile?: boolean;
+  /** Mã quà chọn sẵn khi mở (vd. nút "Bắn tim"). */
+  initialGift?: string | null;
+  /** Chạy thử hiệu ứng khi khách chọn một món quà. */
+  onPreview?: (gift: GiftCatalogItem) => void;
 }
 
 /**
  * Quà mừng: khách đăng nhập -> nạp tiền mua tim -> dùng tim tặng quà (kèm lời chúc).
  * Tab "Chuyển khoản" giữ lại cách mừng trực tiếp vào tài khoản của chủ thiệp.
  */
-const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, catalog, onSent, notify }) => {
+const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, catalog, onSent, notify, mobile = false, initialGift = null, onPreview }) => {
+  const hasBank = Boolean(profile.accountNumber);
   const [tab, setTab] = useState<"hearts" | "bank">("hearts");
   const [loggedIn, setLoggedIn] = useState(false);
   const [hearts, setHearts] = useState<number | null>(null);
@@ -66,8 +74,14 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
     if (!open) return;
     const has = Boolean(userAuth.getAccess());
     setLoggedIn(has);
+    if (initialGift) {
+      setSelected(initialGift);
+      setTab("hearts");
+    }
     if (has) refreshBalance();
-  }, [open, refreshBalance]);
+    // Khách chưa đăng nhập mà chủ thiệp có tài khoản nhận quà: mở thẳng tab chuyển khoản cho nhanh.
+    else if (hasBank && !initialGift) setTab("bank");
+  }, [open, refreshBalance, hasBank, initialGift]);
 
   const stopPoll = () => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -77,6 +91,13 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
 
   const goLogin = () => {
     window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  };
+
+  const finishTopup = async (amount: number) => {
+    setTopup(null);
+    setTopupOpen(false);
+    await refreshBalance();
+    notify.success(`Đã nạp ${fmt(amount)} tim`);
   };
 
   const startTopup = async () => {
@@ -103,13 +124,6 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
     } finally {
       setCreating(false);
     }
-  };
-
-  const finishTopup = async (amount: number) => {
-    setTopup(null);
-    setTopupOpen(false);
-    await refreshBalance();
-    notify.success(`Đã nạp ${fmt(amount)} tim`);
   };
 
   const sandboxConfirm = async () => {
@@ -160,28 +174,34 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
     }
   };
 
-  const hasBank = Boolean(profile.accountNumber);
-  const bankQrUrl =
-    hasBank && profile.bankName
-      ? vietQrUrl(profile.bankName, profile.accountNumber, profile.accountHolder || "")
-      : null;
+  const bankQrUrl = hasBank && profile.bankName ? vietQrUrl(profile.bankName, profile.accountNumber, profile.accountHolder || "") : null;
 
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       notify.success("Đã sao chép");
     } catch {
-      notify.error("Không thể sao chép");
+      notify.error("Không thể sao chép, hãy chọn và sao chép thủ công");
     }
   };
 
-  return (
+  const pick = (gift: GiftCatalogItem) => {
+    setSelected(gift.code);
+    onPreview?.(gift);
+  };
+
+  const body = (
     <>
-      <Modal open={open} onCancel={onClose} footer={null} centered width={560} title={null} styles={{ body: { padding: 20 } }}>
-        <h3 className="mb-3 text-center text-2xl font-bold" style={{ color: BRAND }}>Quà tặng</h3>
+        {mobile ? null : (
+          <div className="mb-4 flex flex-col items-center gap-1 text-center">
+            <Illustration name="empty-gifts" size={72} />
+            <h3 className="mb-0 text-base font-semibold leading-6 text-ink">Gửi quà mừng</h3>
+            <p className="mb-0 text-sm leading-5 text-ink-3">Tặng quà bằng tim hoặc chuyển khoản trực tiếp cho cô dâu chú rể.</p>
+          </div>
+        )}
         <Segmented
           block
-          className="mb-4"
+          className="mb-4!"
           value={tab}
           onChange={(v) => setTab(v as "hearts" | "bank")}
           options={[
@@ -192,86 +212,122 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
 
         {tab === "hearts" ? (
           <>
-            <div className="mb-3 flex items-center justify-between rounded-xl bg-pink-50 px-4 py-2.5 text-sm">
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-4 py-2.5 text-sm">
               {loggedIn ? (
                 <>
-                  <span className="flex items-center gap-1.5 text-slate-600">
-                    Số dư: <b className="text-base" style={{ color: BRAND }}>{hearts === null ? "…" : fmt(hearts)}</b>
-                    <Heart size={14} fill={BRAND} color={BRAND} />
+                  <span className="flex items-center gap-1.5 text-ink-2">
+                    Số dư: <span className="text-base font-semibold text-link">{hearts === null ? "…" : fmt(hearts)}</span>
+                    <Heart size={14} className="text-link" fill="currentColor" />
                   </span>
-                  <Button size="small" type="primary" onClick={() => setTopupOpen(true)}>Nạp tim</Button>
+                  <Button size="small" type="primary" shape="round" onClick={() => setTopupOpen(true)}>
+                    Nạp tim
+                  </Button>
                 </>
               ) : (
                 <>
-                  <span className="text-slate-600">Đăng nhập để mua tim và tặng quà</span>
-                  <Button size="small" type="primary" onClick={goLogin}>Đăng nhập</Button>
+                  <span className="text-ink-2">Đăng nhập để mua tim và tặng quà</span>
+                  <Button size="small" type="primary" shape="round" onClick={goLogin}>
+                    Đăng nhập
+                  </Button>
                 </>
               )}
             </div>
 
-            <div className="grid max-h-[46vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
+            <div className={`grid gap-2 overflow-y-auto ${mobile ? "max-h-[38dvh] grid-cols-4" : "max-h-[46vh] grid-cols-2 sm:grid-cols-4"}`}>
               {(catalog?.gifts ?? []).map((gift) => {
                 const active = selected === gift.code;
                 return (
                   <button
                     key={gift.code}
                     type="button"
-                    onClick={() => setSelected(gift.code)}
-                    className="flex flex-col items-center gap-1 rounded-xl border p-3 transition hover:shadow-md"
-                    style={active ? { borderColor: BRAND, background: "#fff1f3" } : { borderColor: "#e2e8f0" }}
+                    onClick={() => pick(gift)}
+                    aria-pressed={active}
+                    className={`flex flex-col items-center gap-1 rounded-[10px] border transition-colors ${mobile ? "px-1 py-2" : "p-3"} ${
+                      active ? "border-primary bg-primary-soft" : "border-transparent hover:border-line hover:bg-surface-subtle"
+                    }`}
                   >
-                    <span className="text-4xl leading-none">{gift.emoji}</span>
-                    <span className="text-sm font-medium text-slate-700">{gift.name}</span>
-                    <span className="flex items-center gap-1 text-xs text-slate-500">
-                      {fmt(gift.heartPrice)} <Heart size={12} fill="#ef4444" color="#ef4444" />
+                    <GiftArt code={gift.code} emoji={gift.emoji} size={mobile ? 52 : 64} />
+                    <span className={`text-center ${mobile ? "text-xs" : "text-sm"} ${active ? "font-semibold text-link" : "font-medium text-ink"}`}>{gift.name}</span>
+                    <span className="flex items-center gap-1 text-xs text-ink-3">
+                      {fmt(gift.heartPrice)} <Heart size={12} className="text-link" fill="currentColor" />
                     </span>
                   </button>
                 );
               })}
-              {!catalog ? <p className="col-span-full py-6 text-center text-sm text-slate-400">Đang tải quà tặng…</p> : null}
+              {!catalog ? <p className="col-span-full py-6 text-center text-[13px] text-ink-3">Đang tải quà tặng…</p> : null}
             </div>
 
-            <textarea
+            <Input.TextArea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               maxLength={1000}
+              autoSize={{ minRows: 2, maxRows: 4 }}
               placeholder="Lời chúc đi kèm (không bắt buộc)"
-              className="mt-3 min-h-[70px] w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-pink-400"
+              className="mt-3!"
             />
-            <Button
-              type="primary"
-              block
-              size="large"
-              className="mt-3"
-              loading={sending}
-              disabled={!loggedIn || !selectedGift}
-              onClick={send}
-            >
-              {selectedGift ? `Tặng ${selectedGift.name} · ${fmt(selectedGift.heartPrice)} tim` : "Chọn quà để tặng"}
+            <Button type="primary" block size="large" className="mt-3!" loading={sending} disabled={!loggedIn || !selectedGift} onClick={send}>
+              {sending ? "Đang tặng…" : selectedGift ? `Tặng ${selectedGift.name} · ${fmt(selectedGift.heartPrice)} tim` : "Chọn quà để tặng"}
             </Button>
           </>
         ) : hasBank ? (
           <div className="flex flex-col items-center gap-3 text-center">
             {bankQrUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={bankQrUrl} alt="QR chuyển khoản" className="w-56 rounded-xl border border-slate-200" />
+              <img src={bankQrUrl} alt="Mã QR chuyển khoản" className="w-56 rounded-xl border border-line" />
             ) : null}
-            <div className="w-full space-y-1 rounded-xl bg-slate-50 p-4 text-sm">
-              {profile.bankName ? <div>Ngân hàng: <b>{profile.bankName}</b></div> : null}
-              {profile.accountHolder ? <div>Chủ tài khoản: <b>{profile.accountHolder}</b></div> : null}
-              <div>Số tài khoản: <b>{profile.accountNumber}</b></div>
+            <div className="w-full flex flex-col gap-1.5 rounded-xl bg-surface-subtle p-4 text-left text-sm text-ink-3">
+              {profile.bankName ? (
+                <div className="flex justify-between gap-3">
+                  Ngân hàng <span className="font-semibold text-ink">{profile.bankName}</span>
+                </div>
+              ) : null}
+              {profile.accountHolder ? (
+                <div className="flex justify-between gap-3">
+                  Chủ tài khoản <span className="font-semibold text-ink">{profile.accountHolder}</span>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3">
+                Số tài khoản <span className="font-semibold text-ink">{profile.accountNumber}</span>
+              </div>
             </div>
-            <Button icon={<Copy size={14} />} onClick={() => copy(String(profile.accountNumber))}>Sao chép số tài khoản</Button>
+            <Button shape="round" icon={<Copy size={14} />} onClick={() => copy(String(profile.accountNumber))}>
+              Sao chép số tài khoản
+            </Button>
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-slate-500">Chủ thiệp chưa cập nhật tài khoản nhận quà mừng.</p>
+          <EmptyState
+            illustration="wallet"
+            title="Chưa có tài khoản nhận quà"
+            description="Chủ thiệp chưa cập nhật tài khoản nhận quà mừng. Bạn vẫn có thể tặng quà bằng tim."
+          />
         )}
-      </Modal>
+    </>
+  );
+
+  return (
+    <>
+      {mobile ? (
+        <Drawer
+          title="Tặng quà"
+          placement="bottom"
+          open={open}
+          onClose={onClose}
+          height="auto"
+          className="rounded-t-2xl"
+          styles={{ header: { textAlign: "center" }, body: { padding: "12px 16px max(16px, env(safe-area-inset-bottom))" } }}
+        >
+          {body}
+        </Drawer>
+      ) : (
+        <Modal open={open} onCancel={onClose} footer={null} centered width={560} title={null} styles={{ body: { padding: 20 } }}>
+          {body}
+        </Modal>
+      )}
 
       <Modal open={topupOpen} onCancel={closeTopup} footer={null} centered title="Nạp tim" width={460}>
         {!topup ? (
           <>
-            <p className="mb-3 text-sm text-slate-500">
+            <p className="mb-3 text-sm leading-5 text-ink-3">
               1 tim = {fmt(catalog?.buyRateVnd ?? 1000)}đ. Tim dùng để tặng quà trên thiệp, không thể rút lại thành tiền.
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -280,42 +336,51 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
                   key={p}
                   type="button"
                   onClick={() => setPkg(p)}
-                  className="rounded-xl border p-3 text-center transition"
-                  style={pkg === p ? { borderColor: BRAND, background: "#fff1f3" } : { borderColor: "#e2e8f0" }}
+                  aria-pressed={pkg === p}
+                  className={`rounded-[10px] border p-3 text-center transition-colors ${
+                    pkg === p ? "border-primary bg-primary-soft text-link" : "border-line text-ink hover:border-line-strong hover:bg-surface-subtle"
+                  }`}
                 >
-                  <div className="flex items-center justify-center gap-1 text-lg font-bold">{fmt(p)} <Heart size={14} fill="#ef4444" color="#ef4444" /></div>
-                  <div className="text-xs text-slate-500">{fmt(p * (catalog?.buyRateVnd ?? 1000))}đ</div>
+                  <div className="flex items-center justify-center gap-1 text-base font-semibold">
+                    {fmt(p)} <Heart size={14} className="text-link" fill="currentColor" />
+                  </div>
+                  <div className="text-xs text-ink-3">{fmt(p * (catalog?.buyRateVnd ?? 1000))}đ</div>
                 </button>
               ))}
             </div>
-            <Button type="primary" block size="large" className="mt-4" loading={creating} disabled={!pkg} onClick={startTopup}>
-              Tiếp tục thanh toán
+            <Button type="primary" block size="large" className="mt-4!" loading={creating} disabled={!pkg} onClick={startTopup}>
+              {creating ? "Đang tạo đơn…" : "Tiếp tục thanh toán"}
             </Button>
           </>
         ) : (
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="text-sm text-slate-600">
-              Thanh toán <b>{fmt(topup.amountVnd)}đ</b> để nhận <b>{fmt(topup.hearts)} tim</b>
+            <div className="text-sm text-ink-2">
+              Thanh toán <span className="font-semibold text-ink">{fmt(topup.amountVnd)}đ</span> để nhận{" "}
+              <span className="font-semibold text-ink">{fmt(topup.hearts)} tim</span>
             </div>
             {topup.qrUrl ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={topup.qrUrl} alt="QR thanh toán" className="w-56 rounded-xl border border-slate-200" />
-                <div className="text-xs text-slate-500">
-                  Nội dung chuyển khoản: <b>{topup.paymentCode}</b>. Tim sẽ được cộng tự động sau khi nhận được tiền.
+                <img src={topup.qrUrl} alt="Mã QR thanh toán" className="w-56 rounded-xl border border-line" />
+                <div className="text-xs text-ink-3">
+                  Nội dung chuyển khoản: <span className="font-semibold text-ink">{topup.paymentCode}</span>. Tim sẽ được cộng tự động sau khi nhận
+                  được tiền.
                 </div>
               </>
             ) : (
-              <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                Chưa cấu hình tài khoản nhận tiền / cổng thanh toán. Mã đơn: <b>{topup.paymentCode}</b>
-              </div>
+              <Alert
+                type="warning"
+                showIcon
+                className="w-full text-left"
+                message={`Chưa cấu hình tài khoản nhận tiền / cổng thanh toán. Mã đơn: ${topup.paymentCode}`}
+              />
             )}
             {topup.sandbox ? (
               <Button block loading={confirming} onClick={sandboxConfirm}>
                 Xác nhận đã thanh toán (chế độ thử nghiệm)
               </Button>
             ) : null}
-            <div className="text-xs text-slate-400">Đang chờ thanh toán…</div>
+            <div className="text-xs text-ink-4">Đang chờ thanh toán…</div>
           </div>
         )}
       </Modal>

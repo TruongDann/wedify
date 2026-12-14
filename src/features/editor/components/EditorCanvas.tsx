@@ -12,7 +12,7 @@ import {
   Shape,
 } from "react-konva";
 import { Html } from "react-konva-utils";
-import { Music, Disc3, Music2, Music3, Music4, Headphones } from "lucide-react";
+import { MUSIC_ICONS } from "@/features/card/musicIcons";
 import Konva from "konva";
 import { GRID_MAJOR, useEditorStore } from "@/features/editor/store/editorStore";
 import { fitTextSize, isFreeformText } from "@/utils/textLayout";
@@ -31,18 +31,6 @@ import {
   GuideLine,
 } from "../hooks";
 
-// Music icons mapping
-const MUSIC_ICONS: Record<
-  string,
-  React.ComponentType<{ size?: number; color?: string; className?: string }>
-> = {
-  music: Music,
-  disc: Disc3,
-  music2: Music2,
-  music3: Music3,
-  music4: Music4,
-  headphones: Headphones,
-};
 
 // Music icon component for canvas using Html from react-konva-utils
 interface MusicIconOnCanvasProps {

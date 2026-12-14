@@ -117,7 +117,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
         </>
       )}
     >
-      <div className="space-y-4 py-2">
+      <div className="flex flex-col gap-4 py-2">
         <label className="block text-sm">
           <span className="mb-1 block text-gray-500">Tên thiệp</span>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
