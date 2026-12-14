@@ -5,5 +5,6 @@ import { HeartsService } from './hearts.service';
 @Module({
   controllers: [HeartsController],
   providers: [HeartsService],
+  exports: [HeartsService],
 })
 export class HeartsModule {}

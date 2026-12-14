@@ -5,8 +5,15 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
+import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+
+// Quay lại trang đang xem (vd. thanh toán gói) nếu có ?next=, chỉ chấp nhận đường dẫn nội bộ.
+const nextPath = () => {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -31,7 +38,7 @@ export default function RegisterPage() {
 
       userAuth.setTokens(data.accessToken, data.refreshToken);
       userAuth.setProfile(data.user || null);
-      router.push("/dashboard");
+      router.push(nextPath());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng ký thất bại");
     } finally {
@@ -49,7 +56,12 @@ export default function RegisterPage() {
           <Alert className="mt-4" type="error" showIcon message={error} />
         ) : null}
 
-        <Form layout="vertical" className="mt-5" onFinish={onSubmit}>
+        <div className="mt-5">
+          <SocialLoginButtons onSuccess={() => router.push(nextPath())} onError={setError} disabled={loading} />
+        </div>
+        <AuthDivider label="hoặc đăng ký bằng email" />
+
+        <Form layout="vertical" onFinish={onSubmit}>
           <Form.Item label="Họ và tên" name="name" rules={[{ required: true, message: "Vui lòng nhập họ tên" }]}> 
             <Input size="large" placeholder="Nguyễn Văn A" />
           </Form.Item>

@@ -9,6 +9,8 @@
   --color-primary-soft: #EFEBFF;
   --color-accent: #5865F2;
   --color-lavender: #C4B5FD;
+  --color-azure: #8DAAD6;
+  --color-azure-soft: #DCE6F4;
   --color-renderer-gray: #e8e8e8;
 
   --color-ink: #1F2040;
@@ -221,6 +223,71 @@ button:not(:disabled):active,
 
 .home-float {
   animation: homeFloat 6s ease-in-out infinite;
+}
+
+/*
+ * Trang chủ: hiệu ứng "clay" phồng bóng theo logo (phong bì 3D xanh chàm, tim lavender).
+ * - .home-clay-btn: nút chính phồng, có vệt sáng trên và bóng đổ màu chủ đạo
+ * - .home-glass: viên kính mờ nổi (header)
+ */
+.home-clay-btn {
+  background-image: linear-gradient(180deg, var(--color-accent) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.4),
+    inset 0 -3px 4px rgb(31 32 64 / 0.22),
+    0 10px 20px -10px rgb(79 91 239 / 0.85);
+  transition:
+    box-shadow 200ms var(--ease-smooth),
+    filter 200ms var(--ease-smooth);
+}
+.home-clay-btn:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.45),
+    inset 0 -3px 4px rgb(31 32 64 / 0.22),
+    0 14px 26px -10px rgb(79 91 239 / 0.9);
+}
+
+.home-clay-soft {
+  background-image: linear-gradient(180deg, white 0%, var(--color-surface-muted) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -2px 3px rgb(79 91 239 / 0.1),
+    0 6px 14px -8px rgb(31 32 64 / 0.25);
+}
+
+.home-glass {
+  /* Thu gọn mượt: chiều rộng, nền và bóng chuyển cùng nhịp */
+  transition:
+    max-width 700ms var(--ease-smooth),
+    background-color 500ms var(--ease-smooth),
+    box-shadow 500ms var(--ease-smooth);
+  will-change: max-width;
+  /* Độ mờ kính đặt bằng class Tailwind (backdrop-blur-xl backdrop-saturate-150) ở HomeHeader */
+  background-color: rgb(255 255 255 / 0.72);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(79 91 239 / 0.08),
+    0 12px 32px -18px rgb(31 32 64 / 0.35);
+}
+.home-glass[data-scrolled="true"] {
+  background-color: rgb(255 255 255 / 0.86);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(79 91 239 / 0.1),
+    0 18px 40px -18px rgb(79 91 239 / 0.45);
+}
+
+
+/* Trang bảng giá: thẻ gói nổi bật — khối chàm phồng bóng như logo, có quầng sáng màu chủ đạo */
+.pricing-featured {
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.18) 0%, transparent 60%),
+    linear-gradient(165deg, var(--color-accent) 0%, var(--color-primary) 45%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.35),
+    inset 0 -4px 8px rgb(31 32 64 / 0.25),
+    0 30px 60px -28px rgb(79 91 239 / 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {
