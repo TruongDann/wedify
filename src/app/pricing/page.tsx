@@ -93,7 +93,7 @@ export default function PricingPage() {
 
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={() => router.push("/dashboard/templates")} />
+      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(query) => router.push(`/templates${query ? `?q=${encodeURIComponent(query)}` : ""}`)} />
       <main>
         <PricingHero plans={plans} loading={loading} isLoggedIn={isLoggedIn} />
         <PricingShowcase />

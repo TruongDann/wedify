@@ -64,7 +64,7 @@ const NAV_GROUPS: MenuLink[][] = [
   [
     { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/dashboard/invitations", label: "Thiệp của tôi", icon: Mails },
-    { href: "/dashboard/templates", label: "Mẫu yêu thích", icon: Heart },
+    { href: "/dashboard/templates?tab=favorite", label: "Mẫu yêu thích", icon: Heart },
     { href: "/dashboard/templates", label: "Tạo thiệp mới", icon: FilePlus2 },
   ],
   [
