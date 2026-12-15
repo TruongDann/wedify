@@ -29,12 +29,12 @@ export class CeremonyDto {
 
 export class GiftAccountDto {
   @ApiPropertyOptional({ enum: ['bride', 'groom'] })
-  @IsIn(['bride', 'groom'])
+  @IsIn(['bride', 'groom'], { message: 'Hãy chọn nhà gái hoặc nhà trai' })
   side!: 'bride' | 'groom';
 
   @ApiPropertyOptional({ example: 'VCB', description: 'Mã ngân hàng VietQR' })
   @IsString()
-  @MaxLength(20)
+  @MaxLength(20, { message: 'Mã ngân hàng không hợp lệ' })
   bankCode!: string;
 
   @ApiPropertyOptional({ example: '0123456789' })
@@ -44,7 +44,7 @@ export class GiftAccountDto {
 
   @ApiPropertyOptional({ example: 'NGUYEN MINH ANH' })
   @IsString()
-  @MaxLength(100)
+  @MaxLength(100, { message: 'Tên chủ tài khoản tối đa 100 ký tự' })
   accountName!: string;
 }
 
