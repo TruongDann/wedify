@@ -65,6 +65,8 @@ export interface TextStyle {
   lineHeight?: number;
   /** Bóng mờ để chữ đọc được trên ảnh (mặc định bật cho chữ trắng) */
   shadow?: boolean;
+  /** Khuôn có mã hồ sơ cưới (`{cô dâu}`…), xem features/wedding-profile/tokens.ts */
+  bind?: string;
 }
 
 /**
@@ -101,6 +103,7 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
           color: s.color === WHITE ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.8)",
         },
         animation: anim(animation, delay),
+        ...(s.bind && { bindText: s.bind }),
       }),
     );
 

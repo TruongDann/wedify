@@ -57,6 +57,8 @@ export type ClickAction =
 export interface TextElement extends BaseElement {
   type: "text";
   content: string;
+  /** Khuôn chữ có mã hồ sơ cưới (`{cô dâu} & {chú rể}`): nút "Hồ sơ cưới" điền lại `content` từ đây */
+  bindText?: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
@@ -295,6 +297,8 @@ export interface WidgetElement extends BaseElement {
   widget: WidgetKind;
   /** Thời điểm cưới, dạng "YYYY-MM-DDTHH:mm" (giờ địa phương) — dùng cho lịch và đếm ngược */
   eventDate: string;
+  /** Lấy dữ liệu nào từ hồ sơ cưới: "ceremony:2" (bản đồ lễ thứ 2), "gift:bride" / "gift:groom" (QR mừng cưới) */
+  bindProfile?: string;
   fontFamily: string;
   /** Màu chữ */
   color: string;
