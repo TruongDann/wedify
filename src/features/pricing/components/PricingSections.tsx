@@ -60,6 +60,7 @@ const FEATURES: { key: "hasWatermarkRemoval" | "hasCustomMusic" | "hasCustomFont
 const LIMIT_ROWS: { label: string; icon: React.ElementType; value: (plan: PlanInfo) => string }[] = [
   { label: "Số thiệp có thể tạo", icon: Mails, value: (p) => limit(p.maxInvitations, "thiệp") },
   { label: "Ảnh mỗi thiệp", icon: ImageIcon, value: (p) => limit(p.maxImages, "ảnh") },
+  { label: "Khách mời có link riêng", icon: UsersRound, value: (p) => limit(p.maxGuestsPerInvitation ?? 0, "khách mỗi thiệp") },
   { label: "Lượt xem tối đa", icon: Eye, value: (p) => limit(p.maxViews, "lượt") },
   { label: "Thời hạn lưu thiệp", icon: Timer, value: (p) => storage(p.storageDurationMonths) },
   { label: "Mẫu thiệp", icon: Sparkles, value: (p) => TEMPLATE_ACCESS[p.tier] ?? "Mẫu miễn phí" },

@@ -20,6 +20,8 @@ async function main() {
     maxImages: number;
     maxViews: number;
     maxInvitations: number;
+    /** null = không giới hạn */
+    maxGuestsPerInvitation: number | null;
     storageDurationMonths: number;
     templateTierAccess: PlanTier;
     hasWatermarkRemoval: boolean;
@@ -34,6 +36,7 @@ async function main() {
       maxImages: 10,
       maxViews: 300,
       maxInvitations: 1,
+      maxGuestsPerInvitation: 10,
       storageDurationMonths: 6,
       templateTierAccess: PlanTier.FREE,
       hasWatermarkRemoval: false,
@@ -47,6 +50,7 @@ async function main() {
       price: 169000,
       maxImages: 50,
       maxViews: 10000,
+      maxGuestsPerInvitation: 100,
       maxInvitations: 5, // SRS ghi 3-5, chua khop giua landing/FAQ - can chot lai voi business owner
       storageDurationMonths: 24,
       templateTierAccess: PlanTier.BASIC,
@@ -61,6 +65,7 @@ async function main() {
       price: 269000,
       maxImages: 100,
       maxViews: 50000,
+      maxGuestsPerInvitation: null,
       maxInvitations: 10, // SRS ghi 5-10, chua khop giua landing/FAQ - can chot lai voi business owner
       storageDurationMonths: 60,
       templateTierAccess: PlanTier.PREMIUM,
