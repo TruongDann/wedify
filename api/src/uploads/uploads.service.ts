@@ -1,4 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException, StreamableFile } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, StreamableFile } from '@nestjs/common';
+
+/** 416: đoạn xin nằm ngoài file; kèm tổng dung lượng để trình duyệt xin lại cho đúng. */
+export class RangeNotSatisfiableException extends HttpException {
+  constructor(readonly size: number) {
+    super('Đoạn video không hợp lệ', HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
+  }
+}
 import { ConfigService } from '@nestjs/config';
 import { createReadStream } from 'fs';
 import { mkdir, stat, writeFile } from 'fs/promises';
@@ -16,11 +23,67 @@ const EXTENSIONS: Record<string, string> = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif',
 };
 
+/** Video nền thiệp: chỉ mp4 / webm (phát được trên mọi trình duyệt điện thoại). */
+const VIDEO_EXTENSIONS: Record<string, string> = { 'video/mp4': '.mp4', 'video/webm': '.webm' };
+export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+
+export interface VideoStream {
+  file: StreamableFile;
+  size: number;
+  /** Có khi trình duyệt xin một đoạn (Range) — Safari bắt buộc phải có để phát video */
+  range?: { start: number; end: number };
+}
+
 @Injectable()
 export class UploadsService {
   private readonly imageDir: string;
+  private readonly videoDir: string;
   constructor(private config: ConfigService) {
-    this.imageDir = resolve(config.get('STORAGE_ROOT', resolve(process.cwd(), 'storage')), 'images');
+    const root = config.get('STORAGE_ROOT', resolve(process.cwd(), 'storage'));
+    this.imageDir = resolve(root, 'images');
+    this.videoDir = resolve(root, 'videos');
+  }
+
+  private publicUrl(path: string) {
+    const baseUrl = this.config.get('PUBLIC_API_URL', 'http://localhost:4000/api/v1').replace(/\/$/, '');
+    return `${baseUrl}/uploads/${path}`;
+  }
+
+  async saveVideo(file?: UploadedImage) {
+    if (!file) throw new BadRequestException('Vui lòng chọn file video');
+    const extension = VIDEO_EXTENSIONS[file.mimetype];
+    if (!extension) throw new BadRequestException('Chỉ hỗ trợ video MP4 hoặc WEBM');
+    if (file.size > MAX_VIDEO_BYTES) throw new BadRequestException('Video không được vượt quá 30MB');
+    await mkdir(this.videoDir, { recursive: true });
+    const filename = `${randomUUID()}${extension}`;
+    await writeFile(resolve(this.videoDir, filename), file.buffer, { flag: 'wx' });
+    return { filename, url: this.publicUrl(`videos/${filename}`), size: file.size, mimeType: file.mimetype };
+  }
+
+  /** Mở video, cắt theo header Range nếu có (`bytes=start-end`, `bytes=start-`, `bytes=-suffix`). */
+  async openVideo(filename: string, rangeHeader?: string): Promise<VideoStream> {
+    if (!/^[a-f0-9-]+\.(mp4|webm)$/.test(filename)) throw new NotFoundException('Không tìm thấy video');
+    const path = resolve(this.videoDir, filename);
+    let size: number;
+    try { size = (await stat(path)).size; } catch { throw new NotFoundException('Không tìm thấy video'); }
+    const type = filename.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+
+    const match = rangeHeader?.match(/^bytes=(\d*)-(\d*)$/);
+    if (!match || (!match[1] && !match[2])) {
+      return { file: new StreamableFile(createReadStream(path), { type, length: size, disposition: 'inline' }), size };
+    }
+    let start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+    let end = match[1] && match[2] ? Number(match[2]) : size - 1;
+    end = Math.min(end, size - 1);
+    if (start > end || start >= size) {
+      throw new RangeNotSatisfiableException(size);
+    }
+    start = Math.max(0, start);
+    return {
+      file: new StreamableFile(createReadStream(path, { start, end }), { type, length: end - start + 1, disposition: 'inline' }),
+      size,
+      range: { start, end },
+    };
   }
 
   async saveImage(file?: UploadedImage) {
@@ -31,8 +94,7 @@ export class UploadsService {
     await mkdir(this.imageDir, { recursive: true });
     const filename = `${randomUUID()}${extension}`;
     await writeFile(resolve(this.imageDir, filename), file.buffer, { flag: 'wx' });
-    const baseUrl = this.config.get('PUBLIC_API_URL', 'http://localhost:4000/api/v1').replace(/\/$/, '');
-    return { filename, url: `${baseUrl}/uploads/images/${filename}`, size: file.size, mimeType: file.mimetype };
+    return { filename, url: this.publicUrl(`images/${filename}`), size: file.size, mimeType: file.mimetype };
   } 
 
   async openImage(filename: string) {

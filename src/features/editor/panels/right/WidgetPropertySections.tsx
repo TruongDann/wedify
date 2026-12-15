@@ -14,6 +14,7 @@ import { loadGoogleFont } from "@/utils/fontLoader";
 import { layoutRsvp } from "@/features/card/utils/widgetModel";
 import { PropertyRow, SectionHeader } from "@/features/editor/shared";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
+import { WidgetPresetPicker } from "./WidgetPresetPicker";
 
 interface SectionProps {
   element: WidgetElement;
@@ -33,6 +34,8 @@ export const WIDGET_LABELS: Record<WidgetElement["widget"], string> = {
   slideshow: "Trình chiếu ảnh",
   album: "Album ảnh",
   giftQr: "QR mừng cưới",
+  envelope: "Phong bì",
+  particle: "Hiệu ứng hạt",
 };
 
 const Color: React.FC<{ value: string; onChange: (hex: string) => void }> = ({
@@ -67,6 +70,7 @@ export const WidgetStyleSection: React.FC<SectionProps> = ({
       />
       <Collapsible open={isExpanded}>
         <div className="px-4 pt-3 pb-1">
+          <WidgetPresetPicker element={element} onUpdate={onUpdate} />
           {usesDate && (
             <PropertyRow label="Ngày giờ cưới">
               <Input

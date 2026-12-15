@@ -192,6 +192,8 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
           height,
           zIndex: element.zIndex,
           transformOrigin: "0 0",
+          // Hiệu ứng hạt chỉ để nhìn: không chặn bấm vào phần tử bên dưới
+          pointerEvents: element.type === "widget" && element.widget === "particle" ? "none" : undefined,
           animation: animation?.css,
           // Hiệu ứng xuất hiện đứng ở khung hình đầu tiên cho tới khi cuộn tới
           animationPlayState: appear && !inView ? "paused" : undefined,

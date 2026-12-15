@@ -6,7 +6,9 @@ import {
   createWidgetElement,
   useEditorStore,
 } from "@/features/editor/store/editorStore";
-import type { WidgetKind } from "@/types/editor";
+import type { WidgetElement, WidgetKind } from "@/types/editor";
+import { cardTheme, presetStyle, presetsApply } from "@/features/card/utils/widgetTheme";
+import { loadGoogleFont } from "@/utils/fontLoader";
 import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestName";
 import { SectionTitle } from "./ui";
 
@@ -44,6 +46,13 @@ const GROUPS: { title: string; items: WidgetItem[] }[] = [
       { kind: "youtube", label: "Video YouTube", description: "Nhúng video từ YouTube", icon: "/assets/images/widgets/youtube.webp" },
     ],
   },
+  {
+    title: "Hiệu ứng",
+    items: [
+      { kind: "envelope", label: "Phong bì", description: "Cuộn tới hoặc chạm thì mở ra ảnh", icon: "/assets/images/widgets/envelope-effect.webp" },
+      { kind: "particle", label: "Hiệu ứng hạt", description: "Lấp lánh, tim, cánh hoa bay trong một vùng", icon: "/assets/images/widgets/particle-effect.webp" },
+    ],
+  },
 ];
 
 export const WidgetTab: React.FC = () => {
@@ -64,9 +73,16 @@ export const WidgetTab: React.FC = () => {
     }
     // Dùng chung ngày cưới với tiện ích đã có để lịch, đếm ngược, lời nhắc khớp nhau
     const existing = elements.find((el) => el.type === "widget");
-    const widget = createWidgetElement(kind, {
+    const base = createWidgetElement(kind, {
       ...(existing?.type === "widget" ? { eventDate: existing.eventDate } : {}),
     });
+    // Màu, font theo thiệp; thiệp đã có tiện ích dùng kiểu nào thì tiện ích mới dùng kiểu đó
+    const preset =
+      elements.find((el): el is WidgetElement => el.type === "widget" && !!el.stylePreset)?.stylePreset ?? "card";
+    const widget = presetsApply(kind)
+      ? { ...base, ...presetStyle(kind, preset, cardTheme(elements, canvasSettings), base) }
+      : base;
+    if (widget.fontFamily) void loadGoogleFont(widget.fontFamily);
     addElement({
       ...widget,
       position: {

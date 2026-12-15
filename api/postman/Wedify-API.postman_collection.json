@@ -1821,6 +1821,73 @@
           }
         }
       ]
+    },
+    {
+      "name": "Uploads (Video nền)",
+      "item": [
+        {
+          "name": "Tải video nền thiệp",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "videos"
+              ]
+            },
+            "description": "Khách hàng đã đăng nhập. MP4 / WEBM, tối đa 30MB. Trả về { filename, url, size, mimeType }."
+          }
+        },
+        {
+          "name": "Phát video nền (public, hỗ trợ Range)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Range",
+                "value": "bytes=0-",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/uploads/videos/:filename",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "videos",
+                ":filename"
+              ],
+              "variable": [
+                {
+                  "key": "filename",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Có header Range thì trả 206 + Content-Range (Safari cần để phát video); đoạn ngoài file → 416."
+          }
+        }
+      ]
     }
   ]
 }
