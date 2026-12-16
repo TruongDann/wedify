@@ -61,27 +61,39 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
   const [confirming, setConfirming] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const refreshBalance = useCallback(async () => {
-    try {
-      const me = await userAuth.apiFetch<{ heartBalance: number }>("/hearts/me");
-      setHearts(me.heartBalance);
-      return me.heartBalance;
-    } catch {
-      return null;
-    }
-  }, []);
+  // State chỉ đổi trong callback của promise, sau khi API trả về
+  const refreshBalance = useCallback(
+    () =>
+      userAuth.apiFetch<{ heartBalance: number }>("/hearts/me").then(
+        (me) => {
+          setHearts(me.heartBalance);
+          return me.heartBalance;
+        },
+        () => null,
+      ),
+    [],
+  );
 
-  useEffect(() => {
-    if (!open) return;
-    const has = Boolean(userAuth.getAccess());
-    setLoggedIn(has);
-    if (initialGift) {
-      setSelected(initialGift);
-      setTab("hearts");
+  // Mỗi lần mở hộp: đặt lại tab / quà chọn sẵn ngay khi render
+  const openKey = { open, hasBank, initialGift };
+  const [prevOpenKey, setPrevOpenKey] = useState({ ...openKey, open: false });
+  if (prevOpenKey.open !== open || prevOpenKey.hasBank !== hasBank || prevOpenKey.initialGift !== initialGift) {
+    setPrevOpenKey(openKey);
+    if (open) {
+      const has = Boolean(userAuth.getAccess());
+      setLoggedIn(has);
+      if (initialGift) {
+        setSelected(initialGift);
+        setTab("hearts");
+      }
+      // Khách chưa đăng nhập mà chủ thiệp có tài khoản nhận quà: mở thẳng tab chuyển khoản cho nhanh.
+      else if (!has && hasBank) setTab("bank");
     }
-    if (has) refreshBalance();
-    // Khách chưa đăng nhập mà chủ thiệp có tài khoản nhận quà: mở thẳng tab chuyển khoản cho nhanh.
-    else if (hasBank && !initialGift) setTab("bank");
+  }
+
+  // …và lấy số tim hiện có (gọi API nên để trong effect)
+  useEffect(() => {
+    if (open && userAuth.getAccess()) void refreshBalance();
   }, [open, refreshBalance, hasBank, initialGift]);
 
   const stopPoll = () => {

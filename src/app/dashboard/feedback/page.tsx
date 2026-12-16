@@ -37,7 +37,15 @@ interface FeedbackForm {
 function FeedbackContent() {
   const { message } = App.useApp();
   const searchParams = useSearchParams();
-  const [open, setOpen] = useState(false);
+  // Đến từ nút "Nâng cấp gói" (?type=upgrade): mở sẵn hộp góp ý với nội dung gợi ý
+  const upgradeRequested = searchParams.get("type") === "upgrade";
+  const [open, setOpen] = useState(upgradeRequested);
+  // URL đổi mà vẫn là ?type=upgrade: mở lại hộp ngay khi render, không chờ effect
+  const [seenParams, setSeenParams] = useState(searchParams);
+  if (seenParams !== searchParams) {
+    setSeenParams(searchParams);
+    if (upgradeRequested) setOpen(true);
+  }
   const [sending, setSending] = useState(false);
   const [image, setImage] = useState<{ file: File; preview: string } | null>(null);
   const [form] = Form.useForm<FeedbackForm>();
@@ -45,13 +53,10 @@ function FeedbackContent() {
   const { data, setData, loading, error, reload } = useDashboardQuery(() => api<FeedbackItem[]>("/feedback/mine"));
   const items = data ?? [];
 
-  // Đến từ nút "Nâng cấp gói": mở sẵn hộp góp ý với nội dung gợi ý
+  // Điền nội dung gợi ý vào form antd (hệ thống bên ngoài React nên đồng bộ trong effect)
   useEffect(() => {
-    if (searchParams.get("type") === "upgrade") {
-      form.setFieldsValue({ category: "OTHER", content: UPGRADE_TEXT });
-      setOpen(true);
-    }
-  }, [searchParams, form]);
+    if (upgradeRequested) form.setFieldsValue({ category: "OTHER", content: UPGRADE_TEXT });
+  }, [searchParams, upgradeRequested, form]);
 
   const close = () => {
     setOpen(false);

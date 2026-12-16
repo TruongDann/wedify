@@ -10,17 +10,17 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/a
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = useMemo(() => searchParams.get("token") || "", [searchParams]);
-  const [loading, setLoading] = useState(Boolean(token));
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
-  const [message, setMessage] = useState("Đang xác minh email...");
+  const [verifying, setVerifying] = useState(Boolean(token));
+  const [verifyStatus, setVerifyStatus] = useState<"idle" | "success" | "error">("idle");
+  const [verifyMessage, setVerifyMessage] = useState("Đang xác minh email...");
+
+  // Thiếu token thì báo lỗi ngay khi render, không cần gọi API
+  const loading = token ? verifying : false;
+  const status = token ? verifyStatus : "error";
+  const message = token ? verifyMessage : "Liên kết xác minh không hợp lệ. Vui lòng kiểm tra lại đường dẫn.";
 
   useEffect(() => {
-    if (!token) {
-      setStatus("error");
-      setMessage("Liên kết xác minh không hợp lệ. Vui lòng kiểm tra lại đường dẫn.");
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
 
     const verify = async () => {
       try {
@@ -35,13 +35,13 @@ function VerifyEmailContent() {
           throw new Error(data.message || "Xác minh email thất bại");
         }
 
-        setStatus("success");
-        setMessage(data.message || "Xác minh email thành công.");
+        setVerifyStatus("success");
+        setVerifyMessage(data.message || "Xác minh email thành công.");
       } catch (error) {
-        setStatus("error");
-        setMessage(error instanceof Error ? error.message : "Xác minh email thất bại.");
+        setVerifyStatus("error");
+        setVerifyMessage(error instanceof Error ? error.message : "Xác minh email thất bại.");
       } finally {
-        setLoading(false);
+        setVerifying(false);
       }
     };
 

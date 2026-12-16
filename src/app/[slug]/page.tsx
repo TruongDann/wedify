@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button, Drawer, Input, InputNumber, Modal, Spin, Tooltip, message as antMessage } from "antd";
@@ -29,6 +29,7 @@ import {
 import { NOTO_ANIMATED_ATTRIBUTION, isNotoAnimatedSrc } from "@/constants/animatedStock";
 import { editorTemplateHref, getEditorTemplate } from "@/data/editorTemplates";
 import { setViewerRuntime } from "@/lib/viewerRuntime";
+import { subscribeNothing, useIsClient } from "@/hooks/useIsClient";
 import { IntroOverlay } from "@/features/card/components/IntroOverlay";
 import { bindMusicTrim } from "@/features/card/utils/musicTrim";
 import { PanelTabs } from "@/features/editor/panels/left/ui";
@@ -191,9 +192,18 @@ export default function PublicInvitationPage() {
   const [guestLink, setGuestLink] = useState<GuestLinkData | null>(null);
   const [wishes, setWishes] = useState<PublicWish[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(slug !== "");
   const [networkError, setNetworkError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Đổi thiệp hoặc bấm "Thử lại": đặt lại trạng thái tải ngay khi render, effect bên dưới chỉ việc gọi API.
+  const loadKey = `${slug}|${reloadKey}`;
+  const [loadingFor, setLoadingFor] = useState(loadKey);
+  if (loadingFor !== loadKey) {
+    setLoadingFor(loadKey);
+    setLoading(slug !== "");
+    setError(null);
+  }
 
   const [sideTab, setSideTab] = useState<"wishes" | "phone">("wishes");
   const [wishName, setWishName] = useState("");
@@ -222,7 +232,12 @@ export default function PublicInvitationPage() {
   const [coverOpen, setCoverOpen] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const [origin, setOrigin] = useState("");
+  // Chỉ có ở trình duyệt: server và lúc hydrate trả về "" như trước.
+  const origin = useSyncExternalStore(
+    subscribeNothing,
+    () => window.location.origin,
+    () => "",
+  );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [musicOn, setMusicOn] = useState(false);
@@ -263,10 +278,6 @@ export default function PublicInvitationPage() {
   }, [fetchWishes, slug]);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
-
-  useEffect(() => {
     fetch(`${API_BASE_URL}/hearts/catalog`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => data && setCatalog(data))
@@ -283,12 +294,7 @@ export default function PublicInvitationPage() {
   }, [slug, refreshWishes]);
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
+    if (!slug) return;
     (async () => {
       let redirecting = false;
       try {
@@ -349,25 +355,29 @@ export default function PublicInvitationPage() {
     return () => clearInterval(timer);
   }, [wishes.length]);
 
+  // Khách mở link chung đã từng xác nhận: điền lại form từ bản lưu (link cá nhân ưu tiên dữ liệu từ máy chủ).
+  const applyStoredRsvp = (saved: StoredRsvp) => {
+    setStoredRsvp(saved);
+    if (guestLink) return;
+    setRsvpDone(saved);
+    setRsvpName(saved.name);
+    setRsvpStatus(saved.status);
+    setRsvpCompanions(saved.numberOfCompanions ?? 0);
+    setRsvpNote(saved.note ?? "");
+  };
+
   // Dữ liệu lưu ở trình duyệt: lượt thích, tên đã nhập, xác nhận tham dự qua link chung.
-  useEffect(() => {
-    if (!slug) return;
+  // Đọc một lần cho mỗi thiệp, ngay lần render đầu tiên sau khi hydrate (server không có localStorage).
+  const isClient = useIsClient();
+  const [storageReadFor, setStorageReadFor] = useState<string | null>(null);
+  if (isClient && slug && storageReadFor !== slug) {
+    setStorageReadFor(slug);
     setLiked(readStorage<boolean>(`wedify:liked:${slug}`) === true);
     const savedName = readStorage<string>("wedify:guest-name");
     if (savedName) setWishName(savedName);
     const saved = readStorage<StoredRsvp>(`wedify:rsvp:${slug}`);
-    if (saved?.token) setStoredRsvp(saved);
-  }, [slug]);
-
-  // Khách mở link chung đã từng xác nhận: điền lại form từ bản lưu (link cá nhân ưu tiên dữ liệu từ máy chủ).
-  useEffect(() => {
-    if (guestLink || !storedRsvp) return;
-    setRsvpDone(storedRsvp);
-    setRsvpName(storedRsvp.name);
-    setRsvpStatus(storedRsvp.status);
-    setRsvpCompanions(storedRsvp.numberOfCompanions ?? 0);
-    setRsvpNote(storedRsvp.note ?? "");
-  }, [guestLink, storedRsvp]);
+    if (saved?.token) applyStoredRsvp(saved);
+  }
 
   // Chùm tim bay lên trong khung thiệp (thích thiệp, quà loại "hearts").
   const shootHearts = () => {
@@ -625,16 +635,16 @@ export default function PublicInvitationPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(errorText(data, "Không thể gửi xác nhận"));
 
+      setRsvpDone(record);
       if (!guestToken) {
         const savedToken: string | undefined = token || data.guestToken;
         if (savedToken) {
           const next: StoredRsvp = { ...record, token: savedToken, name };
           writeStorage(`wedify:rsvp:${slug}`, next);
-          setStoredRsvp(next);
+          applyStoredRsvp(next);
         }
         writeStorage("wedify:guest-name", name);
       }
-      setRsvpDone(record);
       msgApi.success(`Cảm ơn ${name}! Chúng tôi đã ghi nhận xác nhận của bạn.`);
       setModal(null);
     } catch (err) {

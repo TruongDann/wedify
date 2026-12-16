@@ -20,6 +20,7 @@ import {
   type TabKey,
 } from "@/features/editor/components";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
+import { useIsClient } from "@/hooks/useIsClient";
 import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
 import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats";
 import { userAuth } from "@/lib/auth";
@@ -39,6 +40,12 @@ const EditorCanvas = dynamic(() => import("@/features/editor/components/EditorCa
     </div>
   ),
 });
+
+/** id thiệp đã lưu trên URL (/editor?id=...), chỉ dùng khi đã đăng nhập. */
+const readSavedInvitationId = () => {
+  const id = new URLSearchParams(window.location.search).get("id");
+  return id && userAuth.getAccess() ? id : null;
+};
 
 const EditorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("text");
@@ -118,11 +125,18 @@ const EditorPage: React.FC = () => {
   const [existingProfile, setExistingProfile] = useState<InvitationProfile | null>(null);
   const [existingEventDate, setExistingEventDate] = useState<string | undefined>();
 
-  // Mở thiệp đã lưu: /editor?id=...
+  // Mở thiệp đã lưu: /editor?id=... (chỉ khi đã đăng nhập). Ghi nhận id ngay lần render đầu sau khi hydrate,
+  // effect bên dưới chỉ tải nội dung thiệp.
+  const isClient = useIsClient();
+  const [urlIdChecked, setUrlIdChecked] = useState(false);
+  if (isClient && !urlIdChecked) {
+    setUrlIdChecked(true);
+    const id = readSavedInvitationId();
+    if (id) setInvitationId(id);
+  }
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("id");
-    if (!id || !userAuth.getAccess()) return;
-    setInvitationId(id);
+    const id = readSavedInvitationId();
+    if (!id) return;
     userAuth
       .apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: { elements?: EditorElement[]; canvasSettings?: Partial<CanvasSettings> } }>(`/invitations/${id}`)
       .then((invitation) => {
