@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback, useMemo } from "react";
+import React, { useRef, useEffect, useState, useCallback, useMemo, useSyncExternalStore } from "react";
 import {
   Stage,
   Layer,
@@ -12,7 +12,7 @@ import {
   Shape,
 } from "react-konva";
 import { Html } from "react-konva-utils";
-import { Music, Disc3, Music2, Music3, Music4, Headphones } from "lucide-react";
+import { MUSIC_ICONS } from "@/features/card/musicIcons";
 import Konva from "konva";
 import { GRID_MAJOR, useEditorStore } from "@/features/editor/store/editorStore";
 import { fitTextSize, isFreeformText } from "@/utils/textLayout";
@@ -23,6 +23,7 @@ import ShapeElementComponent from "../elements/ShapeElement";
 import WidgetElementComponent from "../elements/WidgetElement";
 import ToolElementComponent from "../elements/ToolElement";
 import { EditorElement, TextElement } from "@/types/editor";
+import BackgroundVideoShape from "@/features/editor/elements/BackgroundVideoShape";
 import { loadGoogleFont } from "@/utils/fontLoader";
 import {
   useSnapLines,
@@ -31,18 +32,6 @@ import {
   GuideLine,
 } from "../hooks";
 
-// Music icons mapping
-const MUSIC_ICONS: Record<
-  string,
-  React.ComponentType<{ size?: number; color?: string; className?: string }>
-> = {
-  music: Music,
-  disc: Disc3,
-  music2: Music2,
-  music3: Music3,
-  music4: Music4,
-  headphones: Headphones,
-};
 
 // Music icon component for canvas using Html from react-konva-utils
 interface MusicIconOnCanvasProps {
@@ -99,6 +88,9 @@ const MusicIconOnCanvas: React.FC<MusicIconOnCanvasProps> = ({
 };
 
 // Màu đường gióng (đỏ như Figma, nổi trên mọi màu nền thiệp)
+/** useSyncExternalStore không cần theo dõi gì: chỉ để phân biệt server và trình duyệt */
+const subscribeNothing = () => () => {};
+
 const GUIDE_COLOR = "#F24E6B";
 
 /** Đường gióng thẳng hàng hoặc đoạn đo khoảng cách kèm nhãn số px */
@@ -593,12 +585,8 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
     }
   };
 
-  // Hydration fix
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  // Hydration fix: chỉ vẽ Konva ở trình duyệt (server / lúc hydrate trả về khung trống)
+  const isMounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
   if (!isMounted) {
     return (
@@ -663,6 +651,12 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
                 fillPatternScaleY={canvasSettings.width / bgImage.width}
               />
             )}
+
+            <BackgroundVideoShape
+              video={canvasSettings.backgroundVideo}
+              width={canvasSettings.width}
+              height={effectiveHeight}
+            />
 
             {/* Elements */}
             {sortedElements.map(renderElement)}

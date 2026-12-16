@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatNumber, type PlanInfo } from "@/features/dashboard/api";
 import { Art } from "@/features/home/components/HomeSections";
+import { legalHref } from "@/features/legal/links";
 import type { PlanTierName } from "@/lib/auth";
 
 
@@ -60,6 +61,7 @@ const FEATURES: { key: "hasWatermarkRemoval" | "hasCustomMusic" | "hasCustomFont
 const LIMIT_ROWS: { label: string; icon: React.ElementType; value: (plan: PlanInfo) => string }[] = [
   { label: "Số thiệp có thể tạo", icon: Mails, value: (p) => limit(p.maxInvitations, "thiệp") },
   { label: "Ảnh mỗi thiệp", icon: ImageIcon, value: (p) => limit(p.maxImages, "ảnh") },
+  { label: "Khách mời có link riêng", icon: UsersRound, value: (p) => limit(p.maxGuestsPerInvitation ?? 0, "khách mỗi thiệp") },
   { label: "Lượt xem tối đa", icon: Eye, value: (p) => limit(p.maxViews, "lượt") },
   { label: "Thời hạn lưu thiệp", icon: Timer, value: (p) => storage(p.storageDurationMonths) },
   { label: "Mẫu thiệp", icon: Sparkles, value: (p) => TEMPLATE_ACCESS[p.tier] ?? "Mẫu miễn phí" },
@@ -92,6 +94,17 @@ export const PricingHero: React.FC<PlansProps> = (props) => (
       <div className="mt-20">
         <PlanCards {...props} />
       </div>
+      <p className="mx-auto mt-8 mb-0 max-w-2xl text-center text-[13px] leading-5 text-ink-3">
+        Trả một lần, không tự gia hạn. Xem{" "}
+        <Link href={legalHref("chinh-sach-thanh-toan")} className="font-medium text-link! hover:underline">
+          chính sách thanh toán
+        </Link>{" "}
+        và{" "}
+        <Link href={legalHref("chinh-sach-hoan-tien")} className="font-medium text-link! hover:underline">
+          chính sách hoàn tiền
+        </Link>
+        .
+      </p>
     </div>
   </section>
 );
@@ -204,7 +217,7 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
 
       <div className={`mt-7 border-t pt-6 ${tone.divider}`}>
         <div className={`mb-3 text-xs font-semibold uppercase tracking-[0.08em] ${tone.label}`}>Hạn mức</div>
-        <ul className="m-0 list-none space-y-2.5 p-0">
+        <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
           {LIMIT_ROWS.map((row) => (
             <li key={row.label} className="flex items-center justify-between gap-3 text-sm">
               <span className={`flex items-center gap-2 ${tone.muted}`}>
@@ -217,7 +230,7 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
         </ul>
 
         <div className={`mt-6 mb-3 text-xs font-semibold uppercase tracking-[0.08em] ${tone.label}`}>Tính năng</div>
-        <ul className="m-0 list-none space-y-2.5 p-0">
+        <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
           {FEATURES.map((f) => {
             const on = Boolean(plan[f.key]);
             return (
@@ -325,7 +338,7 @@ export const PricingShowcase: React.FC = () => (
           Thiệp hiện đúng tên người nhận. Bạn biết khách đã mở thiệp hay chưa để nhắc khéo.
         </p>
 
-        <div aria-hidden className="mt-6 space-y-2.5">
+        <div aria-hidden className="mt-6 flex flex-col gap-2.5">
           {GUEST_SAMPLE.map((g, i) => (
             <div
               key={g.slug}

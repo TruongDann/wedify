@@ -126,7 +126,7 @@ export default function WalletPage() {
       </div>
 
       <Card
-        className="mb-4"
+        className="mb-4!"
         title="Tim nhận được từ quà tặng"
         description={hearts.cashoutRateVnd ? `1 tim = ${formatVnd(hearts.cashoutRateVnd)}. Tiền sau khi đổi được cộng vào số dư.` : undefined}
       >

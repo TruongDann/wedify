@@ -65,13 +65,21 @@ export const MusicTab: React.FC = () => {
     };
   }, []);
 
+  // Đổi bài: về đầu bài và dừng phát (điều chỉnh state ngay khi render thay vì trong effect)
+  const [loadedSrc, setLoadedSrc] = useState(currentMusic?.src);
+  if (currentMusic?.src !== loadedSrc) {
+    setLoadedSrc(currentMusic?.src);
+    if (currentMusic?.src) {
+      setCurrentTime(0);
+      setIsPlaying(false);
+    }
+  }
+
   // Update audio source when music changes
   useEffect(() => {
     if (audioRef.current && currentMusic?.src) {
       audioRef.current.src = currentMusic.src;
       audioRef.current.load();
-      setCurrentTime(0);
-      setIsPlaying(false);
       setCanvasSettings({ isMusicPlaying: false });
     }
   }, [currentMusic?.src]);

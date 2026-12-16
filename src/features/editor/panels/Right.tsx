@@ -53,6 +53,7 @@ import {
   WidgetMediaSection,
   WidgetGiftSection,
 } from "./right/WidgetMoreSections";
+import { WidgetEnvelopeSection, WidgetParticleSection } from "./right/WidgetEffectSections";
 import { PageSettings } from "./right/PageSettingsSection";
 import { MusicPropertySection } from "./right/MusicPropertySection";
 import { CropModal } from "./right/CropModal";
@@ -123,6 +124,8 @@ const Right: React.FC<RightProps> = ({
     "widgetButton",
     "widgetMedia",
     "widgetGift",
+    "widgetEnvelope",
+    "widgetParticle",
     "viewerDisplay",
     "viewerInteraction",
   ]);
@@ -175,15 +178,13 @@ const Right: React.FC<RightProps> = ({
     setIsCropModalOpen(true);
   }, []);
 
-  const handleCropComplete = useCallback(
-    (croppedImageUrl: string) => {
-      if (selectedElement) {
-        updateElement(selectedElement.id, { src: croppedImageUrl });
-      }
-      setIsCropModalOpen(false);
-    },
-    [selectedElement, updateElement],
-  );
+  // Không bọc useCallback: React Compiler tự ghi nhớ hàm này
+  const handleCropComplete = (croppedImageUrl: string) => {
+    if (selectedElement) {
+      updateElement(selectedElement.id, { src: croppedImageUrl });
+    }
+    setIsCropModalOpen(false);
+  };
 
   // Xóa nền ảnh (AI, chạy trên trình duyệt); giữ ảnh gốc để khôi phục
   const [removingBgId, setRemovingBgId] = useState<string | null>(null);
@@ -238,7 +239,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <TextEffectSection
           element={element}
           isExpanded={expandedSections.includes("textEffect")}
@@ -351,7 +352,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ImageActionSection
           objectFit={element.objectFit}
           onObjectFitChange={(objectFit) => handleUpdate({ objectFit })}
@@ -446,7 +447,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ShapeColorSection
           element={element}
           expandedSections={expandedSections}
@@ -501,7 +502,7 @@ const Right: React.FC<RightProps> = ({
       onUpdate: handleUpdate as (updates: Partial<WidgetElement>) => void,
     };
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <WidgetStyleSection
           {...sectionProps}
           isExpanded={expandedSections.includes("widgetStyle")}
@@ -536,6 +537,18 @@ const Right: React.FC<RightProps> = ({
             isExpanded={expandedSections.includes("widgetGift")}
           />
         )}
+        {element.widget === "envelope" && (
+          <WidgetEnvelopeSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetEnvelope")}
+          />
+        )}
+        {element.widget === "particle" && (
+          <WidgetParticleSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetParticle")}
+          />
+        )}
 
         <AnimationSection
           animation={element.animation}
@@ -564,7 +577,7 @@ const Right: React.FC<RightProps> = ({
   };
 
   const renderToolProperties = (element: ToolElement) => (
-    <div className="p-4 space-y-3">
+    <div className="p-4 flex flex-col gap-3">
       <ToolSettingsSection
         element={element}
         onUpdate={handleUpdate as (updates: Partial<ToolElement>) => void}

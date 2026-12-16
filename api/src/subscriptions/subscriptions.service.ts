@@ -39,7 +39,7 @@ export class SubscriptionsService {
     private config: ConfigService,
   ) {}
 
-  private get sandboxEnabled() {
+  get sandboxEnabled() {
     return this.config.get('NODE_ENV') !== 'production' || this.config.get('PAYMENT_SANDBOX') === 'true';
   }
 
@@ -50,18 +50,24 @@ export class SubscriptionsService {
     return bankName && accountNumber ? { bankName, accountNumber, accountHolder: accountHolder ?? null } : null;
   }
 
-  /** Thong tin thanh toan kem theo don: tai khoan nhan, QR VietQR, co bat che do thu nghiem khong */
-  private withPayment<T extends { amountPaid: number; paymentCode: string | null }>(sub: T) {
+  /**
+   * Thong tin thanh toan cho mot don chuyen khoan: tai khoan nhan, QR VietQR, co bat che do thu nghiem khong.
+   * Dung chung cho don goi va don Add-on.
+   */
+  paymentInfo(amount: number, paymentCode: string | null) {
     const bank = this.bankInfo();
     return {
-      ...sub,
       bank,
       qrUrl:
-        bank && sub.paymentCode
-          ? `https://img.vietqr.io/image/${encodeURIComponent(bank.bankName)}-${encodeURIComponent(bank.accountNumber)}-compact2.png?amount=${sub.amountPaid}&addInfo=${sub.paymentCode}&accountName=${encodeURIComponent(bank.accountHolder ?? '')}`
+        bank && paymentCode
+          ? `https://img.vietqr.io/image/${encodeURIComponent(bank.bankName)}-${encodeURIComponent(bank.accountNumber)}-compact2.png?amount=${amount}&addInfo=${paymentCode}&accountName=${encodeURIComponent(bank.accountHolder ?? '')}`
           : null,
       sandbox: this.sandboxEnabled,
     };
+  }
+
+  private withPayment<T extends { amountPaid: number; paymentCode: string | null }>(sub: T) {
+    return { ...sub, ...this.paymentInfo(sub.amountPaid, sub.paymentCode) };
   }
 
   /** Goi dang hieu luc cua user (goi tra phi het han thi coi nhu FREE) */

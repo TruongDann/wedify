@@ -30,6 +30,12 @@ export default function WishesPage() {
   const [query, setQuery] = useState("");
   const [invitationId, setInvitationId] = useState<string>("all");
   const [period, setPeriod] = useState<Period>("all");
+  // Mốc "bây giờ" để lọc theo khoảng thời gian: lấy khi mở trang và mỗi lần đổi khoảng (render phải thuần, không gọi Date.now())
+  const [now, setNow] = useState(() => Date.now());
+  const changePeriod = (value: Period) => {
+    setPeriod(value);
+    setNow(Date.now());
+  };
   const [sort, setSort] = useState<Sort>("newest");
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -47,7 +53,7 @@ export default function WishesPage() {
   const rows = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("vi");
     const days = PERIOD_DAYS[period];
-    const since = days ? Date.now() - days * 86_400_000 : 0;
+    const since = days ? now - days * 86_400_000 : 0;
     return wishes
       .filter(
         (wish) =>
@@ -59,7 +65,7 @@ export default function WishesPage() {
         const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         return sort === "newest" ? diff : -diff;
       });
-  }, [wishes, query, invitationId, period, sort]);
+  }, [wishes, query, invitationId, period, sort, now]);
 
   const latest = wishes.reduce<string | null>(
     (max, wish) => (!max || wish.createdAt > max ? wish.createdAt : max),
@@ -133,7 +139,7 @@ export default function WishesPage() {
             control: (
               <Select<Period>
                 value={period}
-                onChange={setPeriod}
+                onChange={changePeriod}
                 className="w-full"
                 options={[
                   { value: "all", label: "Mọi lúc" },

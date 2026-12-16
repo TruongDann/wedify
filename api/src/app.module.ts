@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { AddonsModule } from './addons/addons.module';
 import { AffiliatesModule } from './affiliates/affiliates.module';
 import { AuthModule } from './auth/auth.module';
 import { ComponentsModule } from './components/components.module';
@@ -9,6 +10,7 @@ import { GiftsModule } from './gifts/gifts.module';
 import { HeartsModule } from './hearts/hearts.module';
 import { GuestsModule } from './guests/guests.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { LikesModule } from './likes/likes.module';
 import { PlansModule } from './plans/plans.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -20,6 +22,10 @@ import { WalletsModule } from './wallets/wallets.module';
 import { WishesModule } from './wishes/wishes.module';
 import { AdminModule } from './admin/admin.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { FeedbackModule } from './feedback/feedback.module';
+import { TemplateFavoritesModule } from './template-favorites/template-favorites.module';
+import { TemplateStatsModule } from './template-stats/template-stats.module';
+import { WeddingProfileModule } from './wedding-profile/wedding-profile.module';
 
 @Module({
   imports: [
@@ -29,6 +35,7 @@ import { UploadsModule } from './uploads/uploads.module';
     UsersModule,
     PlansModule,
     SubscriptionsModule,
+    AddonsModule,
     PaymentsModule,
     TemplatesModule,
     ComponentsModule,
@@ -36,12 +43,17 @@ import { UploadsModule } from './uploads/uploads.module';
     GuestsModule,
     RsvpModule,
     WishesModule,
+    LikesModule,
     GiftsModule,
     HeartsModule,
     WalletsModule,
     AffiliatesModule,
     AdminModule,
     UploadsModule,
+    FeedbackModule,
+    TemplateFavoritesModule,
+    TemplateStatsModule,
+    WeddingProfileModule,
   ],
   providers: [
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao

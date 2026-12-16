@@ -1,4 +1,5 @@
 # Git hooks chạy bằng sh: luôn giữ xuống dòng LF
 .githooks/* text eol=lf
+scripts/*.sh text eol=lf
 # Deploy scripts run on Linux
 deploy/*.sh text eol=lf

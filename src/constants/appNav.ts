@@ -1,4 +1,5 @@
 import {
+  BookHeart,
   CalendarCheck,
   Clapperboard,
   Crown,
@@ -9,6 +10,7 @@ import {
   MessageSquareHeart,
   MessageSquarePlus,
   MonitorPlay,
+  PackagePlus,
   SquarePen,
   UserRound,
   type LucideIcon,
@@ -33,6 +35,7 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
     items: [
       { label: "Tổng quan", icon: LayoutDashboard, href: "/dashboard" },
       { label: "Gói dịch vụ của tôi", icon: Crown, href: "/dashboard/plan" },
+      { label: "Mua thêm hạn mức", icon: PackagePlus, href: "/dashboard/addons" },
       { label: "Tạo thiệp mới", icon: SquarePen, href: "/dashboard/templates" },
     ],
   },
@@ -40,6 +43,7 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
     title: "Thiết kế của tôi",
     items: [
       { label: "Thiệp online", icon: Mails, href: "/dashboard/invitations" },
+      { label: "Hồ sơ cưới", icon: BookHeart, href: "/dashboard/wedding-profile" },
       { label: "Video dạm ngõ", icon: Clapperboard },
       { label: "Màn hình LED", icon: MonitorPlay },
       { label: "Website khác", icon: Globe },

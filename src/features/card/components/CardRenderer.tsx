@@ -23,6 +23,7 @@ import {
   useWishes,
 } from "./ViewerExtras";
 import "./card.css";
+import { normalizeBackgroundVideo } from "@/features/card/utils/backgroundVideo";
 
 interface CardRendererProps {
   canvasSettings: CanvasSettings;
@@ -43,6 +44,7 @@ const parseGradientColors = (value: string) => {
 export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elements }) => {
   const { width, height, backgroundColor, backgroundImage } = canvasSettings;
   const gradient = parseGradientColors(backgroundColor);
+  const video = normalizeBackgroundVideo(canvasSettings.backgroundVideo);
   const sorted = [...elements].sort((a, b) => a.zIndex - b.zIndex);
 
   // Tải font Google cho các phần tử chữ
@@ -87,6 +89,28 @@ export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elem
             backgroundRepeat: "repeat-y",
             backgroundSize: "100% auto",
             backgroundPosition: "0 0",
+          }}
+        />
+      )}
+
+      {video && (
+        <video
+          aria-hidden
+          src={video.src}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width,
+            height: video.fit === "cover" ? height : "auto",
+            objectFit: "cover",
+            opacity: video.opacity,
+            pointerEvents: "none",
           }}
         />
       )}

@@ -95,6 +95,14 @@ model User {
   plan          Plan?     @relation(fields: [planId], references: [id])
   planExpiresAt DateTime?
 
+  // Han muc mua them (Add-on), cong vao han muc cua goi; khong het han cung goi
+  bonusViews       Int @default(0)
+  bonusImages      Int @default(0)
+  bonusInvitations Int @default(0)
+
+  // Nguoi dung tu yeu cau xoa tai khoan; du lieu bi xoa vinh vien sau 30 ngay (huy duoc truoc thoi han)
+  deletionRequestedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -102,12 +110,16 @@ model User {
   accounts OAuthAccount[]
   sessions Session[]
 
-  invitations   Invitation[]             @relation("InvitationOwner")
-  collaborates  InvitationCollaborator[]
-  wallet        Wallet?
-  heartTopups   HeartTopup[]
-  subscriptions Subscription[]
-  affiliate     AffiliatePartner?
+  invitations       Invitation[]             @relation("InvitationOwner")
+  collaborates      InvitationCollaborator[]
+  wallet            Wallet?
+  heartTopups       HeartTopup[]
+  subscriptions     Subscription[]
+  addonPurchases    AddonPurchase[]
+  affiliate         AffiliatePartner?
+  feedbacks         Feedback[]
+  templateFavorites TemplateFavorite[]
+  weddingProfile    WeddingProfile?
 
   @@map("users")
 }
@@ -133,7 +145,13 @@ model Session {
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expires      DateTime
+  // Thiet bi dang nhap (hien o trang Thong tin ca nhan)
+  userAgent    String?  @db.VarChar(512)
+  ipAddress    String?  @db.VarChar(64)
+  createdAt    DateTime @default(now())
+  lastActiveAt DateTime @default(now())
 
+  @@index([userId, lastActiveAt])
   @@map("sessions")
 }
 
@@ -154,19 +172,21 @@ model VerificationToken {
 // =============================================================================
 
 model Plan {
-  id                    String   @id @default(uuid())
-  tier                  PlanTier @unique
-  name                  String
-  price                 Int // VND, 0 = Free
-  maxImages             Int
-  maxViews              Int
-  maxInvitations        Int
-  storageDurationMonths Int
-  templateTierAccess    PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
-  hasWatermarkRemoval   Boolean  @default(false)
-  hasCustomMusic        Boolean  @default(false)
-  hasCustomFont         Boolean  @default(false)
-  hasZenAi              Boolean  @default(false)
+  id                     String   @id @default(uuid())
+  tier                   PlanTier @unique
+  name                   String
+  price                  Int // VND, 0 = Free
+  maxImages              Int
+  maxViews               Int
+  maxInvitations         Int
+  // Số khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn (khách tự xác nhận qua link chung không tính)
+  maxGuestsPerInvitation Int?
+  storageDurationMonths  Int
+  templateTierAccess     PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
+  hasWatermarkRemoval    Boolean  @default(false)
+  hasCustomMusic         Boolean  @default(false)
+  hasCustomFont          Boolean  @default(false)
+  hasZenAi               Boolean  @default(false)
 
   users         User[]
   subscriptions Subscription[]
@@ -191,6 +211,53 @@ model Subscription {
 
   @@index([userId, createdAt])
   @@map("subscriptions")
+}
+
+// =============================================================================
+// ADD-ON - mua them han muc ngoai goi (ROADMAP #11), thanh toan chuyen khoan nhu goi
+// =============================================================================
+
+enum AddonKind {
+  VIEWS // + luot xem (cong vao maxViews)
+  IMAGES // + anh moi thiep (cong vao maxImages)
+  INVITATIONS // + so thiep (cong vao maxInvitations)
+  MONTHS // + thang: gia han goi tra phi dang dung va thoi gian luu cac thiep da dang
+}
+
+model Addon {
+  id        String    @id @default(uuid())
+  code      String    @unique // vd "views-5000"
+  kind      AddonKind
+  amount    Int // so luot / anh / thiep / thang
+  price     Int // VND
+  badge     String? // "Phổ biến" | "Tiết kiệm"
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  purchases AddonPurchase[]
+
+  @@index([kind, sortOrder])
+  @@map("addons")
+}
+
+model AddonPurchase {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  addonId       String
+  addon         Addon         @relation(fields: [addonId], references: [id])
+  // Chep lai luc mua: doi gia / so luong sau nay khong anh huong don cu
+  kind          AddonKind
+  amount        Int
+  price         Int
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentCode   String?       @unique
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("addon_purchases")
 }
 
 // =============================================================================
@@ -294,9 +361,25 @@ model Invitation {
   guests        Guest[]
   wishes        Wish[]
   gifts         Gift[]
+  likes         InvitationLike[]
+  slugAliases   InvitationSlugAlias[]
 
   @@index([userId])
   @@map("invitations")
+}
+
+// Luot thich thiep tu khach xem (nut like tren trang thiep cong khai).
+// visitorId la ma ngau nhien trinh duyet tu sinh, moi trinh duyet chi tinh 1 luot / thiep.
+model InvitationLike {
+  id           String     @id @default(uuid())
+  invitationId String
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  visitorId    String     @db.VarChar(64)
+  createdAt    DateTime   @default(now())
+
+  @@unique([invitationId, visitorId])
+  @@index([invitationId])
+  @@map("invitation_likes")
 }
 
 // Chia se quyen quan ly 1 thiep (muc 3.11)
@@ -332,6 +415,8 @@ model Guest {
   personalizedToken String     @unique @default(uuid())
   sentAt            DateTime?
   viewedAt          DateTime?
+  // Khách tự xác nhận qua link chung của thiệp (không do chủ thiệp thêm): không tính vào giới hạn khách của gói
+  selfRegistered    Boolean    @default(false)
   createdAt         DateTime   @default(now())
 
   rsvp   Rsvp?
@@ -539,7 +624,7 @@ model BankTransaction {
   referenceCode   String?
   transactionDate String?
   paymentCode     String?
-  matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP"
+  matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP" | "ADDON"
   matchedId       String?
   status          BankTransactionStatus
   createdAt       DateTime              @default(now())
@@ -548,4 +633,99 @@ model BankTransaction {
   @@unique([provider, providerTxnId])
   @@index([status, createdAt])
   @@map("bank_transactions")
+}
+
+// ============================================================
+// GOP Y CUA NGUOI DUNG (dashboard /dashboard/feedback) - admin doc va tra loi
+// ============================================================
+
+enum FeedbackType {
+  IDEA
+  BUG
+  OTHER
+}
+
+enum FeedbackStatus {
+  RECEIVED
+  REVIEWING
+  RESPONDED
+}
+
+model Feedback {
+  id         String         @id @default(uuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   FeedbackType
+  content    String         @db.Text
+  imageUrl   String?        @db.VarChar(1024)
+  status     FeedbackStatus @default(RECEIVED)
+  adminReply String?        @db.Text
+  repliedAt  DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("feedbacks")
+}
+
+// Mau thiep yeu thich theo tai khoan. templateKey la id mau trong src/data/editorTemplates.ts
+// (mau dung san o frontend) hoac Template.id - khong rang buoc khoa ngoai de dung chung ca hai.
+model TemplateFavorite {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateKey String   @db.VarChar(100)
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, templateKey])
+  @@index([templateKey])
+  @@map("template_favorites")
+}
+
+// Lượt xem / lượt dùng của mẫu thiệp. Mẫu khai báo trong code web nên khoá theo mã mẫu;
+// lượt thích đếm từ template_favorites.
+model TemplateStat {
+  templateKey String   @id @db.VarChar(100)
+  viewCount   Int      @default(0)
+  useCount    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@map("template_stats")
+}
+
+// Duong dan cu cua thiep sau khi chu thiep doi slug: link da gui cho khach van mo duoc
+// (API tra thiep kem slug moi, trang cong khai tu chuyen sang duong dan moi).
+model InvitationSlugAlias {
+  id           String     @id @default(uuid())
+  slug         String     @unique
+  invitationId String
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@index([invitationId])
+  @@map("invitation_slug_aliases")
+}
+
+// Hồ sơ cưới: nhập một lần, trình thiết kế điền vào thiệp (tên, gia đình, các lễ, tài khoản mừng).
+// Ngày giờ dạng "YYYY-MM-DDTHH:mm" theo giờ địa phương, giống eventDate của tiện ích lịch / đếm ngược.
+model WeddingProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brideName    String   @default("") @db.VarChar(100)
+  groomName    String   @default("") @db.VarChar(100)
+  brideFather  String   @default("") @db.VarChar(100)
+  brideMother  String   @default("") @db.VarChar(100)
+  groomFather  String   @default("") @db.VarChar(100)
+  groomMother  String   @default("") @db.VarChar(100)
+  weddingDate  String   @default("") @db.VarChar(16)
+  // [{ name, time, place, address }]
+  ceremonies   Json?
+  // [{ side: "bride" | "groom", bankCode, accountNumber, accountName }]
+  giftAccounts Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("wedding_profiles")
 }

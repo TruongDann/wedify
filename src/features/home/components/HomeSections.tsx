@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button, Collapse } from "antd";
 import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
+import { LEGAL_LINKS, legalHref } from "@/features/legal/links";
 
 const IMG = "/assets/images";
 
@@ -69,7 +70,7 @@ const QUICK_ACTIONS = [
     description: "Điền tên, ngày, địa điểm là có thiệp hoàn chỉnh.",
     img: `${IMG}/dashboard/template-library.webp`,
     bg: "bg-primary-soft",
-    href: "/dashboard/templates",
+    href: "/templates",
   },
   {
     title: "Tự thiết kế",
@@ -121,7 +122,7 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           <p className="mt-2 mb-6 max-w-lg text-[15px] leading-6 text-white/80">
             Mẫu thiệp có sẵn hiệu ứng, nhạc nền, bản đồ và xác nhận tham dự, hiển thị đẹp trên mọi điện thoại.
           </p>
-          <Link href="/dashboard/templates">
+          <Link href="/templates">
             <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
               Xem mẫu thiệp
             </Button>
@@ -276,7 +277,7 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
           Bắt đầu miễn phí — chỉ mất vài phút để có tấm thiệp đầu tiên.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/dashboard/templates">
+          <Link href="/templates">
             <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
               Chọn mẫu thiệp
             </Button>
@@ -295,12 +296,12 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
 
 /* ------------------------------------------------------------------ Chân trang */
 
-/** Liên kết chưa có trang riêng (pháp lý, mạng xã hội) tạm để "#", thay khi có trang / địa chỉ thật. */
+/** Mạng xã hội chưa có địa chỉ thật nên tạm để "#". */
 const FOOTER_COLUMNS = [
   {
     title: "Sản phẩm",
     links: [
-      { label: "Mẫu thiệp online", href: "/dashboard/templates" },
+      { label: "Mẫu thiệp online", href: "/templates" },
       { label: "Trình thiết kế thiệp", href: "/editor" },
       { label: "Thiệp của tôi", href: "/dashboard/invitations" },
       { label: "Xác nhận tham dự (RSVP)", href: "/dashboard/rsvp" },
@@ -321,13 +322,7 @@ const FOOTER_COLUMNS = [
   },
   {
     title: "Pháp lý",
-    links: [
-      { label: "Điều khoản dịch vụ", href: "#" },
-      { label: "Chính sách bảo mật", href: "#" },
-      { label: "Chính sách thanh toán", href: "#" },
-      { label: "Chính sách hoàn tiền", href: "#" },
-      { label: "Giải quyết khiếu nại", href: "#" },
-    ],
+    links: LEGAL_LINKS.map((doc) => ({ label: doc.title, href: legalHref(doc.slug) })),
   },
 ];
 
@@ -379,7 +374,7 @@ export const HomeFooter: React.FC = () => (
         {FOOTER_COLUMNS.map((col) => (
           <div key={col.title}>
             <div className="mb-4 text-sm font-semibold text-white">{col.title}</div>
-            <ul className="m-0 space-y-2.5 p-0">
+            <ul className="m-0 flex flex-col gap-2.5 p-0">
               {col.links.map((link) => (
                 <li key={link.label} className="list-none">
                   <Link href={link.href} className="text-sm text-white/65! transition-colors hover:text-lavender!">

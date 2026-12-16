@@ -30,8 +30,7 @@ export default function HomePage() {
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">
       <HomeAnnouncement />
-      {/* Trang chủ chưa có khu mẫu thiệp: tìm kiếm chuyển sang thư viện mẫu trong dashboard */}
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={() => router.push("/dashboard/templates")} />
+      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(query) => router.push(`/templates${query ? `?q=${encodeURIComponent(query)}` : ""}`)} />
       <main>
         <HomeQuickActions />
         <HomeProducts isLoggedIn={isLoggedIn} />

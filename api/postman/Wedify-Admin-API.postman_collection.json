@@ -106,6 +106,71 @@
         { "name":"Hide Wish", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isHidden\": true\n}"},"url":"{{baseUrl}}/admin/wishes/{{wishId}}/hidden"} },
         { "name":"Restore Wish", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isHidden\": false\n}"},"url":"{{baseUrl}}/admin/wishes/{{wishId}}/hidden"} }
       ]
+    },
+    {
+      "name": "10 - Feedback",
+      "item": [
+        {
+          "name": "List Feedback",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/feedback?page=1&status=RECEIVED"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json=pm.response.json();",
+                  "if(json.items && json.items[0]) pm.collectionVariables.set('feedbackId',json.items[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reply Feedback",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adminReply\": \"Cảm ơn bạn, Wedify sẽ thêm mẫu này trong tháng tới.\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        },
+        {
+          "name": "Mark Feedback Reviewing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REVIEWING\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        },
+        {
+          "name": "Delete Feedback",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        }
+      ]
     }
   ]
 }

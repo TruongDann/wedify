@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { userAuth, type PlanTierName } from "@/lib/auth";
 
@@ -14,6 +14,8 @@ export interface PlanInfo {
   maxImages: number;
   maxViews: number;
   maxInvitations: number;
+  /** Khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn */
+  maxGuestsPerInvitation?: number | null;
   storageDurationMonths: number;
   templateTierAccess: PlanTierName;
   hasWatermarkRemoval: boolean;
@@ -33,6 +35,16 @@ export interface Me {
   createdAt?: string;
   plan?: PlanInfo | null;
   planExpiresAt?: string | null;
+  /** Hạn mức mua thêm (Add-on), cộng vào hạn mức gói: dùng `effectiveLimits` trong `addons.ts` */
+  bonusViews?: number;
+  bonusImages?: number;
+  bonusInvitations?: number;
+  /** Đã có mật khẩu đăng nhập bằng email chưa (tài khoản chỉ đăng ký bằng Google/Facebook thì chưa) */
+  hasPassword?: boolean;
+  /** Mạng xã hội đã liên kết: "google" | "facebook" */
+  providers?: string[];
+  /** Thời điểm gửi yêu cầu xoá tài khoản (xoá vĩnh viễn sau 30 ngày) */
+  deletionRequestedAt?: string | null;
 }
 
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
@@ -137,6 +149,10 @@ export interface SessionItem {
   id: string;
   expires: string;
   isCurrent: boolean;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  createdAt?: string;
+  lastActiveAt?: string;
 }
 
 // Gọi API
@@ -229,31 +245,53 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Luôn gọi loader mới nhất mà không phải chạy lại effect mỗi lần render (ref chỉ được ghi sau khi commit)
   const loaderRef = useRef(loader);
-  loaderRef.current = loader;
+  useLayoutEffect(() => {
+    loaderRef.current = loader;
+  });
 
-  const run = useCallback(async () => {
+  // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
+  const load = useCallback(
+    () =>
+      Promise.resolve()
+        .then(() => loaderRef.current())
+        .then(
+          (result) => setData(result),
+          (err) => {
+            if (isAuthError(err)) {
+              toLogin();
+              return;
+            }
+            setError(errorText(err));
+          },
+        )
+        .finally(() => setLoading(false)),
+    [toLogin],
+  );
+
+  // deps (hoặc `load`, vốn chỉ đổi theo toLogin) đổi thì tải lại: chuyển về trạng thái đang tải ngay khi render,
+  // effect bên dưới chỉ việc gọi API
+  const reloadKeys = [toLogin, ...deps];
+  const [prevKeys, setPrevKeys] = useState(reloadKeys);
+  if (prevKeys.length !== reloadKeys.length || prevKeys.some((key, i) => !Object.is(key, reloadKeys[i]))) {
+    setPrevKeys(reloadKeys);
     setLoading(true);
     setError(null);
-    try {
-      setData(await loaderRef.current());
-    } catch (err) {
-      if (isAuthError(err)) {
-        toLogin();
-        return;
-      }
-      setError(errorText(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [toLogin]);
+  }
 
   useEffect(() => {
-    void run();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, ...deps]);
+  }, [load, ...deps]);
 
-  return { data, setData, loading, error, reload: run };
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return load();
+  }, [load]);
+
+  return { data, setData, loading, error, reload };
 }
 
 // Định dạng
@@ -295,14 +333,8 @@ export const PLAN_NAME: Record<PlanTierName, string> = {
   PREMIUM: "Premium",
 };
 
-/** Đường dẫn sửa thiệp: thiệp tạo theo mẫu mở trang điền thông tin, còn lại mở editor. */
-export const invitationEditHref = (item: Invitation) => {
-  const profile = item.profileJson ?? {};
-  if (profile.guided && typeof profile.templateId === "string") {
-    return `/create/${encodeURIComponent(profile.templateId)}?id=${encodeURIComponent(item.id)}`;
-  }
-  return `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
-};
+/** Đường dẫn sửa thiệp: mọi thiệp đều mở trong editor (kể cả thiệp tạo từ luồng điền thông tin cũ). */
+export const invitationEditHref = (item: Invitation) => `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
 
 /** Ảnh đại diện của thiệp: ảnh mẫu, hoặc ảnh đầu tiên trong hồ sơ cưới. */
 export const invitationCover = (item: Invitation): string | null => {

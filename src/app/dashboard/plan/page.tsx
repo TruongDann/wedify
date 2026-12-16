@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, Skeleton, Tag } from "antd";
-import { Check, Crown, Eye, Image as ImageIcon, Mails, Minus, RefreshCw } from "lucide-react";
+import { Check, Crown, Eye, Image as ImageIcon, Mails, Minus, RefreshCw, UsersRound } from "lucide-react";
 import {
   api,
   fetchInvitations,
@@ -17,11 +17,13 @@ import {
   type Subscription,
 } from "@/features/dashboard/api";
 import { CheckoutModal } from "@/features/dashboard/components/CheckoutModal";
+import { AddonStore } from "@/features/dashboard/components/AddonStore";
+import { addonLabel, effectiveLimits, type AddonPurchase } from "@/features/dashboard/addons";
 import { useDashboardSession } from "@/features/dashboard/session";
 import { normalizePlanTier, PLAN_TIER_ORDER, type PlanTierName } from "@/lib/auth";
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PageTabs, UsageMeter } from "@/features/dashboard/ui";
 
-type Tab = "features" | "history";
+type Tab = "features" | "addons" | "history";
 
 const FEATURES: { key: keyof PlanInfo; label: string }[] = [
   { key: "hasWatermarkRemoval", label: "Bỏ logo Wedify trên thiệp" },
@@ -49,16 +51,20 @@ function PlanContent() {
   const [checkoutTier, setCheckoutTier] = useState<PlanTierName | null>(null);
 
   const { data, loading, error, reload } = useDashboardQuery(async () => {
-    const [plans, invitations, orders] = await Promise.all([
+    const [plans, invitations, orders, addonOrders] = await Promise.all([
       api<PlanInfo[]>("/plans"),
       fetchInvitations(),
       api<Subscription[]>("/subscriptions/mine").catch(() => [] as Subscription[]),
+      api<AddonPurchase[]>("/addons/purchases/mine").catch(() => [] as AddonPurchase[]),
     ]);
-    return { plans, invitations, orders };
+    return { plans, invitations, orders, addonOrders };
   });
 
   const plans = data?.plans ?? [];
   const orders = data?.orders ?? [];
+  const addonOrders = data?.addonOrders ?? [];
+  // Hạn mức thực dùng = gói + mua thêm
+  const limits = effectiveLimits(me);
   const current = me?.plan ?? plans.find((plan) => plan.tier === tier) ?? null;
   const views = (data?.invitations ?? []).reduce((sum, item) => sum + (item.viewCount ?? 0), 0);
   const nextTier: PlanTierName | null = PLAN_TIER_ORDER[rank(tier) + 1] ?? null;
@@ -97,6 +103,7 @@ function PlanContent() {
       <PageTabs<Tab>
         tabs={[
           { key: "features", label: "Tính năng gói" },
+          { key: "addons", label: "Mua thêm" },
           { key: "history", label: "Lịch sử" },
         ]}
         active={tab}
@@ -105,73 +112,120 @@ function PlanContent() {
 
       {error && <ErrorState message={error} onRetry={reload} />}
 
-      {tab === "history" ? (
-        <DataTable<Subscription>
-          rowKey="id"
-          loading={loading}
-          dataSource={orders}
-          total={orders.length > 0 ? `${orders.length} giao dịch` : undefined}
-          empty={
-            <EmptyState
-              illustration="empty-history"
-              title="Chưa có giao dịch nào"
-              description="Các lần mua và gia hạn gói sẽ được lưu tại đây."
-            />
-          }
-          columns={[
-            {
-              title: "Ngày tạo",
-              dataIndex: "createdAt",
-              render: (value: string) => <span className="text-ink-2">{formatDate(value, true)}</span>,
-            },
-            {
-              title: "Gói",
-              key: "plan",
-              render: (_, row) => <span className="font-medium text-ink">{row.plan?.name}</span>,
-            },
-            {
-              title: "Số tiền",
-              dataIndex: "amountPaid",
-              align: "right",
-              render: (value: number) => <span className="tabular-nums">{formatVnd(value)}</span>,
-            },
-            {
-              title: "Mã chuyển khoản",
-              dataIndex: "paymentCode",
-              render: (value: string | null) => <span className="font-mono text-[13px] text-ink-2">{value ?? "—"}</span>,
-            },
-            {
-              title: "Hiệu lực",
-              key: "period",
-              render: (_, row) =>
-                row.paymentStatus === "PAID" ? (
-                  <span className="text-ink-2">
-                    {formatDate(row.startedAt)} – {formatDate(row.expiresAt)}
+      {tab === "addons" ? (
+        <AddonStore onPurchased={reload} />
+      ) : tab === "history" ? (
+        <div className="flex flex-col gap-6">
+          <DataTable<Subscription>
+            rowKey="id"
+            loading={loading}
+            dataSource={orders}
+            total={orders.length > 0 ? `${orders.length} giao dịch` : undefined}
+            empty={
+              <EmptyState
+                illustration="empty-history"
+                title="Chưa có giao dịch nào"
+                description="Các lần mua và gia hạn gói sẽ được lưu tại đây."
+              />
+            }
+            columns={[
+              {
+                title: "Ngày tạo",
+                dataIndex: "createdAt",
+                render: (value: string) => <span className="text-ink-2">{formatDate(value, true)}</span>,
+              },
+              {
+                title: "Gói",
+                key: "plan",
+                render: (_, row) => <span className="font-medium text-ink">{row.plan?.name}</span>,
+              },
+              {
+                title: "Số tiền",
+                dataIndex: "amountPaid",
+                align: "right",
+                render: (value: number) => <span className="tabular-nums">{formatVnd(value)}</span>,
+              },
+              {
+                title: "Mã chuyển khoản",
+                dataIndex: "paymentCode",
+                render: (value: string | null) => <span className="font-mono text-[13px] text-ink-2">{value ?? "—"}</span>,
+              },
+              {
+                title: "Hiệu lực",
+                key: "period",
+                render: (_, row) =>
+                  row.paymentStatus === "PAID" ? (
+                    <span className="text-ink-2">
+                      {formatDate(row.startedAt)} – {formatDate(row.expiresAt)}
+                    </span>
+                  ) : (
+                    <span className="text-ink-4">—</span>
+                  ),
+              },
+              {
+                title: "Trạng thái",
+                dataIndex: "paymentStatus",
+                render: (value: Subscription["paymentStatus"], row) => (
+                  <span className="flex items-center gap-2">
+                    <Tag color={PAYMENT_STATUS[value]?.color} className="m-0! rounded-full!">
+                      {PAYMENT_STATUS[value]?.label ?? value}
+                    </Tag>
+                    {value === "PENDING" && row.plan && rank(row.plan.tier) >= rank(tier) && (
+                      <Button size="small" type="link" className="px-0!" onClick={() => setCheckoutTier(row.plan.tier)}>
+                        Thanh toán
+                      </Button>
+                    )}
                   </span>
-                ) : (
-                  <span className="text-ink-4">—</span>
                 ),
-            },
-            {
-              title: "Trạng thái",
-              dataIndex: "paymentStatus",
-              render: (value: Subscription["paymentStatus"], row) => (
-                <span className="flex items-center gap-2">
-                  <Tag color={PAYMENT_STATUS[value]?.color} className="m-0! rounded-full!">
-                    {PAYMENT_STATUS[value]?.label ?? value}
-                  </Tag>
-                  {value === "PENDING" && row.plan && rank(row.plan.tier) >= rank(tier) && (
-                    <Button size="small" type="link" className="px-0!" onClick={() => setCheckoutTier(row.plan.tier)}>
-                      Thanh toán
-                    </Button>
-                  )}
-                </span>
-              ),
-            },
-          ]}
-        />
+              },
+            ]}
+          />
+          {addonOrders.length > 0 && (
+            <div>
+              <h2 className="mt-0 mb-3 text-base font-semibold text-ink">Mua thêm hạn mức</h2>
+              <DataTable<AddonPurchase>
+                rowKey="id"
+                loading={loading}
+                dataSource={addonOrders}
+                total={`${addonOrders.length} giao dịch`}
+                columns={[
+                  {
+                    title: "Ngày tạo",
+                    dataIndex: "createdAt",
+                    render: (value: string) => <span className="text-ink-2">{formatDate(value, true)}</span>,
+                  },
+                  {
+                    title: "Nội dung",
+                    key: "item",
+                    render: (_, row) => <span className="font-medium text-ink">{addonLabel(row)}</span>,
+                  },
+                  {
+                    title: "Số tiền",
+                    dataIndex: "price",
+                    align: "right",
+                    render: (value: number) => <span className="tabular-nums">{formatVnd(value)}</span>,
+                  },
+                  {
+                    title: "Mã chuyển khoản",
+                    dataIndex: "paymentCode",
+                    render: (value: string | null) => <span className="font-mono text-[13px] text-ink-2">{value ?? "—"}</span>,
+                  },
+                  {
+                    title: "Trạng thái",
+                    dataIndex: "paymentStatus",
+                    render: (value: AddonPurchase["paymentStatus"]) => (
+                      <Tag color={PAYMENT_STATUS[value]?.color} className="m-0! rounded-full!">
+                        {PAYMENT_STATUS[value]?.label ?? value}
+                      </Tag>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          )}
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="rounded-2xl border border-primary/20 bg-primary-soft px-5 py-4.5 lg:col-span-5">
               <div className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -198,13 +252,21 @@ function PlanContent() {
               </div>
             </div>
 
-            <Card title="Mức sử dụng" className="lg:col-span-7">
+            <Card
+              title="Mức sử dụng"
+              className="lg:col-span-7"
+              action={
+                <Button size="small" shape="round" onClick={() => setTab("addons")}>
+                  Mua thêm
+                </Button>
+              }
+            >
               {loading ? (
                 <Skeleton active paragraph={{ rows: 2 }} title={false} />
               ) : (
-                <div className="space-y-4">
-                  <UsageMeter icon={Mails} label="Số thiệp" used={data?.invitations.length ?? 0} limit={current?.maxInvitations} />
-                  <UsageMeter icon={Eye} label="Lượt xem (tổng các thiệp)" used={views} limit={current?.maxViews} />
+                <div className="flex flex-col gap-4">
+                  <UsageMeter icon={Mails} label="Số thiệp" used={data?.invitations.length ?? 0} limit={limits.maxInvitations} />
+                  <UsageMeter icon={Eye} label="Lượt xem (tổng các thiệp)" used={views} limit={limits.maxViews} />
                 </div>
               )}
             </Card>
@@ -215,12 +277,16 @@ function PlanContent() {
               <Skeleton active paragraph={{ rows: 3 }} title={false} />
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   <li className="flex items-center gap-2 text-sm text-ink">
                     <ImageIcon size={15} className="text-ink-3" /> {limitText(current.maxImages, "ảnh mỗi thiệp")}
                   </li>
                   <li className="flex items-center gap-2 text-sm text-ink">
                     <Eye size={15} className="text-ink-3" /> {limitText(current.maxViews, "lượt xem")}
+                  </li>
+                  <li className="flex items-center gap-2 text-sm text-ink">
+                    <UsersRound size={15} className="text-ink-3" />{" "}
+                    {limitText(current.maxGuestsPerInvitation ?? 0, "khách mời mỗi thiệp")}
                   </li>
                   <li className="flex items-center gap-2 text-sm text-ink">
                     <Mails size={15} className="text-ink-3" />
@@ -229,7 +295,7 @@ function PlanContent() {
                       : "Lưu thiệp không thời hạn"}
                   </li>
                 </ul>
-                <ul className="m-0 list-none space-y-2.5 p-0">
+                <ul className="m-0 list-none flex flex-col gap-2.5 p-0">
                   {FEATURES.map((f) => (
                     <Feature key={f.key} on={Boolean(current[f.key])}>
                       {f.label}
@@ -262,10 +328,11 @@ function PlanContent() {
                       <div className="mt-2 text-2xl font-semibold text-ink tabular-nums">
                         {plan.price > 0 ? formatVnd(plan.price) : "Miễn phí"}
                       </div>
-                      <ul className="mt-4 mb-5 list-none space-y-2 p-0">
+                      <ul className="mt-4 mb-5 list-none flex flex-col gap-2 p-0">
                         <Feature on>{limitText(plan.maxInvitations, "thiệp")}</Feature>
                         <Feature on>{limitText(plan.maxViews, "lượt xem")}</Feature>
                         <Feature on>{limitText(plan.maxImages, "ảnh mỗi thiệp")}</Feature>
+                        <Feature on>{limitText(plan.maxGuestsPerInvitation ?? 0, "khách mời mỗi thiệp")}</Feature>
                         {FEATURES.map((f) => (
                           <Feature key={f.key} on={Boolean(plan[f.key])}>
                             {f.label}

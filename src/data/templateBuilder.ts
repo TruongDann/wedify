@@ -1,19 +1,22 @@
 /**
  * Bộ hàm dựng mẫu thiệp / khối mẫu bằng code: toạ độ viết như CSS (xoay quanh tâm),
- * mỗi phần tử có sẵn hiệu ứng xuất hiện. Dùng cho data/fallInLoveTemplate.ts và data/sectionBlocks.ts.
+ * mỗi phần tử có sẵn hiệu ứng xuất hiện. Dùng cho các mẫu trong data/editorTemplates.ts và data/sectionBlocks.ts.
  */
 
 import type {
   AnimationType,
+  ClickAction,
   EditorElement,
   ElementAnimation,
   ImageElement,
+  ShapeElement,
   TextElement,
   WidgetElement,
   WidgetKind,
 } from "@/types/editor";
 import {
   createImageElement,
+  createShapeElement,
   createTextElement,
   createWidgetElement,
 } from "@/features/editor/store/helpers/elementHelpers";
@@ -63,6 +66,18 @@ export interface TextStyle {
   lineHeight?: number;
   /** Bóng mờ để chữ đọc được trên ảnh (mặc định bật cho chữ trắng) */
   shadow?: boolean;
+  /** Khuôn có mã hồ sơ cưới (`{cô dâu}`…), xem features/wedding-profile/tokens.ts */
+  bind?: string;
+  /** Nền, bo góc, khoảng đệm: dùng làm nút hoặc tấm nền bo góc (để trống nội dung) */
+  bg?: string;
+  radius?: number;
+  pad?: number;
+  /** Viền mảnh quanh khung chữ */
+  outline?: { width: number; color: string };
+  click?: ClickAction;
+  /** Gắn với hồ sơ cưới, vd. "ceremony:1" để nút chỉ đường theo địa chỉ lễ 1 */
+  profile?: string;
+  opacity?: number;
 }
 
 /**
@@ -99,6 +114,14 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
           color: s.color === WHITE ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.8)",
         },
         animation: anim(animation, delay),
+        ...(s.bind && { bindText: s.bind }),
+        ...(s.bg && { backgroundColor: s.bg }),
+        ...(s.radius && { borderRadius: { topLeft: s.radius, topRight: s.radius, bottomLeft: s.radius, bottomRight: s.radius } }),
+        ...(s.pad && { padding: { top: s.pad, right: s.pad, bottom: s.pad, left: s.pad } }),
+        ...(s.outline && { border: { ...s.outline, style: "solid" as const, position: "all" as const } }),
+        ...(s.click && { clickAction: s.click }),
+        ...(s.profile && { bindProfile: s.profile }),
+        ...(s.opacity !== undefined && { opacity: s.opacity }),
       }),
     );
 
@@ -137,5 +160,20 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
     );
   };
 
-  return { elements, text, photo, decor, widget };
+  const shape = (
+    shapeType: ShapeElement["shapeType"],
+    box: Box,
+    overrides: Partial<ShapeElement> = {},
+    animation: AnimationType = "slideUp",
+    delay = 0.2,
+  ) =>
+    push(
+      createShapeElement(shapeType, {
+        ...place(box),
+        animation: anim(animation, delay),
+        ...overrides,
+      }),
+    );
+
+  return { elements, text, photo, decor, widget, shape };
 };

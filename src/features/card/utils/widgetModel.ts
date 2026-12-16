@@ -10,6 +10,7 @@ import type {
   RsvpSettings,
   WidgetElement,
 } from "@/types/editor";
+import { isLightColor, normalizeHex } from "@/utils/cardColors";
 
 export const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -168,17 +169,47 @@ export const layoutCalendar = (width: number, height: number, weeks: number) => 
 };
 
 /** Bố cục 4 ô đếm ngược nằm ngang. */
-export const layoutCountdown = (width: number, height: number) => {
+export type CountdownStyle = NonNullable<WidgetElement["countdownStyle"]>;
+
+/**
+ * Bốn ô ngày / giờ / phút / giây. "boxes": ô chữ nhật; "circles": ô tròn; "plain": chỉ chữ số, có vạch ngăn.
+ * valueY / labelY là toạ độ trên của dòng số / dòng nhãn trong ô (dòng số cao valueSize × 1.15, nhãn labelSize × 1.3).
+ */
+export const layoutCountdown = (width: number, height: number, style: CountdownStyle = "boxes") => {
   const gap = width * 0.04;
   const boxWidth = (width - gap * 3) / 4;
-  return COUNTDOWN_UNITS.map((unit, i) => ({
-    ...unit,
-    x: i * (boxWidth + gap),
-    width: boxWidth,
-    height,
-    valueSize: Math.min(height * 0.4, boxWidth * 0.42),
-    labelSize: Math.min(height * 0.17, boxWidth * 0.2),
-  }));
+  const circle = Math.min(boxWidth, height);
+  return COUNTDOWN_UNITS.map((unit, i) => {
+    let valueSize: number;
+    let labelSize: number;
+    let valueY: number;
+    let labelY: number;
+    if (style === "boxes") {
+      valueSize = Math.min(height * 0.4, boxWidth * 0.42);
+      labelSize = Math.min(height * 0.17, boxWidth * 0.2);
+      valueY = height * 0.62 - valueSize * 1.15;
+      labelY = height * 0.64;
+    } else {
+      valueSize = style === "circles" ? circle * 0.34 : Math.min(height * 0.55, boxWidth * 0.5);
+      labelSize = style === "circles" ? circle * 0.14 : Math.min(height * 0.2, boxWidth * 0.2);
+      const stack = valueSize * 1.15 + labelSize * 1.3;
+      valueY = (height - stack) / 2;
+      labelY = valueY + valueSize * 1.15;
+    }
+    return { ...unit, x: i * (boxWidth + gap), width: boxWidth, height, gap, circle, valueSize, labelSize, valueY, labelY };
+  });
+};
+
+/**
+ * Màu chữ / viền của đếm ngược theo kiểu vẽ. Kiểu "plain" không có ô nên chữ dùng màu nhấn,
+ * trừ khi màu nhấn trong suốt hoặc quá sáng (ô kiểu "Thẻ giấy") — khi đó dùng màu chữ.
+ */
+export const countdownLook = (el: WidgetElement) => {
+  const style: CountdownStyle = el.countdownStyle ?? "boxes";
+  const accent = normalizeHex(el.accentColor);
+  const readableAccent = !!accent && accent.length === 7 && !isLightColor(accent);
+  const ink = style === "plain" && readableAccent ? el.accentColor : el.color;
+  return { style, ink, border: el.borderWidth ?? 0, borderColor: el.borderColor || el.color };
 };
 
 /** Bản đồ: phần trên là bản đồ, dải dưới là tên địa điểm + nút chỉ đường. */
@@ -331,4 +362,4 @@ export const layoutAlbum = (width: number, height: number, count: number, column
 
 /** Tiện ích tự vẽ nền riêng (ô, nút) — không có khung nền/bo góc chung. */
 export const isFramedWidget = (el: WidgetElement) =>
-  !["countdown", "call", "reminder"].includes(el.widget);
+  !["countdown", "call", "reminder", "envelope", "particle"].includes(el.widget);

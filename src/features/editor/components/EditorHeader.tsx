@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button, Tooltip, Dropdown } from "antd";
 import {
+  BookHeart,
   Menu,
   Redo2,
   Rocket,
@@ -18,6 +19,7 @@ import { message } from "antd";
 import type { SaveStatus } from "../hooks/useDraftAutosave";
 import { UserMenu } from "./UserMenu";
 import { AppMenuDrawer } from "./AppMenuDrawer";
+import { WeddingProfileModal } from "@/features/wedding-profile/WeddingProfileModal";
 
 interface EditorHeaderProps {
   /** Đang ở chế độ xem trước (ẩn panel, thiệp chạy thật). */
@@ -74,6 +76,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
 }) => {
   const { undo, redo, history, historyIndex } = useEditorStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const status = SAVE_STATUS[saveStatus];
 
   const handleExport = async (format: "png" | "jpg") => {
@@ -180,6 +183,20 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             <span className="hidden sm:inline">{status.label}</span>
           </div>
         </Tooltip>
+
+        {!previewMode && (
+          <Tooltip title="Điền tên, ngày cưới, địa điểm từ hồ sơ cưới">
+            <Button
+              shape="round"
+              icon={<BookHeart size={16} className="block" />}
+              onClick={() => setProfileOpen(true)}
+              className="h-9.5! px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!"
+            >
+              <span className="hidden md:inline">Hồ sơ cưới</span>
+            </Button>
+          </Tooltip>
+        )}
+        <WeddingProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
 
         <Tooltip title={previewMode ? "Quay lại chỉnh sửa (Esc)" : undefined}>
           <Button

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import type { InvitationProfile } from "@/types/editor";
 
 interface PublishModalProps {
   open: boolean;
@@ -13,7 +14,7 @@ interface PublishModalProps {
   /** Id thiệp đang sửa (mở bằng /editor?id=...); trống = tạo thiệp mới. */
   invitationId: string | null;
   /** Hồ sơ thiệp đã có (tên, quà mừng, ảnh mở thiệp...) — giữ nguyên khi lưu từ editor. */
-  existingProfile: Record<string, any> | null;
+  existingProfile: InvitationProfile | null;
   initialEventDate?: string;
   onSaved: (id: string) => void;
 }
@@ -32,12 +33,21 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
   const [eventDate, setEventDate] = useState(initialEventDate || tomorrow());
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
 
-  useEffect(() => {
+  // Mỗi lần mở hộp (hoặc dữ liệu thiệp đổi khi đang mở): nạp lại tên và ngày ngay khi render
+  const syncKey = { open, initialTitle, initialEventDate, existingProfile };
+  const [prevSync, setPrevSync] = useState({ ...syncKey, open: false });
+  if (
+    prevSync.open !== open ||
+    prevSync.initialTitle !== initialTitle ||
+    prevSync.initialEventDate !== initialEventDate ||
+    prevSync.existingProfile !== existingProfile
+  ) {
+    setPrevSync(syncKey);
     if (open) {
       setTitle(initialTitle);
       setEventDate(initialEventDate || existingProfile?.weddingDate || tomorrow());
     }
-  }, [open, initialTitle, initialEventDate, existingProfile]);
+  }
 
   const save = async (publish: boolean) => {
     if (!title.trim()) return message.warning("Vui lòng nhập tên thiệp");
@@ -117,7 +127,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
         </>
       )}
     >
-      <div className="space-y-4 py-2">
+      <div className="flex flex-col gap-4 py-2">
         <label className="block text-sm">
           <span className="mb-1 block text-gray-500">Tên thiệp</span>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
@@ -126,7 +136,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
           <span className="mb-1 block text-gray-500">Ngày tổ chức</span>
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-pink-400" />
         </label>
-        <p className="text-xs text-gray-400">"Chỉ lưu" giữ thiệp ở dạng nháp trong tài khoản; "Xuất bản" tạo link cho khách mở.</p>
+        <p className="text-xs text-gray-400">“Chỉ lưu” giữ thiệp ở dạng nháp trong tài khoản; “Xuất bản” tạo link cho khách mở.</p>
       </div>
     </Modal>
   );

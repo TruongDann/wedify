@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { Client, type ClientInfo } from './decorators/client-info.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -11,6 +12,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { SetPasswordDto } from './dto/set-password.dto';
 import type { JwtPayload } from './strategies/jwt.strategy';
 
 @ApiTags('auth')
@@ -20,29 +22,29 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  register(@Body() dto: RegisterDto, @Client() client: ClientInfo) {
+    return this.authService.register(dto, client);
   }
 
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginDto, @Client() client: ClientInfo) {
+    return this.authService.login(dto, client);
   }
 
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('oauth')
-  oauthLogin(@Body() dto: OAuthLoginDto) {
-    return this.authService.oauthLogin(dto);
+  oauthLogin(@Body() dto: OAuthLoginDto, @Client() client: ClientInfo) {
+    return this.authService.oauthLogin(dto, client);
   }
 
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
-  refresh(@Body() dto: RefreshTokenDto) {
-    return this.authService.refresh(dto.refreshToken);
+  refresh(@Body() dto: RefreshTokenDto, @Client() client: ClientInfo) {
+    return this.authService.refresh(dto.refreshToken, client);
   }
 
   @Public()
@@ -74,6 +76,13 @@ export class AuthController {
 
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
+  @Post('set-password')
+  setPassword(@CurrentUser() user: JwtPayload, @Body() dto: SetPasswordDto) {
+    return this.authService.setPassword(user.sub, dto);
+  }
+
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
   @Post('logout')
   logout(@CurrentUser() user: JwtPayload) {
     return this.authService.logout(user.sub, user.sid);
@@ -84,6 +93,13 @@ export class AuthController {
   @Post('logout-all')
   logoutAll(@CurrentUser() user: JwtPayload) {
     return this.authService.logoutAll(user.sub);
+  }
+
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Post('logout-others')
+  logoutOthers(@CurrentUser() user: JwtPayload) {
+    return this.authService.logoutOthers(user.sub, user.sid);
   }
 
   @ApiBearerAuth()

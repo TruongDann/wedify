@@ -1,0 +1,76 @@
+import { CalendarPlus, Eye, Image as ImageIcon, Mails, type LucideIcon } from "lucide-react";
+import { formatNumber, type Me, type PaymentStatus, type SubscriptionCheckout } from "./api";
+
+// Cửa hàng Add-on: mua thêm hạn mức ngoài gói (GET /addons, POST /addons/checkout, /addons/purchases/*)
+
+export type AddonKind = "VIEWS" | "IMAGES" | "INVITATIONS" | "MONTHS";
+
+export interface Addon {
+  id: string;
+  code: string;
+  kind: AddonKind;
+  amount: number;
+  price: number;
+  badge: string | null;
+  sortOrder: number;
+}
+
+export interface AddonPurchase {
+  id: string;
+  addonId: string;
+  addon?: Addon;
+  kind: AddonKind;
+  amount: number;
+  price: number;
+  paymentStatus: PaymentStatus;
+  paymentCode: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export type AddonCheckout = AddonPurchase & Pick<SubscriptionCheckout, "bank" | "qrUrl" | "sandbox">;
+
+export const ADDON_KINDS: AddonKind[] = ["VIEWS", "IMAGES", "INVITATIONS", "MONTHS"];
+
+export const ADDON_GROUP: Record<AddonKind, { title: string; description: string; icon: LucideIcon; unit: string }> = {
+  VIEWS: {
+    title: "Lượt xem",
+    description: "Cộng thêm lượt mở thiệp, dùng chung cho mọi thiệp của bạn.",
+    icon: Eye,
+    unit: "lượt xem",
+  },
+  IMAGES: {
+    title: "Ảnh",
+    description: "Thêm chỗ cho ảnh trong mỗi thiệp: album, slideshow, chuyện tình yêu.",
+    icon: ImageIcon,
+    unit: "ảnh mỗi thiệp",
+  },
+  INVITATIONS: {
+    title: "Thiệp",
+    description: "Tạo thêm thiệp mà không cần lên gói cao hơn.",
+    icon: Mails,
+    unit: "thiệp",
+  },
+  MONTHS: {
+    title: "Thời hạn",
+    description: "Gia hạn gói đang dùng và kéo dài thời gian lưu các thiệp đã đăng.",
+    icon: CalendarPlus,
+    unit: "tháng",
+  },
+};
+
+/** "+5.000 lượt xem", "+12 tháng" */
+export const addonLabel = (item: Pick<Addon, "kind" | "amount">) =>
+  `+${formatNumber(item.amount)} ${ADDON_GROUP[item.kind].unit}`;
+
+/** Hạn mức thực dùng = hạn mức gói + phần mua thêm. Gói không giới hạn (0) thì vẫn là không giới hạn. */
+export const effectiveLimits = (me: Me | null) => {
+  const plan = me?.plan;
+  const add = (base: number | undefined, bonus: number | undefined) =>
+    base === undefined ? undefined : base > 0 ? base + (bonus ?? 0) : base;
+  return {
+    maxViews: add(plan?.maxViews, me?.bonusViews),
+    maxImages: add(plan?.maxImages, me?.bonusImages),
+    maxInvitations: add(plan?.maxInvitations, me?.bonusInvitations),
+  };
+};

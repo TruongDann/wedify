@@ -9,7 +9,7 @@ export const formatDateTime = (value?: string) => value
 export const statusColor = (status: string) => ({
   PAID: "green", APPROVED: "green", PUBLISHED: "green", ATTENDING: "green",
   PENDING: "gold", DRAFT: "default", FAILED: "red", REJECTED: "red",
-  REFUNDED: "volcano", EXPIRED: "red", PREMIUM: "purple", BASIC: "blue", FREE: "default",
+  REFUNDED: "volcano", RECEIVED: "gold", REVIEWING: "blue", RESPONDED: "green", BUG: "red", IDEA: "purple", OTHER: "default", EXPIRED: "red", PREMIUM: "purple", BASIC: "blue", FREE: "default",
 }[status] || "blue");
 
 

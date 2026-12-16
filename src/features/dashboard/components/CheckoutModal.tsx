@@ -6,6 +6,7 @@ import { CircleCheck, Copy, FlaskConical, Loader2, QrCode } from "lucide-react";
 import type { PlanTierName } from "@/lib/auth";
 import { api, errorText, formatDate, formatVnd, PLAN_NAME, type SubscriptionCheckout } from "@/features/dashboard/api";
 import { Callout, ErrorState } from "@/features/dashboard/ui";
+import { legalHref } from "@/features/legal/links";
 
 const POLL_MS = 4000;
 
@@ -19,7 +20,7 @@ interface CheckoutModalProps {
   onPaid: (order: SubscriptionCheckout) => void;
 }
 
-const InfoRow: React.FC<{ label: string; value: string; copy?: boolean; strong?: boolean }> = ({
+export const InfoRow: React.FC<{ label: string; value: string; copy?: boolean; strong?: boolean }> = ({
   label,
   value,
   copy,
@@ -57,35 +58,44 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
   const { message, modal } = App.useApp();
   const [order, setOrder] = useState<SubscriptionCheckout | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(tier));
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  const create = useCallback(async (target: PlanTierName) => {
+  // Tạo đơn; state chỉ đổi trong callback của promise, sau khi API trả về
+  const requestOrder = useCallback(
+    (target: PlanTierName) =>
+      api<SubscriptionCheckout>("/subscriptions/checkout", {
+        method: "POST",
+        body: JSON.stringify({ tier: target }),
+      })
+        .then(
+          (created) => setOrder(created),
+          (err) => setError(errorText(err, "Không tạo được đơn thanh toán, hãy thử lại.")),
+        )
+        .finally(() => setCreating(false)),
+    [],
+  );
+
+  const create = (target: PlanTierName) => {
     setCreating(true);
     setError(null);
     setOrder(null);
-    try {
-      setOrder(
-        await api<SubscriptionCheckout>("/subscriptions/checkout", {
-          method: "POST",
-          body: JSON.stringify({ tier: target }),
-        }),
-      );
-    } catch (err) {
-      setError(errorText(err, "Không tạo được đơn thanh toán, hãy thử lại."));
-    } finally {
-      setCreating(false);
-    }
-  }, []);
+    void requestOrder(target);
+  };
+
+  // Đổi gói (hoặc đóng hộp): xoá đơn cũ ngay khi render, effect bên dưới chỉ việc tạo đơn mới
+  const [prevTier, setPrevTier] = useState(tier);
+  if (prevTier !== tier) {
+    setPrevTier(tier);
+    setOrder(null);
+    setError(null);
+    if (tier) setCreating(true);
+  }
 
   useEffect(() => {
-    if (tier) void create(tier);
-    else {
-      setOrder(null);
-      setError(null);
-    }
-  }, [tier, create]);
+    if (tier) void requestOrder(tier);
+  }, [tier, requestOrder]);
 
   const paid = order?.paymentStatus === "PAID";
   const pending = order?.paymentStatus === "PENDING";
@@ -150,7 +160,7 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
   return (
     <Modal title={title} open={Boolean(tier)} onCancel={onClose} footer={null} centered width={720} destroyOnHidden>
       {error ? (
-        <ErrorState message={error} onRetry={() => tier && void create(tier)} />
+        <ErrorState message={error} onRetry={() => tier && create(tier)} />
       ) : creating || !order ? (
         <div className="grid grid-cols-1 gap-6 py-2 md:grid-cols-[240px_1fr]">
           <Skeleton.Node active className="size-60! rounded-2xl" />
@@ -166,7 +176,7 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
             Có hiệu lực đến <span className="font-medium text-ink">{formatDate(order.expiresAt)}</span>. Cảm ơn bạn đã
             tin dùng Wedify.
           </p>
-          <Button type="primary" shape="round" className="mt-6" onClick={onClose}>
+          <Button type="primary" shape="round" className="mt-6!" onClick={onClose}>
             Xong
           </Button>
         </div>
@@ -174,10 +184,11 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
         <>
           <div className="grid grid-cols-1 gap-6 pt-1 md:grid-cols-[240px_1fr]">
             <div className="flex flex-col items-center">
-              <div className="grid size-60 place-items-center overflow-hidden rounded-2xl border border-line bg-white p-2">
+              {/* VietQR "compact2" is portrait (540x640): account number and amount sit under the code, so keep its ratio. */}
+              <div className="flex aspect-[27/32] w-60 items-center justify-center overflow-hidden rounded-2xl border border-line bg-white p-2">
                 {order.qrUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={order.qrUrl} alt="Mã QR chuyển khoản" className="size-full object-contain" />
+                  <img src={order.qrUrl} alt="Mã QR chuyển khoản" className="max-h-full max-w-full object-contain" />
                 ) : (
                   <div className="flex flex-col items-center gap-2 px-4 text-center text-[13px] text-ink-3">
                     <QrCode size={32} />
@@ -219,6 +230,17 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
               Ghi đúng nội dung <span className="font-semibold">{order.paymentCode}</span> để gói được kích hoạt tự động.
               Đơn giữ trong 24 giờ.
             </Callout>
+            <p className="mt-2 mb-0 text-xs leading-5 text-ink-3">
+              Khi thanh toán, bạn đồng ý với{" "}
+              <a href={legalHref("dieu-khoan-dich-vu")} target="_blank" rel="noreferrer" className="text-link! hover:underline">
+                Điều khoản dịch vụ
+              </a>{" "}
+              và{" "}
+              <a href={legalHref("chinh-sach-hoan-tien")} target="_blank" rel="noreferrer" className="text-link! hover:underline">
+                Chính sách hoàn tiền
+              </a>{" "}
+              của Wedify.
+            </p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
