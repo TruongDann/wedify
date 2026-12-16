@@ -53,6 +53,7 @@ import {
   WidgetMediaSection,
   WidgetGiftSection,
 } from "./right/WidgetMoreSections";
+import { WidgetEnvelopeSection, WidgetParticleSection } from "./right/WidgetEffectSections";
 import { PageSettings } from "./right/PageSettingsSection";
 import { MusicPropertySection } from "./right/MusicPropertySection";
 import { CropModal } from "./right/CropModal";
@@ -123,6 +124,8 @@ const Right: React.FC<RightProps> = ({
     "widgetButton",
     "widgetMedia",
     "widgetGift",
+    "widgetEnvelope",
+    "widgetParticle",
     "viewerDisplay",
     "viewerInteraction",
   ]);
@@ -534,6 +537,18 @@ const Right: React.FC<RightProps> = ({
           <WidgetGiftSection
             {...sectionProps}
             isExpanded={expandedSections.includes("widgetGift")}
+          />
+        )}
+        {element.widget === "envelope" && (
+          <WidgetEnvelopeSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetEnvelope")}
+          />
+        )}
+        {element.widget === "particle" && (
+          <WidgetParticleSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetParticle")}
           />
         )}
 

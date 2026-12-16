@@ -14,6 +14,8 @@ export interface PlanInfo {
   maxImages: number;
   maxViews: number;
   maxInvitations: number;
+  /** Khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn */
+  maxGuestsPerInvitation?: number | null;
   storageDurationMonths: number;
   templateTierAccess: PlanTierName;
   hasWatermarkRemoval: boolean;

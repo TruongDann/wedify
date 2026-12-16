@@ -11,8 +11,9 @@ import {
   createWidgetElement,
 } from "@/features/editor/store/helpers/elementHelpers";
 import { ivoryKeepsakeTemplate } from "./ivoryKeepsakeTemplate";
+import { oliveGroveTemplate } from "./oliveGroveTemplate";
 
-export const EDITOR_TEMPLATES: Template[] = [ivoryKeepsakeTemplate];
+export const EDITOR_TEMPLATES: Template[] = [oliveGroveTemplate, ivoryKeepsakeTemplate];
 
 export const getEditorTemplate = (id: string | null | undefined): Template | null =>
   (id && EDITOR_TEMPLATES.find((template) => template.id === id)) || null;

@@ -77,6 +77,16 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 
 ### Giai đoạn 1 – Lõi thiệp cưới (3–4 tuần)
 
+> Tiến độ 2026-12-14: xong khung **Kho mẫu** (#1) và **Trang chi tiết mẫu** (#2): `/templates`, `/templates/[id]`, `/templates/[id]/preview`, lọc/sắp xếp/tìm theo mã, `template_stats` (xem/dùng) + lượt thích. Thông tin mẫu khai báo trong code (`code`, `tier`, `description`, `publishedAt`), không dùng bảng `Template`. Có 2 mẫu cưới (W001 Kỷ vật ngà, W002 Vườn ô liu); còn thiếu 10 mẫu cưới + 3 sinh nhật + 2 sự kiện.
+>
+> Tiến độ 2026-12-15: xong **Hồ sơ cưới** (#3): `/dashboard/wedding-profile`, `GET/PUT /me/wedding-profile` (bảng `wedding_profiles`), nút "Hồ sơ cưới" trên editor. Mã trong chữ theo kiểu `{khách mời}`: `{cô dâu}`, `{ngày cưới}`, `{giờ lễ 2}`… (viết hoa mã → chữ hoa); thiệp mẫu lưu khuôn trong `bindText`, tiện ích bản đồ/QR chọn nguồn bằng `bindProfile`. Ảnh minh hoạ `empty-wedding-profile` chưa làm.
+>
+> Tiến độ 2026-12-15: xong **Giới hạn khách mời theo gói** (#8): `Plan.maxGuestsPerInvitation` (Free 10, Basic 100, Premium không giới hạn), chặn 403 ở thêm / nhập khách, `GET /invitations/:id/guests/quota`; khách tự xác nhận qua link chung (`Guest.selfRegistered`) không tính và không bị chặn. Trang khách mời có thanh hạn mức + nhắc nâng cấp; trang Gói và Bảng giá có dòng khách mời.
+>
+> Tiến độ 2026-12-15: xong **Tiện ích mới** (#9): phong bì `envelope` (vẽ SVG, đổi màu giấy / lót / dấu sáp, nắp lật 3D khi cuộn tới hoặc khi khách chạm), hiệu ứng hạt `particle` (6 loại hạt, bay lên / rơi xuống trong một vùng, không chặn bấm), video nền `canvasSettings.backgroundVideo` (đầu thiệp hoặc phủ cả thiệp, độ rõ; `POST /uploads/videos` MP4/WEBM ≤ 30MB, phát có Range). Không cần ảnh phong bì của mục 6.3 nữa. Chưa làm: hạn mức video theo gói, video nền mẫu có sẵn.
+>
+> Tiến độ 2026-12-16: xong **Khối mẫu** (#10): 22 khối chia 4 nhóm (Ảnh, Thông tin, Lịch trình, Lời mời), làm lại theo phong cách nhẹ, nhiều khoảng trắng: font Google có dấu tiếng Việt (Josefin Sans cho nhãn, Noto Serif Display cho tên / ngày, Ephesis viết tay, Playfair Display cho đoạn văn), chữ đen + vàng đồng + đỏ rượu, ảnh tràn viền, thẻ lễ nền màu có nút "Xem chỉ đường" theo địa chỉ lễ trong hồ sơ cưới. Hoạ tiết hoa màu nước `decor/floral-{corner,divider,bouquet}.webp` tạo bằng ChatGPT. Khối chèn vào thiệp đã có nội dung thì đổi màu chữ, màu nhấn, font nội dung và kiểu tiện ích theo thiệp; chữ có mã hồ sơ cưới tự điền. Ảnh thu nhỏ khối mới tạm dùng ảnh minh hoạ có sẵn.
+
 | Việc | Frontend | Backend | Assets |
 |---|---|---|---|
 | **Kho mẫu** (#1) | Thư viện mẫu: chip danh mục, lọc gói, sắp xếp (đề xuất / mới / phổ biến), tìm theo tên + mã mẫu, thẻ có nhãn gói + lượt xem/thích | Thêm `code`, `viewCount`, `useCount`, `likeCount`, `description`, `features Json` cho `Template`; seed danh mục mới | Mỗi mẫu: ảnh nền, khung, hoạ tiết (mục 6.2). Mục tiêu đợt đầu: **12 mẫu cưới + 3 sinh nhật + 2 sự kiện** |

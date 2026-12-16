@@ -14,6 +14,8 @@ export const normalizePlanTier = (value?: string | null): PlanTierName => {
     : "FREE";
 };
 
+let refreshInFlight: Promise<string | null> | null = null;
+
 export const userAuth = {
   getAccess: () => {
     if (typeof window === "undefined") return null;
@@ -115,7 +117,16 @@ export const userAuth = {
     }
   },
 
-  refreshAccessToken: async () => {
+  // Refresh token xoay vòng sau mỗi lần dùng: nhiều chỗ cùng làm mới một lúc (vd. hiệu ứng chạy hai lần)
+  // thì lần sau bị từ chối và đăng xuất người dùng, nên các lời gọi đồng thời dùng chung một yêu cầu.
+  refreshAccessToken: (): Promise<string | null> => {
+    refreshInFlight ??= userAuth.requestRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+    return refreshInFlight;
+  },
+
+  requestRefresh: async (): Promise<string | null> => {
     const refreshToken = userAuth.getRefresh();
     if (!refreshToken) return null;
 

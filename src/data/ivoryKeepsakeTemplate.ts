@@ -10,7 +10,7 @@
  */
 
 import type { Template } from "@/types/editor";
-import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestName";
+import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestNameToken";
 import { DEFAULT_RSVP_SETTINGS, createWidgetElement } from "@/features/editor/store/helpers/elementHelpers";
 import { type Box, createBuilder, unsplash } from "./templateBuilder";
 
@@ -111,15 +111,15 @@ const ovalPortrait = (frame: Box, src: string, id: string) => {
 };
 
 /** Thẻ sự kiện trên giấy dập nổi. */
-const eventCard = (group: Box, angle: number, title: string, time: string, place: string, id: string) => {
+const eventCard = (group: Box, angle: number, title: string, time: string, place: string, id: string, n: number) => {
   const from = elements.length;
   const [, , w, h] = group;
   photo(asset("card-paper-tulip"), tilt(group, angle, [0, 0, w, h]), "slideUp", 0.2, { alt: "Giấy dập nổi", shadow: SHADOW });
-  text(title, tilt(group, angle, [0, 40, w, 24]), { font: SERIF, size: 17, color: INK, bold: true, spacing: 2 }, "fadeIn", 0.3);
+  text(title, tilt(group, angle, [0, 40, w, 24]), { font: SERIF, size: 17, color: INK, bold: true, spacing: 2, bind: `{TÊN LỄ ${n}}` }, "fadeIn", 0.3);
   shape("line", tilt(group, angle, [w / 2 - 30, 72, 60, 2]), { fill: "transparent", stroke: RULE, strokeWidth: 1 }, "fadeIn", 0.3);
-  text(time, tilt(group, angle, [0, 84, w, 22]), { font: SERIF, size: 15, color: MUTED, spacing: 1 }, "fadeIn", 0.4);
-  text("20.10.2027", tilt(group, angle, [0, 108, w, 40]), { font: SERIF, size: 28, color: INK }, "fadeIn", 0.4);
-  text(place, tilt(group, angle, [12, 160, w - 24, 64]), { font: SERIF, size: 15, color: MUTED, italic: true, lineHeight: 1.4 }, "fadeIn", 0.5);
+  text(time, tilt(group, angle, [0, 84, w, 22]), { font: SERIF, size: 15, color: MUTED, spacing: 1, bind: `{giờ lễ ${n}} · {THỨ LỄ ${n}}` }, "fadeIn", 0.4);
+  text("20.10.2027", tilt(group, angle, [0, 108, w, 40]), { font: SERIF, size: 28, color: INK, bind: `{ngày lễ ${n}}` }, "fadeIn", 0.4);
+  text(place, tilt(group, angle, [12, 160, w - 24, 64]), { font: SERIF, size: 15, color: MUTED, italic: true, lineHeight: 1.4, bind: `{địa điểm lễ ${n}}\n{địa chỉ lễ ${n}}` }, "fadeIn", 0.5);
   groupFrom(from, id);
 };
 
@@ -161,8 +161,8 @@ photo(asset("card-paper"), tilt(CARD, CARD_ANGLE, [0, 0, 205, 262]), "slideUp", 
 shape("circle", tilt(CARD, CARD_ANGLE, [87, 34, 32, 32]), { fill: "transparent", stroke: "#8a7a66", strokeWidth: 1 });
 text("M&N", tilt(CARD, CARD_ANGLE, [87, 41, 32, 18]), { font: SCRIPT, size: 13, color: INK }, "fadeIn", 0.4);
 text("SAVE THE DATE", tilt(CARD, CARD_ANGLE, [0, 80, 205, 18]), { font: LATIN_CAPS, size: 11, color: INK, spacing: 1.5 }, "fadeIn", 0.4);
-text("Minh Anh", tilt(CARD, CARD_ANGLE, [0, 102, 205, 42]), { font: SCRIPT, size: 30, color: INK }, "fadeIn", 0.5);
-text("Hoàng Nam", tilt(CARD, CARD_ANGLE, [0, 146, 205, 42]), { font: SCRIPT, size: 30, color: INK }, "fadeIn", 0.6);
+text("Minh Anh", tilt(CARD, CARD_ANGLE, [0, 102, 205, 42]), { font: SCRIPT, size: 30, color: INK, bind: "{cô dâu}" }, "fadeIn", 0.5);
+text("Hoàng Nam", tilt(CARD, CARD_ANGLE, [0, 146, 205, 42]), { font: SCRIPT, size: 30, color: INK, bind: "{chú rể}" }, "fadeIn", 0.6);
 groupFrom(from, "ivk-card");
 
 from = elements.length;
@@ -183,9 +183,9 @@ groupFrom(from, "ivk-oval");
 
 ornament("calla-bouquet", [318, 440, 100, 235], { shadow: SHADOW }, 0.5);
 
-text("THỨ TƯ · 20 THÁNG 10 · 2027", [0, 690, 500, 24], { font: SERIF, size: 17, color: MUTED, spacing: 2 });
-text("Vườn Hoa Sen", [0, 716, 500, 62], { font: SCRIPT, size: 46, color: INK });
-text("SỐ 5 ĐƯỜNG HỒ GƯƠM, HOÀN KIẾM\nHÀ NỘI, VIỆT NAM", [40, 782, 420, 40], { font: SERIF, size: 14, color: MUTED, spacing: 1, lineHeight: 1.35 });
+text("THỨ TƯ · 20 THÁNG 10 · 2027", [0, 690, 500, 24], { font: SERIF, size: 17, color: MUTED, spacing: 2, bind: "{THỨ} · {ngày} THÁNG {tháng} · {năm}" });
+text("Vườn Hoa Sen", [0, 716, 500, 62], { font: SCRIPT, size: 46, color: INK, bind: "{địa điểm lễ 2}" });
+text("SỐ 5 ĐƯỜNG HỒ GƯƠM, HOÀN KIẾM\nHÀ NỘI, VIỆT NAM", [40, 782, 420, 40], { font: SERIF, size: 14, color: MUTED, spacing: 1, lineHeight: 1.35, bind: "{ĐỊA CHỈ LỄ 2}" });
 text("11 GIỜ TRƯA", [0, 830, 500, 20], { font: SERIF, size: 14, color: MUTED, spacing: 1.5 });
 
 // ===========================================================================
@@ -225,10 +225,10 @@ ornament("white-dove", [206, y - 6, 88, 87], { shadow: SOFT_SHADOW }, 0.5);
 y += 270;
 text("THE BRIDE", [40, y, 190, 18], { font: LATIN_CAPS, size: 11, color: MUTED, spacing: 2 }, "fadeIn");
 text("THE GROOM", [270, y, 190, 18], { font: LATIN_CAPS, size: 11, color: MUTED, spacing: 2 }, "fadeIn");
-text("Minh Anh", [40, y + 18, 190, 46], { font: SCRIPT, size: 34, color: INK });
-text("Hoàng Nam", [270, y + 18, 190, 46], { font: SCRIPT, size: 34, color: INK });
-text("Con gái ông Nguyễn Văn An\nvà bà Trần Thị Bình", [30, y + 68, 210, 42], { font: SERIF, size: 15, color: MUTED, lineHeight: 1.4 });
-text("Con trai ông Lê Văn Cường\nvà bà Phạm Thị Dung", [260, y + 68, 210, 42], { font: SERIF, size: 15, color: MUTED, lineHeight: 1.4 });
+text("Minh Anh", [40, y + 18, 190, 46], { font: SCRIPT, size: 34, color: INK, bind: "{cô dâu}" });
+text("Hoàng Nam", [270, y + 18, 190, 46], { font: SCRIPT, size: 34, color: INK, bind: "{chú rể}" });
+text("Con gái ông Nguyễn Văn An\nvà bà Trần Thị Bình", [30, y + 68, 210, 42], { font: SERIF, size: 15, color: MUTED, lineHeight: 1.4, bind: "Con gái ông {bố cô dâu}\nvà bà {mẹ cô dâu}" });
+text("Con trai ông Lê Văn Cường\nvà bà Phạm Thị Dung", [260, y + 68, 210, 42], { font: SERIF, size: 15, color: MUTED, lineHeight: 1.4, bind: "Con trai ông {bố chú rể}\nvà bà {mẹ chú rể}" });
 y += 140;
 
 // ===========================================================================
@@ -236,11 +236,11 @@ y += 140;
 // ===========================================================================
 ornament("emboss-lace", [-64, y - 6, 150, 117, -24], { opacity: 0.9 });
 y = heading(y, "SAVE THE DATE", "Lịch trình ngày vui");
-eventCard([40, y, 200, 268], -2, "LỄ VU QUY", "08:00 · THỨ TƯ", "Tư gia nhà gái\nSố 12 Lý Thái Tổ, Hà Nội", "ivk-event-1");
-eventCard([260, y, 200, 268], 2, "TIỆC CƯỚI", "11:00 · THỨ TƯ", "Vườn Hoa Sen\nSố 5 Hồ Gươm, Hà Nội", "ivk-event-2");
+eventCard([40, y, 200, 268], -2, "LỄ VU QUY", "08:00 · THỨ TƯ", "Tư gia nhà gái\nSố 12 Lý Thái Tổ, Hà Nội", "ivk-event-1", 1);
+eventCard([260, y, 200, 268], 2, "TIỆC CƯỚI", "11:00 · THỨ TƯ", "Vườn Hoa Sen\nSố 5 Hồ Gươm, Hà Nội", "ivk-event-2", 2);
 from = elements.length;
 ornament("heart-scalloped", [206, y + 228, 88, 82], { shadow: SHADOW }, 0.5);
-text("20.10", [206, y + 256, 88, 22], { font: LATIN_CAPS, size: 14, color: CREAM_TEXT, spacing: 1, shadow: false }, "fadeIn", 0.6);
+text("20.10", [206, y + 256, 88, 22], { font: LATIN_CAPS, size: 14, color: CREAM_TEXT, spacing: 1, shadow: false, bind: "{ngày}.{tháng}" }, "fadeIn", 0.6);
 groupFrom(from, "ivk-event-heart");
 y += 330;
 widget("calendar", [82, y, 336, 314], { ...WIDGET_STYLE, backgroundColor: "#fbf8f2dd", borderRadius: 12 });
@@ -264,12 +264,13 @@ y = heading(y, "THE VENUE", "Đường đến tiệc cưới");
 from = elements.length;
 widget("map", [147, y + 84, 205, 292], {
   ...WIDGET_STYLE,
+  bindProfile: "ceremony:2",
   map: { address: "Hồ Gươm, Hoàn Kiếm, Hà Nội", placeName: "Vườn Hoa Sen", buttonText: "Chỉ đường" },
 });
 ornament("silver-frame", [70, y, 360, 459], { shadow: SHADOW }, 0.3);
 groupFrom(from, "ivk-map");
 y += 474;
-text("Vườn Hoa Sen · Sảnh Ngà\nSố 5 đường Hồ Gươm, Hoàn Kiếm, Hà Nội", [30, y, 440, 52], { font: SERIF, size: 16, color: INK, lineHeight: 1.45 });
+text("Vườn Hoa Sen · Sảnh Ngà\nSố 5 đường Hồ Gươm, Hoàn Kiếm, Hà Nội", [30, y, 440, 52], { font: SERIF, size: 16, color: INK, lineHeight: 1.45, bind: "{địa điểm lễ 2}\n{địa chỉ lễ 2}" });
 y += 90;
 
 // ===========================================================================
@@ -314,7 +315,7 @@ widget("reminder", [130, y + 148, 240, 46], {
   map: { address: "Hồ Gươm, Hoàn Kiếm, Hà Nội", placeName: "Vườn Hoa Sen", buttonText: "Chỉ đường" },
 });
 rule([215, y + 218, 70, 2]);
-text("MINH ANH & HOÀNG NAM", [0, y + 232, 500, 22], { font: SERIF, size: 15, color: MUTED, spacing: 3 });
+text("MINH ANH & HOÀNG NAM", [0, y + 232, 500, 22], { font: SERIF, size: 15, color: MUTED, spacing: 3, bind: "{CÔ DÂU} & {CHÚ RỂ}" });
 y += 290;
 
 export const ivoryKeepsakeTemplate: Template = {
@@ -322,6 +323,11 @@ export const ivoryKeepsakeTemplate: Template = {
   name: "Kỷ vật ngà",
   thumbnail: asset("thumbnail"),
   category: "wedding",
+  code: "W001",
+  tier: "FREE",
+  description:
+    "Bàn kỷ vật vintage trên nền vải lanh ngà: hoa dập nổi, khung baroque, ảnh đen trắng và điểm nhấn nâu socola.",
+  publishedAt: "2026-12-01",
   canvasSettings: {
     width: 500,
     height: y,

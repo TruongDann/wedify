@@ -21,6 +21,7 @@ const FALLBACK_PLANS: PlanInfo[] = [
     maxImages: 10,
     maxViews: 300,
     maxInvitations: 1,
+    maxGuestsPerInvitation: 10,
     storageDurationMonths: 6,
     templateTierAccess: "FREE",
     hasWatermarkRemoval: false,
@@ -36,6 +37,7 @@ const FALLBACK_PLANS: PlanInfo[] = [
     maxImages: 50,
     maxViews: 10000,
     maxInvitations: 5,
+    maxGuestsPerInvitation: 100,
     storageDurationMonths: 24,
     templateTierAccess: "BASIC",
     hasWatermarkRemoval: true,
@@ -51,6 +53,7 @@ const FALLBACK_PLANS: PlanInfo[] = [
     maxImages: 100,
     maxViews: 50000,
     maxInvitations: 10,
+    maxGuestsPerInvitation: null,
     storageDurationMonths: 60,
     templateTierAccess: "PREMIUM",
     hasWatermarkRemoval: true,
@@ -93,7 +96,7 @@ export default function PricingPage() {
 
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={() => router.push("/dashboard/templates")} />
+      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(query) => router.push(`/templates${query ? `?q=${encodeURIComponent(query)}` : ""}`)} />
       <main>
         <PricingHero plans={plans} loading={loading} isLoggedIn={isLoggedIn} />
         <PricingShowcase />

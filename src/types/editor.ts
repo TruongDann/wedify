@@ -57,6 +57,10 @@ export type ClickAction =
 export interface TextElement extends BaseElement {
   type: "text";
   content: string;
+  /** Khuôn chữ có mã hồ sơ cưới (`{cô dâu} & {chú rể}`): nút "Hồ sơ cưới" điền lại `content` từ đây */
+  bindText?: string;
+  /** "ceremony:2": nút chữ mở chỉ đường tới địa chỉ lễ thứ 2 trong hồ sơ cưới */
+  bindProfile?: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
@@ -226,7 +230,9 @@ export type WidgetKind =
   | "youtube"
   | "slideshow"
   | "album"
-  | "giftQr";
+  | "giftQr"
+  | "envelope"
+  | "particle";
 
 /** Nút gọi điện / Lời nhắc lịch */
 export interface ButtonSettings {
@@ -245,6 +251,35 @@ export interface MediaSettings {
   interval: number;
   /** Số cột của album */
   columns: number;
+}
+
+/** Phong bì trong thân thiệp: khách cuộn tới / chạm vào thì nắp mở, thiệp ảnh trượt ra */
+export interface EnvelopeSettings {
+  /** Ảnh trên tấm thiệp bên trong */
+  image: string;
+  /** Màu giấy phong bì */
+  paperColor: string;
+  /** Màu lót bên trong (thấy khi nắp mở) */
+  liningColor: string;
+  /** Màu dấu sáp */
+  sealColor: string;
+  /** Chữ trên dấu sáp, vd. "M & N"; trống = dấu trơn */
+  sealText: string;
+  /** "scroll" = tự mở khi cuộn tới, "tap" = khách chạm để mở */
+  openOn: "scroll" | "tap";
+}
+
+/** Hiệu ứng hạt trong một vùng của thiệp (khác hiệu ứng rơi phủ cả thiệp) */
+export interface ParticleSettings {
+  kind: FallingKind;
+  /** Rơi xuống hay bay lên */
+  direction: "down" | "up";
+  /** Số hạt trong vùng */
+  density: number;
+  /** 0.5 = chậm … 2 = nhanh */
+  speed: number;
+  /** Màu hạt; trống = màu mặc định của loại hạt */
+  color: string;
 }
 
 /** Mã QR nhận tiền mừng (VietQR) */
@@ -295,6 +330,8 @@ export interface WidgetElement extends BaseElement {
   widget: WidgetKind;
   /** Thời điểm cưới, dạng "YYYY-MM-DDTHH:mm" (giờ địa phương) — dùng cho lịch và đếm ngược */
   eventDate: string;
+  /** Lấy dữ liệu nào từ hồ sơ cưới: "ceremony:2" (bản đồ lễ thứ 2), "gift:bride" / "gift:groom" (QR mừng cưới) */
+  bindProfile?: string;
   fontFamily: string;
   /** Màu chữ */
   color: string;
@@ -302,6 +339,15 @@ export interface WidgetElement extends BaseElement {
   accentColor: string;
   backgroundColor: string;
   borderRadius: number;
+  /** Viền (vẽ phía trong khung); 0 / bỏ trống = không viền */
+  borderWidth?: number;
+  borderColor?: string;
+  /** Đổ bóng mềm dưới khung */
+  shadow?: boolean;
+  /** Kiểu có sẵn đang dùng (để đánh dấu trong bảng chọn); sửa màu tay vẫn giữ giá trị này */
+  stylePreset?: WidgetStylePreset;
+  /** Cách vẽ đếm ngược */
+  countdownStyle?: "boxes" | "circles" | "plain";
   animation: ElementAnimation;
   rsvp: RsvpSettings;
   map: MapSettings;
@@ -309,7 +355,11 @@ export interface WidgetElement extends BaseElement {
   button?: ButtonSettings;
   media?: MediaSettings;
   gift?: GiftSettings;
+  envelope?: EnvelopeSettings;
+  particle?: ParticleSettings;
 }
+
+export type WidgetStylePreset = "card" | "paper" | "outline" | "filled";
 
 export type ToolKind = "contactCard" | "guestbook";
 
@@ -373,6 +423,8 @@ export interface CanvasSettings {
   backgroundColor: string;
   backgroundImage: string | null;
   backgroundSize: "cover" | "contain" | "fill";
+  /** Video chạy lặp, không tiếng, phủ trên màu / ảnh nền và nằm dưới mọi phần tử */
+  backgroundVideo?: BackgroundVideo | null;
   backgroundMusic: BackgroundMusic | null;
   isMusicPlaying: boolean;
   /** Hiệu ứng rơi phủ lên thiệp (hoa, tim, tuyết...) */
@@ -383,6 +435,15 @@ export interface CanvasSettings {
   viewer?: ViewerSettings;
   /** Thanh tương tác cho khách: lời chúc, thích, mừng cưới */
   interaction?: InteractionSettings;
+}
+
+export interface BackgroundVideo {
+  /** Link video MP4 / WEBM (đã tải lên máy chủ hoặc link ngoài) */
+  src: string;
+  /** 0 … 1 */
+  opacity: number;
+  /** "top" = ở đầu thiệp, rộng bằng thiệp, cao theo tỉ lệ video; "cover" = phủ cả thiệp */
+  fit: "top" | "cover";
 }
 
 export interface ViewerSettings {
@@ -440,6 +501,14 @@ export interface Template {
   category: string;
   /** Màu nhấn của mẫu, dùng cho nhãn/thẻ mẫu */
   accent?: string;
+  /** Mã mẫu hiển thị ở kho mẫu, tìm được (vd. "W001") */
+  code?: string;
+  /** Gói tối thiểu để dùng mẫu; bỏ trống = Free */
+  tier?: "FREE" | "BASIC" | "PREMIUM";
+  /** Một câu giới thiệu phong cách mẫu (trang chi tiết mẫu) */
+  description?: string;
+  /** Ngày đưa mẫu lên (YYYY-MM-DD), dùng để sắp xếp "Mới nhất" */
+  publishedAt?: string;
   canvasSettings: CanvasSettings;
   elements: EditorElement[];
 }

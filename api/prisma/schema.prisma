@@ -119,6 +119,7 @@ model User {
   affiliate         AffiliatePartner?
   feedbacks         Feedback[]
   templateFavorites TemplateFavorite[]
+  weddingProfile    WeddingProfile?
 
   @@map("users")
 }
@@ -171,19 +172,21 @@ model VerificationToken {
 // =============================================================================
 
 model Plan {
-  id                    String   @id @default(uuid())
-  tier                  PlanTier @unique
-  name                  String
-  price                 Int // VND, 0 = Free
-  maxImages             Int
-  maxViews              Int
-  maxInvitations        Int
-  storageDurationMonths Int
-  templateTierAccess    PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
-  hasWatermarkRemoval   Boolean  @default(false)
-  hasCustomMusic        Boolean  @default(false)
-  hasCustomFont         Boolean  @default(false)
-  hasZenAi              Boolean  @default(false)
+  id                     String   @id @default(uuid())
+  tier                   PlanTier @unique
+  name                   String
+  price                  Int // VND, 0 = Free
+  maxImages              Int
+  maxViews               Int
+  maxInvitations         Int
+  // Số khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn (khách tự xác nhận qua link chung không tính)
+  maxGuestsPerInvitation Int?
+  storageDurationMonths  Int
+  templateTierAccess     PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
+  hasWatermarkRemoval    Boolean  @default(false)
+  hasCustomMusic         Boolean  @default(false)
+  hasCustomFont          Boolean  @default(false)
+  hasZenAi               Boolean  @default(false)
 
   users         User[]
   subscriptions Subscription[]
@@ -412,6 +415,8 @@ model Guest {
   personalizedToken String     @unique @default(uuid())
   sentAt            DateTime?
   viewedAt          DateTime?
+  // Khách tự xác nhận qua link chung của thiệp (không do chủ thiệp thêm): không tính vào giới hạn khách của gói
+  selfRegistered    Boolean    @default(false)
   createdAt         DateTime   @default(now())
 
   rsvp   Rsvp?
@@ -674,7 +679,19 @@ model TemplateFavorite {
   createdAt   DateTime @default(now())
 
   @@unique([userId, templateKey])
+  @@index([templateKey])
   @@map("template_favorites")
+}
+
+// Lượt xem / lượt dùng của mẫu thiệp. Mẫu khai báo trong code web nên khoá theo mã mẫu;
+// lượt thích đếm từ template_favorites.
+model TemplateStat {
+  templateKey String   @id @db.VarChar(100)
+  viewCount   Int      @default(0)
+  useCount    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@map("template_stats")
 }
 
 // Duong dan cu cua thiep sau khi chu thiep doi slug: link da gui cho khach van mo duoc
@@ -688,4 +705,27 @@ model InvitationSlugAlias {
 
   @@index([invitationId])
   @@map("invitation_slug_aliases")
+}
+
+// Hồ sơ cưới: nhập một lần, trình thiết kế điền vào thiệp (tên, gia đình, các lễ, tài khoản mừng).
+// Ngày giờ dạng "YYYY-MM-DDTHH:mm" theo giờ địa phương, giống eventDate của tiện ích lịch / đếm ngược.
+model WeddingProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brideName    String   @default("") @db.VarChar(100)
+  groomName    String   @default("") @db.VarChar(100)
+  brideFather  String   @default("") @db.VarChar(100)
+  brideMother  String   @default("") @db.VarChar(100)
+  groomFather  String   @default("") @db.VarChar(100)
+  groomMother  String   @default("") @db.VarChar(100)
+  weddingDate  String   @default("") @db.VarChar(16)
+  // [{ name, time, place, address }]
+  ceremonies   Json?
+  // [{ side: "bride" | "groom", bankCode, accountNumber, accountName }]
+  giftAccounts Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("wedding_profiles")
 }

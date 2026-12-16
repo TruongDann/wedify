@@ -23,6 +23,7 @@ import ShapeElementComponent from "../elements/ShapeElement";
 import WidgetElementComponent from "../elements/WidgetElement";
 import ToolElementComponent from "../elements/ToolElement";
 import { EditorElement, TextElement } from "@/types/editor";
+import BackgroundVideoShape from "@/features/editor/elements/BackgroundVideoShape";
 import { loadGoogleFont } from "@/utils/fontLoader";
 import {
   useSnapLines,
@@ -650,6 +651,12 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
                 fillPatternScaleY={canvasSettings.width / bgImage.width}
               />
             )}
+
+            <BackgroundVideoShape
+              video={canvasSettings.backgroundVideo}
+              width={canvasSettings.width}
+              height={effectiveHeight}
+            />
 
             {/* Elements */}
             {sortedElements.map(renderElement)}

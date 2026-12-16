@@ -1032,6 +1032,25 @@
             },
             "description": "Tra ve ten/cach xung ho + thong tin thiep - dung dung 1 lan de FE render trang ca nhan hoa."
           }
+        },
+        {
+          "name": "Hạn mức khách mời của thiệp",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/guests/quota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitationId}}",
+                "guests",
+                "quota"
+              ]
+            },
+            "description": "Theo gói của chủ thiệp: { used, limit (null = không giới hạn), planName, planTier }. Chỉ tính khách do chủ thiệp thêm; khách tự xác nhận qua link chung không tính. Thêm khách vượt hạn mức → 403."
+          }
         }
       ]
     },
@@ -1662,6 +1681,210 @@
                 "import"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Template stats (Thống kê mẫu)",
+      "description": "Công khai, không cần đăng nhập. Lượt thích đếm từ mẫu yêu thích.",
+      "item": [
+        {
+          "name": "Thống kê mọi mẫu",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats"
+              ]
+            },
+            "description": "Trả về { [mã mẫu]: { views, uses, likes } } cho các mẫu đã có số liệu."
+          }
+        },
+        {
+          "name": "Thống kê một mẫu",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake"
+              ]
+            },
+            "description": "Trả về { views, uses, likes }."
+          }
+        },
+        {
+          "name": "Ghi lượt xem",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake/view",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake",
+                "view"
+              ]
+            },
+            "description": "Mở trang chi tiết mẫu. Cùng máy (IP) chỉ tính 1 lần / 6 giờ cho mỗi mẫu. Trả về thống kê mới."
+          }
+        },
+        {
+          "name": "Ghi lượt dùng",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake/use",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake",
+                "use"
+              ]
+            },
+            "description": "Mở mẫu trong trình thiết kế. Cùng máy chỉ tính 1 lần / giờ cho mỗi mẫu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wedding profile (Hồ sơ cưới)",
+      "description": "Hồ sơ cưới của tài khoản đang đăng nhập (1 tài khoản – 1 hồ sơ). Trình thiết kế dùng để điền vào thiệp.",
+      "item": [
+        {
+          "name": "Xem hồ sơ cưới",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/me/wedding-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "wedding-profile"
+              ]
+            },
+            "description": "Chưa có thì trả về hồ sơ trống (updatedAt = null)."
+          }
+        },
+        {
+          "name": "Lưu hồ sơ cưới",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/me/wedding-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "wedding-profile"
+              ]
+            },
+            "description": "Tạo hoặc cập nhật. Trường không gửi giữ nguyên; ceremonies / giftAccounts gửi thì thay cả danh sách. Ngày giờ dạng YYYY-MM-DDTHH:mm (giờ địa phương).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brideName\": \"Minh Anh\",\n  \"groomName\": \"Hoàng Nam\",\n  \"brideFather\": \"Nguyễn Văn An\",\n  \"brideMother\": \"Trần Thị Bình\",\n  \"groomFather\": \"Lê Văn Cường\",\n  \"groomMother\": \"Phạm Thị Dung\",\n  \"weddingDate\": \"2027-12-18T17:30\",\n  \"ceremonies\": [\n    {\n      \"name\": \"Lễ vu quy\",\n      \"time\": \"2027-12-18T09:00\",\n      \"place\": \"Tư gia nhà gái\",\n      \"address\": \"Số 25 Nghi Tàm, Tây Hồ, Hà Nội\"\n    },\n    {\n      \"name\": \"Tiệc cưới\",\n      \"time\": \"2027-12-18T17:30\",\n      \"place\": \"Nhà hàng Vườn Ô Liu\",\n      \"address\": \"Số 18 Xuân Diệu, Tây Hồ, Hà Nội\"\n    }\n  ],\n  \"giftAccounts\": [\n    {\n      \"side\": \"bride\",\n      \"bankCode\": \"VCB\",\n      \"accountNumber\": \"0123456789\",\n      \"accountName\": \"NGUYEN MINH ANH\"\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Uploads (Video nền)",
+      "item": [
+        {
+          "name": "Tải video nền thiệp",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "videos"
+              ]
+            },
+            "description": "Khách hàng đã đăng nhập. MP4 / WEBM, tối đa 30MB. Trả về { filename, url, size, mimeType }."
+          }
+        },
+        {
+          "name": "Phát video nền (public, hỗ trợ Range)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Range",
+                "value": "bytes=0-",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/uploads/videos/:filename",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "videos",
+                ":filename"
+              ],
+              "variable": [
+                {
+                  "key": "filename",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Có header Range thì trả 206 + Content-Range (Safari cần để phát video); đoạn ngoài file → 416."
           }
         }
       ]

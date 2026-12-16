@@ -70,7 +70,7 @@ const QUICK_ACTIONS = [
     description: "Điền tên, ngày, địa điểm là có thiệp hoàn chỉnh.",
     img: `${IMG}/dashboard/template-library.webp`,
     bg: "bg-primary-soft",
-    href: "/dashboard/templates",
+    href: "/templates",
   },
   {
     title: "Tự thiết kế",
@@ -122,7 +122,7 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           <p className="mt-2 mb-6 max-w-lg text-[15px] leading-6 text-white/80">
             Mẫu thiệp có sẵn hiệu ứng, nhạc nền, bản đồ và xác nhận tham dự, hiển thị đẹp trên mọi điện thoại.
           </p>
-          <Link href="/dashboard/templates">
+          <Link href="/templates">
             <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
               Xem mẫu thiệp
             </Button>
@@ -277,7 +277,7 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
           Bắt đầu miễn phí — chỉ mất vài phút để có tấm thiệp đầu tiên.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/dashboard/templates">
+          <Link href="/templates">
             <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
               Chọn mẫu thiệp
             </Button>
@@ -301,7 +301,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Sản phẩm",
     links: [
-      { label: "Mẫu thiệp online", href: "/dashboard/templates" },
+      { label: "Mẫu thiệp online", href: "/templates" },
       { label: "Trình thiết kế thiệp", href: "/editor" },
       { label: "Thiệp của tôi", href: "/dashboard/invitations" },
       { label: "Xác nhận tham dự (RSVP)", href: "/dashboard/rsvp" },
