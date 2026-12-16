@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userAuth, PLAN_TIER_ORDER } from "@/lib/auth";
 import type { PlanInfo } from "@/features/dashboard/api";
@@ -67,29 +67,28 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadPlans = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await userAuth.apiFetch<PlanInfo[]>("/plans");
-      const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_PLANS;
-      // Sắp theo thứ tự Free → Basic → Premium
-      setPlans([...list].sort((a, b) => PLAN_TIER_ORDER.indexOf(a.tier) - PLAN_TIER_ORDER.indexOf(b.tier)));
-    } catch {
-      // Không gọi được API: vẫn hiện bảng giá mặc định thay vì báo lỗi
-      setPlans(FALLBACK_PLANS);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     const syncSession = async () => {
       await userAuth.hydrateSession();
       setIsLoggedIn(Boolean(userAuth.getAccess()));
     };
+    // Chỉ tải một lần khi mở trang; `loading` đã là true từ đầu nên không cần đặt lại trước khi gọi API.
+    const loadPlans = async () => {
+      try {
+        const data = await userAuth.apiFetch<PlanInfo[]>("/plans");
+        const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_PLANS;
+        // Sắp theo thứ tự Free → Basic → Premium
+        setPlans([...list].sort((a, b) => PLAN_TIER_ORDER.indexOf(a.tier) - PLAN_TIER_ORDER.indexOf(b.tier)));
+      } catch {
+        // Không gọi được API: vẫn hiện bảng giá mặc định thay vì báo lỗi
+        setPlans(FALLBACK_PLANS);
+      } finally {
+        setLoading(false);
+      }
+    };
     void syncSession();
     void loadPlans();
-  }, [loadPlans]);
+  }, []);
 
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">

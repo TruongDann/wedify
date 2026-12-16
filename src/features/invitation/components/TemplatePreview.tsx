@@ -51,8 +51,12 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
     return () => window.clearInterval(timer);
   }, [autoScroll, template]);
 
-  const pause = (value: boolean) => () => {
-    pausedRef.current = value;
+  // Dừng tự cuộn khi người xem chạm / rê chuột vào khung
+  const pauseAutoScroll = () => {
+    pausedRef.current = true;
+  };
+  const resumeAutoScroll = () => {
+    pausedRef.current = false;
   };
 
   return (
@@ -63,9 +67,9 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       <div
         ref={scrollRef}
         className="scrollbar-hide h-full w-full overflow-y-auto overflow-x-hidden"
-        onPointerEnter={pause(true)}
-        onPointerLeave={pause(false)}
-        onTouchStart={pause(true)}
+        onPointerEnter={pauseAutoScroll}
+        onPointerLeave={resumeAutoScroll}
+        onTouchStart={pauseAutoScroll}
         onScroll={() => {
           const node = scrollRef.current;
           if (node) setScrollTop(node.scrollTop);

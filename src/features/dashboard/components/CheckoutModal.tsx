@@ -57,35 +57,44 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
   const { message, modal } = App.useApp();
   const [order, setOrder] = useState<SubscriptionCheckout | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(tier));
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  const create = useCallback(async (target: PlanTierName) => {
+  // Tạo đơn; state chỉ đổi trong callback của promise, sau khi API trả về
+  const requestOrder = useCallback(
+    (target: PlanTierName) =>
+      api<SubscriptionCheckout>("/subscriptions/checkout", {
+        method: "POST",
+        body: JSON.stringify({ tier: target }),
+      })
+        .then(
+          (created) => setOrder(created),
+          (err) => setError(errorText(err, "Không tạo được đơn thanh toán, hãy thử lại.")),
+        )
+        .finally(() => setCreating(false)),
+    [],
+  );
+
+  const create = (target: PlanTierName) => {
     setCreating(true);
     setError(null);
     setOrder(null);
-    try {
-      setOrder(
-        await api<SubscriptionCheckout>("/subscriptions/checkout", {
-          method: "POST",
-          body: JSON.stringify({ tier: target }),
-        }),
-      );
-    } catch (err) {
-      setError(errorText(err, "Không tạo được đơn thanh toán, hãy thử lại."));
-    } finally {
-      setCreating(false);
-    }
-  }, []);
+    void requestOrder(target);
+  };
+
+  // Đổi gói (hoặc đóng hộp): xoá đơn cũ ngay khi render, effect bên dưới chỉ việc tạo đơn mới
+  const [prevTier, setPrevTier] = useState(tier);
+  if (prevTier !== tier) {
+    setPrevTier(tier);
+    setOrder(null);
+    setError(null);
+    if (tier) setCreating(true);
+  }
 
   useEffect(() => {
-    if (tier) void create(tier);
-    else {
-      setOrder(null);
-      setError(null);
-    }
-  }, [tier, create]);
+    if (tier) void requestOrder(tier);
+  }, [tier, requestOrder]);
 
   const paid = order?.paymentStatus === "PAID";
   const pending = order?.paymentStatus === "PENDING";
@@ -150,7 +159,7 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
   return (
     <Modal title={title} open={Boolean(tier)} onCancel={onClose} footer={null} centered width={720} destroyOnHidden>
       {error ? (
-        <ErrorState message={error} onRetry={() => tier && void create(tier)} />
+        <ErrorState message={error} onRetry={() => tier && create(tier)} />
       ) : creating || !order ? (
         <div className="grid grid-cols-1 gap-6 py-2 md:grid-cols-[240px_1fr]">
           <Skeleton.Node active className="size-60! rounded-2xl" />

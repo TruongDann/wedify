@@ -106,6 +106,8 @@ export function InvitationSettings({
     useDashboardQuery(fetchInvitations);
   const [toggling, setToggling] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  // Mốc "bây giờ" cho thời hạn thiệp, lấy một lần khi mở (render phải thuần, không gọi Date.now())
+  const [now] = useState(() => Date.now());
   const isPublished = invitation.status === "PUBLISHED";
 
   // Bật / tắt công khai
@@ -183,7 +185,6 @@ export function InvitationSettings({
   const expires = invitation.expiresAt
     ? new Date(invitation.expiresAt).getTime()
     : null;
-  const now = Date.now();
   const daysLeft = expires
     ? Math.max(0, Math.ceil((expires - now) / DAY))
     : null;

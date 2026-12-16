@@ -73,22 +73,40 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (id: string) => {
+  // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
+  const fetchActivity = useCallback(
+    (id: string) =>
+      userAuth
+        .apiFetch<Activity>(`/invitations/${id}/activity`)
+        .then(
+          (activity) => setData(activity),
+          (err) => setError(err instanceof Error ? err.message : "Không thể tải dữ liệu"),
+        )
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  const load = (id: string) => {
     setLoading(true);
     setError(null);
-    try {
-      setData(await userAuth.apiFetch<Activity>(`/invitations/${id}/activity`));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải dữ liệu");
-    } finally {
-      setLoading(false);
+    void fetchActivity(id);
+  };
+
+  // Mở thiệp khác (hoặc đóng ngăn kéo): cập nhật trạng thái ngay khi render, effect bên dưới chỉ việc gọi API
+  const [prevId, setPrevId] = useState<string | null>(null);
+  if (prevId !== invitationId) {
+    setPrevId(invitationId);
+    if (invitationId) {
+      setLoading(true);
+      setError(null);
+    } else {
+      setData(null);
     }
-  }, []);
+  }
 
   useEffect(() => {
-    if (invitationId) void load(invitationId);
-    else setData(null);
-  }, [invitationId, load]);
+    if (invitationId) void fetchActivity(invitationId);
+  }, [invitationId, fetchActivity]);
 
   const toggleWish = async (wishId: string, isHidden: boolean) => {
     if (!data) return;
@@ -96,7 +114,7 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
     try {
       await userAuth.apiFetch(`/wishes/${wishId}/hidden`, { method: "PATCH", body: JSON.stringify({ isHidden }) });
     } catch {
-      if (invitationId) void load(invitationId);
+      if (invitationId) load(invitationId);
     }
   };
 

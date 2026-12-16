@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { userAuth, type PlanTierName } from "@/lib/auth";
 
@@ -239,31 +239,53 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Luôn gọi loader mới nhất mà không phải chạy lại effect mỗi lần render (ref chỉ được ghi sau khi commit)
   const loaderRef = useRef(loader);
-  loaderRef.current = loader;
+  useLayoutEffect(() => {
+    loaderRef.current = loader;
+  });
 
-  const run = useCallback(async () => {
+  // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
+  const load = useCallback(
+    () =>
+      Promise.resolve()
+        .then(() => loaderRef.current())
+        .then(
+          (result) => setData(result),
+          (err) => {
+            if (isAuthError(err)) {
+              toLogin();
+              return;
+            }
+            setError(errorText(err));
+          },
+        )
+        .finally(() => setLoading(false)),
+    [toLogin],
+  );
+
+  // deps (hoặc `load`, vốn chỉ đổi theo toLogin) đổi thì tải lại: chuyển về trạng thái đang tải ngay khi render,
+  // effect bên dưới chỉ việc gọi API
+  const reloadKeys = [toLogin, ...deps];
+  const [prevKeys, setPrevKeys] = useState(reloadKeys);
+  if (prevKeys.length !== reloadKeys.length || prevKeys.some((key, i) => !Object.is(key, reloadKeys[i]))) {
+    setPrevKeys(reloadKeys);
     setLoading(true);
     setError(null);
-    try {
-      setData(await loaderRef.current());
-    } catch (err) {
-      if (isAuthError(err)) {
-        toLogin();
-        return;
-      }
-      setError(errorText(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [toLogin]);
+  }
 
   useEffect(() => {
-    void run();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, ...deps]);
+  }, [load, ...deps]);
 
-  return { data, setData, loading, error, reload: run };
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return load();
+  }, [load]);
+
+  return { data, setData, loading, error, reload };
 }
 
 // Định dạng
