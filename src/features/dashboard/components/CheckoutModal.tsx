@@ -20,7 +20,7 @@ interface CheckoutModalProps {
   onPaid: (order: SubscriptionCheckout) => void;
 }
 
-const InfoRow: React.FC<{ label: string; value: string; copy?: boolean; strong?: boolean }> = ({
+export const InfoRow: React.FC<{ label: string; value: string; copy?: boolean; strong?: boolean }> = ({
   label,
   value,
   copy,

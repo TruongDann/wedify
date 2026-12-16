@@ -2,6 +2,7 @@ import { Injectable, Logger, ServiceUnavailableException, UnauthorizedException 
 import { ConfigService } from '@nestjs/config';
 import { BankTransactionStatus } from '@prisma/client';
 import { timingSafeEqual } from 'crypto';
+import { ADDON_CODE_PREFIX, AddonsService } from '../addons/addons.service';
 import { HeartsService } from '../hearts/hearts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionsService, type BankSettleResult } from '../subscriptions/subscriptions.service';
@@ -22,9 +23,9 @@ export interface SepayWebhookPayload {
   referenceCode?: string | null;
 }
 
-// Ma don Wedify: goi WDP + 8 hex (SubscriptionsService), nap tim WD + 10 hex (HeartsService).
-// Thu ma goi truoc - "WDP" khong bao gio khop mau nap tim vi P khong phai ky tu hex.
-const CODE_PATTERNS = [/WDP[0-9A-F]{8}/g, /WD[0-9A-F]{10}/g];
+// Ma don Wedify: goi WDP + 8 hex (SubscriptionsService), Add-on WDS + 8 hex (AddonsService), nap tim WD + 10 hex
+// (HeartsService). "WDP" / "WDS" khong bao gio khop mau nap tim vi P, S khong phai ky tu hex.
+const CODE_PATTERNS = [/WDP[0-9A-F]{8}/g, /WDS[0-9A-F]{8}/g, /WD[0-9A-F]{10}/g];
 
 /** Tim cac ma don trong noi dung chuyen khoan. Ngan hang hay chen dau cach/gach/cham hoac doi chu hoa. */
 export const extractPaymentCodes = (...texts: (string | null | undefined)[]) => {
@@ -51,6 +52,7 @@ export class SepayService {
     private config: ConfigService,
     private subscriptions: SubscriptionsService,
     private hearts: HeartsService,
+    private addons: AddonsService,
   ) {}
 
   /** SePay (xac thuc "API Key") gui header `Authorization: Apikey <key>` */
@@ -91,16 +93,19 @@ export class SepayService {
     const codes = extractPaymentCodes(payload.code, content, payload.description);
 
     let status: BankTransactionStatus = BankTransactionStatus.UNMATCHED;
-    let matched: { type: 'SUBSCRIPTION' | 'HEART_TOPUP'; id: string; code: string } | null = null;
+    let matched: { type: 'SUBSCRIPTION' | 'ADDON' | 'HEART_TOPUP'; id: string; code: string } | null = null;
     for (const code of codes) {
-      const isSubscription = code.startsWith('WDP');
+      const type = code.startsWith('WDP') ? 'SUBSCRIPTION' : code.startsWith(ADDON_CODE_PREFIX) ? 'ADDON' : 'HEART_TOPUP';
       // Moi buoc settle tu idempotent (khoa theo trang thai don) nen goi lai an toan khi SePay gui dong thoi
-      const result: BankSettleResult = isSubscription
-        ? await this.subscriptions.settleFromBankTransfer(code, amount)
-        : await this.hearts.settleTopupFromBankTransfer(code, amount);
+      const result: BankSettleResult =
+        type === 'SUBSCRIPTION'
+          ? await this.subscriptions.settleFromBankTransfer(code, amount)
+          : type === 'ADDON'
+            ? await this.addons.settleFromBankTransfer(code, amount)
+            : await this.hearts.settleTopupFromBankTransfer(code, amount);
       if (result.status === 'NOT_FOUND') continue;
       status = BankTransactionStatus[result.status];
-      matched = { type: isSubscription ? 'SUBSCRIPTION' : 'HEART_TOPUP', id: result.id, code };
+      matched = { type, id: result.id, code };
       break;
     }
 

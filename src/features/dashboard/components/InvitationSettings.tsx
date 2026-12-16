@@ -23,6 +23,7 @@ import {
   type Invitation,
 } from "@/features/dashboard/api";
 import { useDashboardSession } from "@/features/dashboard/session";
+import { effectiveLimits } from "@/features/dashboard/addons";
 import { Card } from "@/features/dashboard/ui";
 import { SlugSettings } from "@/features/dashboard/components/SlugSettings";
 
@@ -168,12 +169,12 @@ export function InvitationSettings({
     }
   };
 
-  // Lượt xem: tổng các thiệp của tài khoản so với hạn mức gói
+  // Lượt xem: tổng các thiệp của tài khoản so với hạn mức (gói + mua thêm)
   const accountViews = (all ?? []).reduce(
     (sum, item) => sum + (item.viewCount ?? 0),
     0,
   );
-  const maxViews = me?.plan?.maxViews ?? 0;
+  const maxViews = effectiveLimits(me).maxViews ?? 0;
   const viewsPercent = maxViews ? (accountViews / maxViews) * 100 : 0;
 
   // Thời hạn: từ ngày tạo tới expiresAt (đặt khi xuất bản theo gói)

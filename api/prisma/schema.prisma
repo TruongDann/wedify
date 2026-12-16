@@ -95,6 +95,11 @@ model User {
   plan          Plan?     @relation(fields: [planId], references: [id])
   planExpiresAt DateTime?
 
+  // Han muc mua them (Add-on), cong vao han muc cua goi; khong het han cung goi
+  bonusViews       Int @default(0)
+  bonusImages      Int @default(0)
+  bonusInvitations Int @default(0)
+
   // Nguoi dung tu yeu cau xoa tai khoan; du lieu bi xoa vinh vien sau 30 ngay (huy duoc truoc thoi han)
   deletionRequestedAt DateTime?
 
@@ -110,6 +115,7 @@ model User {
   wallet            Wallet?
   heartTopups       HeartTopup[]
   subscriptions     Subscription[]
+  addonPurchases    AddonPurchase[]
   affiliate         AffiliatePartner?
   feedbacks         Feedback[]
   templateFavorites TemplateFavorite[]
@@ -202,6 +208,53 @@ model Subscription {
 
   @@index([userId, createdAt])
   @@map("subscriptions")
+}
+
+// =============================================================================
+// ADD-ON - mua them han muc ngoai goi (ROADMAP #11), thanh toan chuyen khoan nhu goi
+// =============================================================================
+
+enum AddonKind {
+  VIEWS // + luot xem (cong vao maxViews)
+  IMAGES // + anh moi thiep (cong vao maxImages)
+  INVITATIONS // + so thiep (cong vao maxInvitations)
+  MONTHS // + thang: gia han goi tra phi dang dung va thoi gian luu cac thiep da dang
+}
+
+model Addon {
+  id        String    @id @default(uuid())
+  code      String    @unique // vd "views-5000"
+  kind      AddonKind
+  amount    Int // so luot / anh / thiep / thang
+  price     Int // VND
+  badge     String? // "Phổ biến" | "Tiết kiệm"
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  purchases AddonPurchase[]
+
+  @@index([kind, sortOrder])
+  @@map("addons")
+}
+
+model AddonPurchase {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  addonId       String
+  addon         Addon         @relation(fields: [addonId], references: [id])
+  // Chep lai luc mua: doi gia / so luong sau nay khong anh huong don cu
+  kind          AddonKind
+  amount        Int
+  price         Int
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentCode   String?       @unique
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("addon_purchases")
 }
 
 // =============================================================================
@@ -566,7 +619,7 @@ model BankTransaction {
   referenceCode   String?
   transactionDate String?
   paymentCode     String?
-  matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP"
+  matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP" | "ADDON"
   matchedId       String?
   status          BankTransactionStatus
   createdAt       DateTime              @default(now())

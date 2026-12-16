@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { AddonsModule } from './addons/addons.module';
 import { AffiliatesModule } from './affiliates/affiliates.module';
 import { AuthModule } from './auth/auth.module';
 import { ComponentsModule } from './components/components.module';
@@ -32,6 +33,7 @@ import { TemplateFavoritesModule } from './template-favorites/template-favorites
     UsersModule,
     PlansModule,
     SubscriptionsModule,
+    AddonsModule,
     PaymentsModule,
     TemplatesModule,
     ComponentsModule,

@@ -33,6 +33,10 @@ export interface Me {
   createdAt?: string;
   plan?: PlanInfo | null;
   planExpiresAt?: string | null;
+  /** Hạn mức mua thêm (Add-on), cộng vào hạn mức gói: dùng `effectiveLimits` trong `addons.ts` */
+  bonusViews?: number;
+  bonusImages?: number;
+  bonusInvitations?: number;
   /** Đã có mật khẩu đăng nhập bằng email chưa (tài khoản chỉ đăng ký bằng Google/Facebook thì chưa) */
   hasPassword?: boolean;
   /** Mạng xã hội đã liên kết: "google" | "facebook" */

@@ -98,9 +98,11 @@ export class InvitationsService {
     const ownedCount = await this.prisma.invitation.count({
       where: { userId },
     });
-    if (user.plan && ownedCount >= user.plan.maxInvitations) {
+    // Han muc = goi + so thiep mua them (Add-on)
+    const maxInvitations = user.plan ? user.plan.maxInvitations + user.bonusInvitations : null;
+    if (user.plan && maxInvitations !== null && ownedCount >= maxInvitations) {
       throw new BadRequestException(
-        `Gói ${user.plan.name} chỉ cho phép tạo tối đa ${user.plan.maxInvitations} thiệp. Vui lòng nâng cấp gói.`,
+        `Tài khoản chỉ được tạo tối đa ${maxInvitations} thiệp. Nâng cấp gói hoặc mua thêm thiệp để tạo tiếp.`,
       );
     }
 
