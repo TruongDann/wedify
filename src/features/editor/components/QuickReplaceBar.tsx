@@ -12,6 +12,8 @@ interface QuickReplaceBarProps {
   elements: EditorElement[];
   /** Cuộn khung canvas tới phần tử vừa chọn */
   onFocusElement?: (element: EditorElement) => void;
+  /** Mở sẵn danh sách ảnh (mặc định có; điện thoại để thu gọn cho đỡ che thiệp). */
+  defaultOpen?: boolean;
 }
 
 // Lề ngang khi thu gọn (px), như px-3.5 để nút không sát mép bo tròn
@@ -51,12 +53,13 @@ const ImageThumbnail: React.FC<ImageThumbnailProps> = ({
 export const QuickReplaceBar: React.FC<QuickReplaceBarProps> = ({
   elements,
   onFocusElement,
+  defaultOpen = true,
 }) => {
   const imageElements = elements.filter(
     (el) => el.type === "image",
   ) as ImageElement[];
 
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   // Khi thu gọn, khung co vừa khít nút tiêu đề (đo thật, tránh dư khoảng trắng)
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [collapsedWidth, setCollapsedWidth] = useState<number>();

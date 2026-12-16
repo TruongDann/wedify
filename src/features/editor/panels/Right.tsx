@@ -3,6 +3,7 @@
 import React, { useState, useCallback } from "react";
 import { App, Button } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
+import { X } from "lucide-react";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import {
   TextElement,
@@ -75,6 +76,10 @@ interface RightProps {
   onStatusChange?: (status: string) => void;
   onPreviewImageChange?: (image: string) => void;
   onSwitchToImageTab?: () => void;
+  /** Thay lớp kích thước/viền mặc định của khung (dùng khi panel là lớp phủ hoặc bảng trượt). */
+  className?: string;
+  /** Có thì hiện nút đóng ở đầu panel (tablet / điện thoại). */
+  onClose?: () => void;
 }
 
 // ==================== Main Component ====================
@@ -90,6 +95,8 @@ const Right: React.FC<RightProps> = ({
   onStatusChange,
   onPreviewImageChange,
   onSwitchToImageTab,
+  className = "w-[350px] border-l border-line",
+  onClose,
 }) => {
   const { elements, selectedElementId, updateElement, deleteElement } =
     useEditorStore();
@@ -677,13 +684,25 @@ const Right: React.FC<RightProps> = ({
   // ==================== Main Render ====================
 
   return (
-    <aside className="w-[350px] bg-white border-l border-line flex flex-col shrink-0 overflow-hidden h-full">
+    <aside className={`${className} bg-white flex flex-col shrink-0 overflow-hidden h-full`}>
       {/* Header */}
-      <header key={`head-${header.title}`} className="px-4 pt-4 pb-1 shrink-0 editor-fade-in">
-        <p className="text-[13px] leading-5 text-ink-3">{header.eyebrow}</p>
-        <h2 className="text-base font-semibold leading-6 text-ink">
-          {header.title}
-        </h2>
+      <header className="flex shrink-0 items-start gap-2 px-4 pt-4 pb-1">
+        <div key={`head-${header.title}`} className="min-w-0 flex-1 editor-fade-in">
+          <p className="text-[13px] leading-5 text-ink-3">{header.eyebrow}</p>
+          <h2 className="text-base font-semibold leading-6 text-ink">
+            {header.title}
+          </h2>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng bảng thuộc tính"
+            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-muted"
+          >
+            <X size={18} />
+          </button>
+        )}
       </header>
 
       {/* Content */}
