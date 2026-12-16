@@ -49,6 +49,13 @@ export class GuestsController {
     return this.guestsService.bulkCreate(invitationId, user.sub, dto);
   }
 
+  /** Hạn mức khách mời của thiệp theo gói của chủ thiệp: { used, limit (null = không giới hạn), planName, planTier } */
+  @ApiBearerAuth()
+  @Get('invitations/:invitationId/guests/quota')
+  quota(@Param('invitationId') invitationId: string, @CurrentUser() user: JwtPayload) {
+    return this.guestsService.quota(invitationId, user.sub);
+  }
+
   @ApiBearerAuth()
   @Get('invitations/:invitationId/guests')
   findAll(

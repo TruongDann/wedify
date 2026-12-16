@@ -48,7 +48,7 @@ export class RsvpService {
     }
 
     const guest = await this.prisma.guest.create({
-      data: { invitationId: invitation.id, name: dto.name.trim() },
+      data: { invitationId: invitation.id, name: dto.name.trim(), selfRegistered: true },
     });
 
     const rsvp = await this.prisma.rsvp.create({

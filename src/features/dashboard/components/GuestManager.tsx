@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   App,
   AutoComplete,
@@ -32,6 +33,7 @@ import {
   Search,
   Trash2,
   Upload as UploadIcon,
+  UsersRound,
 } from "lucide-react";
 import {
   api,
@@ -39,7 +41,7 @@ import {
   formatRelative,
   useDashboardQuery,
 } from "@/features/dashboard/api";
-import { EmptyState, ErrorState, StatRow } from "@/features/dashboard/ui";
+import { Callout, EmptyState, ErrorState, StatRow, UsageMeter } from "@/features/dashboard/ui";
 import { Chip } from "@/features/editor/panels/left/ui";
 import {
   INVITE_TEMPLATES,
@@ -58,6 +60,8 @@ interface Guest {
   group?: GuestGroup | null;
   note?: string | null;
   personalizedToken: string;
+  /** Khách tự xác nhận qua link chung: không tính vào hạn mức khách của gói */
+  selfRegistered?: boolean;
   createdAt?: string;
   sentAt?: string | null;
   viewedAt?: string | null;
@@ -67,6 +71,14 @@ interface Guest {
     respondedAt?: string | null;
     note?: string | null;
   } | null;
+}
+
+/** Hạn mức khách mời của thiệp theo gói của chủ thiệp (GET /invitations/:id/guests/quota) */
+interface GuestQuota {
+  used: number;
+  /** null = không giới hạn */
+  limit: number | null;
+  planName: string | null;
 }
 
 interface GuestInput {
@@ -247,6 +259,30 @@ export function GuestManager({
     [invitationId],
   );
   const guests = useMemo(() => data ?? [], [data]);
+  const router = useRouter();
+  const { data: quota } = useDashboardQuery(
+    () => api<GuestQuota>(`/invitations/${invitationId}/guests/quota`),
+    [invitationId],
+  );
+  // Đếm lại từ danh sách đang hiện để thêm / xoá khách là thanh hạn mức đổi ngay
+  const quotaUsed = guests.filter((g) => !g.selfRegistered).length;
+  const quotaLimit = quota?.limit ?? null;
+  const quotaLeft = quotaLimit === null ? Infinity : Math.max(0, quotaLimit - quotaUsed);
+  const limitText = quota?.planName
+    ? `Gói ${quota.planName} cho tối đa ${quotaLimit} khách mời mỗi thiệp.`
+    : `Gói hiện tại cho tối đa ${quotaLimit} khách mời mỗi thiệp.`;
+
+  // Đã đủ khách của gói: mời nâng cấp thay vì mở form để rồi báo lỗi
+  const whenRoom = (action: () => void) => () => {
+    if (quotaLeft > 0) return action();
+    modal.confirm({
+      title: "Thiệp đã đủ khách mời",
+      content: `${limitText} Nâng cấp gói để thêm khách có link riêng; khách vẫn tự xác nhận được qua link chung của thiệp.`,
+      okText: "Xem các gói",
+      cancelText: "Để sau",
+      onOk: () => router.push("/dashboard/plan"),
+    });
+  };
 
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<"ALL" | GuestGroup>("ALL");
@@ -366,6 +402,13 @@ export function GuestManager({
   };
 
   const importGuests = async (list: GuestInput[]) => {
+    if (list.length > quotaLeft) {
+      throw new Error(
+        quotaLeft === 0
+          ? `${limitText} Nâng cấp gói để thêm khách.`
+          : `${limitText} Thiệp này chỉ còn thêm được ${quotaLeft} khách, danh sách có ${list.length} khách.`,
+      );
+    }
     await api(`/invitations/${invitationId}/guests/bulk`, {
       method: "POST",
       body: JSON.stringify({ guests: list }),
@@ -392,6 +435,28 @@ export function GuestManager({
           },
         ]}
       />
+
+      {quotaLimit !== null && (
+        <div className="mb-4 flex flex-col gap-3">
+          <div className="rounded-2xl border border-line bg-white px-5 py-4">
+            <UsageMeter icon={UsersRound} label="Khách mời có link riêng" used={quotaUsed} limit={quotaLimit} />
+            <p className="mt-2 mb-0 text-xs text-ink-3">Khách tự xác nhận qua link chung của thiệp không tính vào hạn mức.</p>
+          </div>
+          {quotaUsed >= quotaLimit * 0.8 && (
+            <Callout
+              action={
+                <Button size="small" shape="round" onClick={() => router.push("/dashboard/plan")}>
+                  Nâng cấp gói
+                </Button>
+              }
+            >
+              {quotaLeft === 0
+                ? `${limitText} Nâng cấp để thêm khách có link riêng.`
+                : `${limitText} Thiệp này còn thêm được ${quotaLeft} khách.`}
+            </Callout>
+          )}
+        </div>
+      )}
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-col gap-2 sm:flex-row">
@@ -421,7 +486,7 @@ export function GuestManager({
           <Button
             shape="round"
             icon={<UploadIcon size={16} />}
-            onClick={() => setImportOpen(true)}
+            onClick={whenRoom(() => setImportOpen(true))}
           >
             Nhập danh sách
           </Button>
@@ -429,7 +494,7 @@ export function GuestManager({
             type="primary"
             shape="round"
             icon={<Plus size={16} />}
-            onClick={() => setEditing("new")}
+            onClick={whenRoom(() => setEditing("new"))}
           >
             Thêm khách
           </Button>
