@@ -21,6 +21,7 @@ import {
 } from "@/features/editor/components";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
 import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
+import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats";
 import { userAuth } from "@/lib/auth";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import ElementToolbar from "@/features/editor/components/ElementToolbar";
@@ -154,6 +155,7 @@ const EditorPage: React.FC = () => {
     useEditorStore
       .getState()
       .loadTemplate(template.elements.map(withTemplateDefaults), { ...template.canvasSettings, isMusicPlaying: false });
+    void recordTemplateStat(template.id, "use");
     params.delete("template");
     const query = params.toString();
     window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);

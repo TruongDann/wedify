@@ -778,7 +778,7 @@ export default function PublicInvitationPage() {
   const mapHref = location || address || profile.mapUrl ? mapTarget() : "";
   // "Dùng mẫu này": về đúng mẫu nếu thiệp tạo từ mẫu có sẵn, không thì mở thư viện mẫu.
   const templateId: string | undefined = [profile.templateId, invitation.templateId].find((id): id is string => typeof id === "string" && Boolean(getEditorTemplate(id)));
-  const templateHref = templateId ? editorTemplateHref(templateId) : "/dashboard/templates";
+  const templateHref = templateId ? editorTemplateHref(templateId) : "/templates";
 
   // Hộp lời chúc nổi (mobile): tối đa 3 lời chúc gần nhất, xoay vòng trong 10 lời chúc mới nhất.
   const bubbleWishes = (() => {

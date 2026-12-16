@@ -23,6 +23,7 @@ import { AdminModule } from './admin/admin.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { TemplateFavoritesModule } from './template-favorites/template-favorites.module';
+import { TemplateStatsModule } from './template-stats/template-stats.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { TemplateFavoritesModule } from './template-favorites/template-favorites
     UploadsModule,
     FeedbackModule,
     TemplateFavoritesModule,
+    TemplateStatsModule,
   ],
   providers: [
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao

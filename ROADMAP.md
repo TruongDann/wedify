@@ -77,6 +77,8 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 
 ### Giai đoạn 1 – Lõi thiệp cưới (3–4 tuần)
 
+> Tiến độ 2026-12-14: xong khung **Kho mẫu** (#1) và **Trang chi tiết mẫu** (#2): `/templates`, `/templates/[id]`, `/templates/[id]/preview`, lọc/sắp xếp/tìm theo mã, `template_stats` (xem/dùng) + lượt thích. Thông tin mẫu khai báo trong code (`code`, `tier`, `description`, `publishedAt`), không dùng bảng `Template`. Có 2 mẫu cưới (W001 Kỷ vật ngà, W002 Vườn ô liu); còn thiếu 10 mẫu cưới + 3 sinh nhật + 2 sự kiện.
+
 | Việc | Frontend | Backend | Assets |
 |---|---|---|---|
 | **Kho mẫu** (#1) | Thư viện mẫu: chip danh mục, lọc gói, sắp xếp (đề xuất / mới / phổ biến), tìm theo tên + mã mẫu, thẻ có nhãn gói + lượt xem/thích | Thêm `code`, `viewCount`, `useCount`, `likeCount`, `description`, `features Json` cho `Template`; seed danh mục mới | Mỗi mẫu: ảnh nền, khung, hoạ tiết (mục 6.2). Mục tiêu đợt đầu: **12 mẫu cưới + 3 sinh nhật + 2 sự kiện** |

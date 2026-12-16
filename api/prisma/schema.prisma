@@ -621,7 +621,19 @@ model TemplateFavorite {
   createdAt   DateTime @default(now())
 
   @@unique([userId, templateKey])
+  @@index([templateKey])
   @@map("template_favorites")
+}
+
+// Lượt xem / lượt dùng của mẫu thiệp. Mẫu khai báo trong code web nên khoá theo mã mẫu;
+// lượt thích đếm từ template_favorites.
+model TemplateStat {
+  templateKey String   @id @db.VarChar(100)
+  viewCount   Int      @default(0)
+  useCount    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@map("template_stats")
 }
 
 // Duong dan cu cua thiep sau khi chu thiep doi slug: link da gui cho khach van mo duoc

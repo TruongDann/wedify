@@ -7,7 +7,7 @@ import { Drawer } from "antd";
 import { Mail, Menu, Search, Sparkles } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "/dashboard/templates", label: "Mẫu thiệp" },
+  { href: "/templates", label: "Mẫu thiệp" },
   { href: "/editor", label: "Trình thiết kế" },
   { href: "/#products", label: "Sản phẩm" },
   { href: "/pricing", label: "Bảng giá" },
