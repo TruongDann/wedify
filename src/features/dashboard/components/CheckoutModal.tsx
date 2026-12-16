@@ -6,6 +6,7 @@ import { CircleCheck, Copy, FlaskConical, Loader2, QrCode } from "lucide-react";
 import type { PlanTierName } from "@/lib/auth";
 import { api, errorText, formatDate, formatVnd, PLAN_NAME, type SubscriptionCheckout } from "@/features/dashboard/api";
 import { Callout, ErrorState } from "@/features/dashboard/ui";
+import { legalHref } from "@/features/legal/links";
 
 const POLL_MS = 4000;
 
@@ -220,6 +221,17 @@ export function CheckoutModal({ tier, renew, onClose, onPaid }: CheckoutModalPro
               Ghi đúng nội dung <span className="font-semibold">{order.paymentCode}</span> để gói được kích hoạt tự động.
               Đơn giữ trong 24 giờ.
             </Callout>
+            <p className="mt-2 mb-0 text-xs leading-5 text-ink-3">
+              Khi thanh toán, bạn đồng ý với{" "}
+              <a href={legalHref("dieu-khoan-dich-vu")} target="_blank" rel="noreferrer" className="text-link! hover:underline">
+                Điều khoản dịch vụ
+              </a>{" "}
+              và{" "}
+              <a href={legalHref("chinh-sach-hoan-tien")} target="_blank" rel="noreferrer" className="text-link! hover:underline">
+                Chính sách hoàn tiền
+              </a>{" "}
+              của Wedify.
+            </p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

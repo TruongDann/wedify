@@ -6,6 +6,7 @@ import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
 import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
+import { legalHref } from "@/features/legal/links";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
@@ -81,6 +82,17 @@ export default function RegisterPage() {
           <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2!">
             Tạo tài khoản
           </Button>
+          <p className="mt-3 mb-0 text-center text-xs leading-5 text-ink-3">
+            Khi tạo tài khoản, bạn đồng ý với{" "}
+            <Link href={legalHref("dieu-khoan-dich-vu")} className="text-link! hover:underline">
+              Điều khoản dịch vụ
+            </Link>{" "}
+            và{" "}
+            <Link href={legalHref("chinh-sach-bao-mat")} className="text-link! hover:underline">
+              Chính sách bảo mật
+            </Link>
+            .
+          </p>
         </Form>
 
         <div className="mt-5 text-center text-sm text-slate-500">
