@@ -1752,6 +1752,56 @@
           }
         }
       ]
+    },
+    {
+      "name": "Wedding profile (Hồ sơ cưới)",
+      "description": "Hồ sơ cưới của tài khoản đang đăng nhập (1 tài khoản – 1 hồ sơ). Trình thiết kế dùng để điền vào thiệp.",
+      "item": [
+        {
+          "name": "Xem hồ sơ cưới",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/me/wedding-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "wedding-profile"
+              ]
+            },
+            "description": "Chưa có thì trả về hồ sơ trống (updatedAt = null)."
+          }
+        },
+        {
+          "name": "Lưu hồ sơ cưới",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/me/wedding-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "wedding-profile"
+              ]
+            },
+            "description": "Tạo hoặc cập nhật. Trường không gửi giữ nguyên; ceremonies / giftAccounts gửi thì thay cả danh sách. Ngày giờ dạng YYYY-MM-DDTHH:mm (giờ địa phương).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brideName\": \"Minh Anh\",\n  \"groomName\": \"Hoàng Nam\",\n  \"brideFather\": \"Nguyễn Văn An\",\n  \"brideMother\": \"Trần Thị Bình\",\n  \"groomFather\": \"Lê Văn Cường\",\n  \"groomMother\": \"Phạm Thị Dung\",\n  \"weddingDate\": \"2027-12-18T17:30\",\n  \"ceremonies\": [\n    {\n      \"name\": \"Lễ vu quy\",\n      \"time\": \"2027-12-18T09:00\",\n      \"place\": \"Tư gia nhà gái\",\n      \"address\": \"Số 25 Nghi Tàm, Tây Hồ, Hà Nội\"\n    },\n    {\n      \"name\": \"Tiệc cưới\",\n      \"time\": \"2027-12-18T17:30\",\n      \"place\": \"Nhà hàng Vườn Ô Liu\",\n      \"address\": \"Số 18 Xuân Diệu, Tây Hồ, Hà Nội\"\n    }\n  ],\n  \"giftAccounts\": [\n    {\n      \"side\": \"bride\",\n      \"bankCode\": \"VCB\",\n      \"accountNumber\": \"0123456789\",\n      \"accountName\": \"NGUYEN MINH ANH\"\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
     }
   ]
 }

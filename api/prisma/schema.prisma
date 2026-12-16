@@ -113,6 +113,7 @@ model User {
   affiliate         AffiliatePartner?
   feedbacks         Feedback[]
   templateFavorites TemplateFavorite[]
+  weddingProfile    WeddingProfile?
 
   @@map("users")
 }
@@ -647,4 +648,27 @@ model InvitationSlugAlias {
 
   @@index([invitationId])
   @@map("invitation_slug_aliases")
+}
+
+// Hồ sơ cưới: nhập một lần, trình thiết kế điền vào thiệp (tên, gia đình, các lễ, tài khoản mừng).
+// Ngày giờ dạng "YYYY-MM-DDTHH:mm" theo giờ địa phương, giống eventDate của tiện ích lịch / đếm ngược.
+model WeddingProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brideName    String   @default("") @db.VarChar(100)
+  groomName    String   @default("") @db.VarChar(100)
+  brideFather  String   @default("") @db.VarChar(100)
+  brideMother  String   @default("") @db.VarChar(100)
+  groomFather  String   @default("") @db.VarChar(100)
+  groomMother  String   @default("") @db.VarChar(100)
+  weddingDate  String   @default("") @db.VarChar(16)
+  // [{ name, time, place, address }]
+  ceremonies   Json?
+  // [{ side: "bride" | "groom", bankCode, accountNumber, accountName }]
+  giftAccounts Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("wedding_profiles")
 }

@@ -24,6 +24,7 @@ import { UploadsModule } from './uploads/uploads.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { TemplateFavoritesModule } from './template-favorites/template-favorites.module';
 import { TemplateStatsModule } from './template-stats/template-stats.module';
+import { WeddingProfileModule } from './wedding-profile/wedding-profile.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { TemplateStatsModule } from './template-stats/template-stats.module';
     FeedbackModule,
     TemplateFavoritesModule,
     TemplateStatsModule,
+    WeddingProfileModule,
   ],
   providers: [
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao
