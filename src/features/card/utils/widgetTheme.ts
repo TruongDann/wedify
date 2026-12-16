@@ -11,6 +11,8 @@ export interface CardTheme {
   accent: string;
   /** Nền sáng của thẻ (pha từ màu nền thiệp) */
   paper: string;
+  /** Màu nào đọc được từ thiệp; false = đang dùng màu mặc định */
+  found?: { text: boolean; accent: boolean };
 }
 
 const FALLBACK: CardTheme = { font: "Quicksand", text: "#333333", accent: "#c0394b", paper: "#ffffff" };
@@ -59,32 +61,41 @@ export const cardTheme = (elements: EditorElement[], canvasSettings: CanvasSetti
     if (el.type === "text") {
       const weight = Math.max(1, String(el.content ?? "").length);
       const color = normalizeHex(el.color);
-      // Chữ thường (không phải tiêu đề lớn / chữ ký) quyết định font và màu chữ
-      if (el.fontSize <= 26) {
-        add(fonts, el.fontFamily, weight);
-        if (color?.length === 7) add(texts, color, weight);
-      }
+      // Chữ thường (không phải tiêu đề lớn / chữ ký) quyết định font; màu chữ tính cả tiêu đề (nhẹ hơn)
+      if (el.fontSize <= 26) add(fonts, el.fontFamily, weight);
+      if (color?.length === 7) add(texts, color, el.fontSize <= 26 ? weight : weight / 2);
       if (color?.length === 7 && chroma(color) > 0.18) add(accents, color, weight);
     } else if (el.type === "shape") {
       const fill = normalizeHex(el.fill);
       if (fill?.length === 7 && chroma(fill) > 0.18 && luminance(fill) < 0.8) add(accents, fill, 20);
-    } else if (el.type === "widget") {
-      // Tiện ích có sẵn của mẫu là gợi ý mạnh nhất
+    } else if (el.type === "widget" && presetsApply(el.widget)) {
+      // Tiện ích có sẵn của mẫu là gợi ý mạnh nhất (phong bì, hiệu ứng hạt không có chữ nên bỏ qua)
       add(fonts, el.fontFamily, 200);
       const accent = normalizeHex(el.accentColor);
       if (accent?.length === 7 && chroma(accent) > 0.12) add(accents, accent, 400);
     }
   }
 
-  const text = top(texts) ?? FALLBACK.text;
+  const bg = normalizeHex(canvasSettings.backgroundColor);
+  const bgLight = bg?.length === 7 ? luminance(bg) : 1;
+  // Màu chữ chính: trong các màu dùng nhiều (≥ 10% lượng chữ), màu tương phản nhất với nền thiệp;
+  // chữ phụ (nhãn, chú thích) thường nhạt hơn nên không bị chọn dù nhiều chữ hơn
+  // Chữ không đọc được trên nền thiệp (chữ trắng đặt trên ảnh) không tính
+  for (const color of [...texts.keys()]) if (Math.abs(luminance(color) - bgLight) < 0.35) texts.delete(color);
+  const total = [...texts.values()].reduce((sum, w) => sum + w, 0);
+  const text =
+    [...texts.entries()]
+      .filter(([, w]) => w >= total * 0.1)
+      .sort((a, b) => Math.abs(luminance(b[0]) - bgLight) - Math.abs(luminance(a[0]) - bgLight))[0]?.[0] ??
+    FALLBACK.text;
   // Màu nhấn: màu có sắc độ dùng nhiều nhất, khác màu chữ; không có thì dùng màu chữ nếu đủ đậm
   accents.delete(text);
+  const foundAccent = accents.size > 0;
   const accent = top(accents) ?? (luminance(text) < 0.45 && chroma(text) > 0.1 ? text : FALLBACK.accent);
 
-  const bg = normalizeHex(canvasSettings.backgroundColor);
-  const paper = bg?.length === 7 && luminance(bg) > 0.7 ? mix(bg, 0.55) : FALLBACK.paper;
+  const paper = bg?.length === 7 && bgLight > 0.7 ? mix(bg, 0.55) : FALLBACK.paper;
 
-  return { font: top(fonts) ?? FALLBACK.font, text, accent, paper };
+  return { font: top(fonts) ?? FALLBACK.font, text, accent, paper, found: { text: total > 0, accent: foundAccent } };
 };
 
 // ---------------------------------------------------------------------------
