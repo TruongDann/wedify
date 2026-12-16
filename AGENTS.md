@@ -56,3 +56,6 @@ When the user asks to "up", "đẩy", "push", "ship" or "tạo PR" for a change,
   commit without Actions or merging via `npm run deploy:server -- -Ref <branch>` (`scripts/deploy-server.ps1`).
   It builds the images locally with Docker Desktop, streams them over SSH, backs up the DB, runs `docker compose up --wait`
   (Prisma migrations run on API start), rolls back on failure and smoke-tests the URLs. `-DryRun` builds only.
+- `.github/workflows/deploy.yml` – on push to `main` (or manual run): builds the web/api images (`deploy/*.Dockerfile`),
+  pushes them to GHCR and deploys them on the self-hosted runner (`deploy/deploy.sh`, runner in `deploy/runner/`).
+  A release to `main` therefore also redeploys the self-hosted server.
