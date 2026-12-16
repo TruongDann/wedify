@@ -26,7 +26,8 @@ const buttonStyle = (el: WidgetElement): React.CSSProperties => ({
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
-  border: 0,
+  border: el.borderWidth ? `${el.borderWidth}px solid ${el.borderColor || el.color}` : 0,
+  boxSizing: "border-box",
   borderRadius: el.borderRadius,
   background: el.accentColor,
   color: el.color,
@@ -35,7 +36,7 @@ const buttonStyle = (el: WidgetElement): React.CSSProperties => ({
   fontWeight: 600,
   textDecoration: "none",
   cursor: "pointer",
-  boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+  boxShadow: el.shadow === false ? undefined : "0 2px 8px rgba(0,0,0,0.12)",
 });
 
 /** Nút gọi điện. */

@@ -197,7 +197,7 @@ const drawSparkle = (ctx: CanvasRenderingContext2D, color: string) => {
 };
 
 /** Vài biến thể màu cho mỗi loại để đàn hạt không đều tăm tắp */
-const buildSprites = (kind: FallingKind, base: string): { sharp: Sprite; soft: Sprite }[] => {
+export const buildSprites = (kind: FallingKind, base: string): { sharp: Sprite; soft: Sprite }[] => {
   const variants: string[] =
     kind === "confetti"
       ? CONFETTI_COLORS
@@ -267,13 +267,22 @@ interface FallingEffectLayerProps {
   effect: FallingEffect;
   /** Tỉ lệ thu nhỏ của thiệp đang hiển thị, để hạt to/nhỏ theo thiệp */
   scale?: number;
+  /** "up" = hạt bay lên (tiện ích hiệu ứng hạt) */
+  direction?: "down" | "up";
+  /** Nằm gọn trong khung cha (tiện ích) thay vì phủ cả thiệp và dính theo màn hình */
+  contained?: boolean;
 }
 
 /**
  * Lớp hiệu ứng rơi phủ trên thiệp. Đặt trong một khung position: relative —
  * lớp tự dính vào màn hình (sticky) khi cuộn và không chặn thao tác bấm.
  */
-export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, scale = 1 }) => {
+export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({
+  effect,
+  scale = 1,
+  direction = "down",
+  contained = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { kind, density, speed, color } = effect;
 
@@ -288,6 +297,7 @@ export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, 
     const sprites = buildSprites(kind, base);
     const physics = KIND_PHYSICS[kind];
     const unit = Math.max(scale, 0.6);
+    const up = direction === "up";
 
     let width = 0;
     let height = 0;
@@ -309,7 +319,11 @@ export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, 
       const size = physics.size * unit * (0.45 + 0.8 * z) * (0.85 + Math.random() * 0.3);
       return {
         x: Math.random() * width,
-        y: anywhere ? Math.random() * height : -size - Math.random() * height * 0.15,
+        y: anywhere
+          ? Math.random() * height
+          : up
+            ? height + size + Math.random() * height * 0.15
+            : -size - Math.random() * height * 0.15,
         z,
         size,
         vy: physics.fall * speed * (0.55 + 0.7 * z) * (0.85 + Math.random() * 0.3) * unit,
@@ -346,16 +360,16 @@ export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, 
       ctx.clearRect(0, 0, width, height);
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.y += p.vy * dt;
+        p.y += (up ? -p.vy : p.vy) * dt;
         p.x += wind * (0.4 + p.z) * dt;
         p.rotation += p.spin * dt;
         p.flip += p.flipSpeed * dt;
-        if (p.y - p.size > height || p.x < -p.size * 3 || p.x > width + p.size * 3) {
+        if ((up ? p.y + p.size < 0 : p.y - p.size > height) || p.x < -p.size * 3 || p.x > width + p.size * 3) {
           const next = spawn(false);
           // Gió thổi ngang thì sinh lại ở mép đón gió
           if (Math.abs(wind) > 20 && Math.random() < 0.4) {
             next.x = wind > 0 ? -next.size : width + next.size;
-            next.y = Math.random() * height * 0.7;
+            next.y = up ? height * 0.3 + Math.random() * height * 0.7 : Math.random() * height * 0.7;
           }
           next.z = p.z;
           particles[i] = next;
@@ -366,8 +380,9 @@ export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, 
         const sprite = p.z < 0.3 ? sprites[p.sprite].soft : sprites[p.sprite].sharp;
         let alpha = 0.35 + 0.6 * p.z;
         if (kind === "stars") alpha *= 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + p.phase));
-        // Mờ dần ở mép trên cho khỏi "mọc" ra đột ngột
-        alpha *= Math.min(1, (p.y + p.size) / (height * 0.06 + p.size));
+        // Mờ dần ở mép hạt xuất hiện cho khỏi "mọc" ra đột ngột
+        const fromEdge = up ? height - p.y : p.y;
+        alpha *= Math.min(1, (fromEdge + p.size) / (height * 0.06 + p.size));
 
         ctx.save();
         ctx.globalAlpha = Math.max(0, alpha);
@@ -405,13 +420,17 @@ export const FallingEffectLayer: React.FC<FallingEffectLayerProps> = ({ effect, 
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [kind, density, speed, color, scale]);
+  }, [kind, density, speed, color, scale, direction]);
 
   return (
-    <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
+    <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: contained ? undefined : 5 }}>
       <canvas
         ref={canvasRef}
-        style={{ position: "sticky", top: 0, display: "block", width: "100%", height: "min(100vh, 100%)" }}
+        style={
+          contained
+            ? { display: "block", width: "100%", height: "100%" }
+            : { position: "sticky", top: 0, display: "block", width: "100%", height: "min(100vh, 100%)" }
+        }
       />
     </div>
   );

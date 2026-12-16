@@ -8,6 +8,7 @@ import { useEditorStore } from "@/features/editor/store/editorStore";
 import { COLOR_PALETTE, GRADIENT_PALETTE } from "@/constants/colors";
 import { STOCK_IMAGES, stockThumb } from "@/constants/assets";
 import { PanelTabs, SectionTitle, Tile } from "./ui";
+import { BackgroundVideoPanel } from "./BackgroundVideoPanel";
 
 const CHECKER =
   "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)";
@@ -28,7 +29,7 @@ const fillStyle = (value: string): React.CSSProperties =>
 
 export const BackgroundTab: React.FC = () => {
   const { setCanvasSettings, canvasSettings } = useEditorStore();
-  const [bgSubTab, setBgSubTab] = useState<"color" | "image">("color");
+  const [bgSubTab, setBgSubTab] = useState<"color" | "image" | "video">("color");
 
   const bgColor = canvasSettings.backgroundColor || "#FFFFFF";
   const bgImage = canvasSettings.backgroundImage;
@@ -82,6 +83,7 @@ export const BackgroundTab: React.FC = () => {
   const tabs = [
     { key: "color" as const, label: "Màu nền" },
     { key: "image" as const, label: "Hình nền" },
+    { key: "video" as const, label: "Video" },
   ];
 
   return (
@@ -182,6 +184,8 @@ export const BackgroundTab: React.FC = () => {
             </section>
           </div>
         )}
+
+        {bgSubTab === "video" && <BackgroundVideoPanel />}
 
         {bgSubTab === "image" && (
           <div className="p-4 grid grid-cols-3 gap-2">

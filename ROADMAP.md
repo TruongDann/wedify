@@ -82,6 +82,8 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 > Tiến độ 2026-12-15: xong **Hồ sơ cưới** (#3): `/dashboard/wedding-profile`, `GET/PUT /me/wedding-profile` (bảng `wedding_profiles`), nút "Hồ sơ cưới" trên editor. Mã trong chữ theo kiểu `{khách mời}`: `{cô dâu}`, `{ngày cưới}`, `{giờ lễ 2}`… (viết hoa mã → chữ hoa); thiệp mẫu lưu khuôn trong `bindText`, tiện ích bản đồ/QR chọn nguồn bằng `bindProfile`. Ảnh minh hoạ `empty-wedding-profile` chưa làm.
 >
 > Tiến độ 2026-12-15: xong **Giới hạn khách mời theo gói** (#8): `Plan.maxGuestsPerInvitation` (Free 10, Basic 100, Premium không giới hạn), chặn 403 ở thêm / nhập khách, `GET /invitations/:id/guests/quota`; khách tự xác nhận qua link chung (`Guest.selfRegistered`) không tính và không bị chặn. Trang khách mời có thanh hạn mức + nhắc nâng cấp; trang Gói và Bảng giá có dòng khách mời.
+>
+> Tiến độ 2026-12-15: xong **Tiện ích mới** (#9): phong bì `envelope` (vẽ SVG, đổi màu giấy / lót / dấu sáp, nắp lật 3D khi cuộn tới hoặc khi khách chạm), hiệu ứng hạt `particle` (6 loại hạt, bay lên / rơi xuống trong một vùng, không chặn bấm), video nền `canvasSettings.backgroundVideo` (đầu thiệp hoặc phủ cả thiệp, độ rõ; `POST /uploads/videos` MP4/WEBM ≤ 30MB, phát có Range). Không cần ảnh phong bì của mục 6.3 nữa. Chưa làm: hạn mức video theo gói, video nền mẫu có sẵn.
 
 | Việc | Frontend | Backend | Assets |
 |---|---|---|---|
