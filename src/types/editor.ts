@@ -59,6 +59,8 @@ export interface TextElement extends BaseElement {
   content: string;
   /** Khuôn chữ có mã hồ sơ cưới (`{cô dâu} & {chú rể}`): nút "Hồ sơ cưới" điền lại `content` từ đây */
   bindText?: string;
+  /** "ceremony:2": nút chữ mở chỉ đường tới địa chỉ lễ thứ 2 trong hồ sơ cưới */
+  bindProfile?: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
