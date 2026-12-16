@@ -92,18 +92,18 @@ const archPhoto = (box: Box, src: string, caption: string, id: string) => {
 };
 
 /** Thẻ nỉ ô liu chữ kem cho từng lễ, con dấu sáp ở mép trên. */
-const eventCard = (x: number, y: number, title: string, time: string, date: string, place: string, id: string) => {
+const eventCard = (x: number, y: number, title: string, time: string, date: string, place: string, id: string, n: number) => {
   const from = elements.length;
   const w = 206;
   const h = 280;
   photo(asset("olive-felt"), [x, y, w, h], "slideUp", 0.2, { alt: "Giấy nỉ ô liu", borderRadius: round(14), shadow: SHADOW });
   shape("rectangle", [x + 10, y + 10, w - 20, h - 20], { fill: "transparent", stroke: "rgba(245,239,226,0.45)", strokeWidth: 1 }, "fadeIn", 0.3);
   ornament("wax-seal", [x + w / 2 - 28, y - 26, 56, 56], { shadow: SOFT_SHADOW }, 0.4);
-  text(title, [x, y + 52, w, 22], { font: LABEL, size: 13, color: CREAM, spacing: 3, bold: true, shadow: false }, "fadeIn", 0.3);
+  text(title, [x, y + 52, w, 22], { font: LABEL, size: 13, color: CREAM, spacing: 3, bold: true, shadow: false, bind: `{TÊN LỄ ${n}}` }, "fadeIn", 0.3);
   rule([x + w / 2 - 24, y + 84, 48, 2], "rgba(245,239,226,0.6)");
-  text(time, [x, y + 98, w, 40], { font: SERIF, size: 30, color: CREAM, shadow: false }, "fadeIn", 0.4);
-  text(date, [x, y + 140, w, 20], { font: LABEL, size: 11, color: CREAM, spacing: 1.5, shadow: false }, "fadeIn", 0.4);
-  text(place, [x + 14, y + 178, w - 28, 72], { font: SERIF, size: 14, color: CREAM, italic: true, lineHeight: 1.45, shadow: false }, "fadeIn", 0.5);
+  text(time, [x, y + 98, w, 40], { font: SERIF, size: 30, color: CREAM, shadow: false, bind: `{giờ lễ ${n}}` }, "fadeIn", 0.4);
+  text(date, [x, y + 140, w, 20], { font: LABEL, size: 11, color: CREAM, spacing: 1.5, shadow: false, bind: `{THỨ LỄ ${n}} · {ngày lễ ${n}}` }, "fadeIn", 0.4);
+  text(place, [x + 14, y + 178, w - 28, 72], { font: SERIF, size: 14, color: CREAM, italic: true, lineHeight: 1.45, shadow: false, bind: `{địa điểm lễ ${n}}\n{địa chỉ lễ ${n}}` }, "fadeIn", 0.5);
   groupFrom(from, id);
 };
 
@@ -130,18 +130,18 @@ photo(PHOTO.cover, [153, 178, 194, 194], "fadeIn", 0.3, { filters: WARM, borderR
 ornament("olive-wreath", WREATH_BOX, { shadow: SOFT_SHADOW }, 0.3);
 groupFrom(from, "olv-cover-wreath");
 
-text("Minh Anh", [0, 438, 500, 72], { font: SCRIPT, size: 58, color: INK });
+text("Minh Anh", [0, 438, 500, 72], { font: SCRIPT, size: 58, color: INK, bind: "{cô dâu}" });
 text("&", [0, 500, 500, 40], { font: SCRIPT, size: 34, color: OLIVE }, "fadeIn", 0.2);
-text("Hoàng Nam", [0, 532, 500, 72], { font: SCRIPT, size: 58, color: INK });
+text("Hoàng Nam", [0, 532, 500, 72], { font: SCRIPT, size: 58, color: INK, bind: "{chú rể}" });
 
 rule([150, 628, 200, 2]);
-text("THỨ BẢY", [0, 646, 500, 18], { font: LABEL, size: 12, color: MUTED, spacing: 4 }, "fadeIn");
-text("18 · 12 · 2027", [0, 668, 500, 44], { font: SERIF, size: 34, color: OLIVE });
-text("17 GIỜ 30", [0, 716, 500, 18], { font: LABEL, size: 12, color: MUTED, spacing: 4 }, "fadeIn");
+text("THỨ BẢY", [0, 646, 500, 18], { font: LABEL, size: 12, color: MUTED, spacing: 4, bind: "{THỨ}" }, "fadeIn");
+text("18 · 12 · 2027", [0, 668, 500, 44], { font: SERIF, size: 34, color: OLIVE, bind: "{ngày} · {tháng} · {năm}" });
+text("17 GIỜ 30", [0, 716, 500, 18], { font: LABEL, size: 12, color: MUTED, spacing: 4, bind: "{giờ}" }, "fadeIn");
 rule([150, 746, 200, 2]);
 
-text("Nhà hàng Vườn Ô Liu", [0, 764, 500, 30], { font: SERIF, size: 20, color: INK, italic: true });
-text("Số 18 đường Xuân Diệu, Tây Hồ, Hà Nội", [30, 796, 440, 22], { font: SERIF, size: 14, color: MUTED });
+text("Nhà hàng Vườn Ô Liu", [0, 764, 500, 30], { font: SERIF, size: 20, color: INK, italic: true, bind: "{địa điểm lễ 2}" });
+text("Số 18 đường Xuân Diệu, Tây Hồ, Hà Nội", [30, 796, 440, 22], { font: SERIF, size: 14, color: MUTED, bind: "{địa chỉ lễ 2}" });
 ornament("wax-seal", [222, 838, 56, 56], { shadow: SOFT_SHADOW }, 0.5);
 
 // ===========================================================================
@@ -197,10 +197,10 @@ ornament("wax-seal", [222, y + 104, 56, 56], { shadow: SOFT_SHADOW }, 0.5);
 y += 276;
 text("CÔ DÂU", [40, y, 200, 18], { font: LABEL, size: 11, color: OLIVE, spacing: 3 }, "fadeIn");
 text("CHÚ RỂ", [260, y, 200, 18], { font: LABEL, size: 11, color: OLIVE, spacing: 3 }, "fadeIn");
-text("Minh Anh", [40, y + 18, 200, 50], { font: SCRIPT, size: 38, color: INK });
-text("Hoàng Nam", [260, y + 18, 200, 50], { font: SCRIPT, size: 38, color: INK });
-text("Con gái ông Nguyễn Văn An\nvà bà Trần Thị Bình", [30, y + 72, 220, 42], { font: SERIF, size: 14, color: MUTED, lineHeight: 1.45 });
-text("Con trai ông Lê Văn Cường\nvà bà Phạm Thị Dung", [250, y + 72, 220, 42], { font: SERIF, size: 14, color: MUTED, lineHeight: 1.45 });
+text("Minh Anh", [40, y + 18, 200, 50], { font: SCRIPT, size: 38, color: INK, bind: "{cô dâu}" });
+text("Hoàng Nam", [260, y + 18, 200, 50], { font: SCRIPT, size: 38, color: INK, bind: "{chú rể}" });
+text("Con gái ông Nguyễn Văn An\nvà bà Trần Thị Bình", [30, y + 72, 220, 42], { font: SERIF, size: 14, color: MUTED, lineHeight: 1.45, bind: "Con gái ông {bố cô dâu}\nvà bà {mẹ cô dâu}" });
+text("Con trai ông Lê Văn Cường\nvà bà Phạm Thị Dung", [250, y + 72, 220, 42], { font: SERIF, size: 14, color: MUTED, lineHeight: 1.45, bind: "Con trai ông {bố chú rể}\nvà bà {mẹ chú rể}" });
 y += 150;
 
 // ===========================================================================
@@ -208,8 +208,8 @@ y += 150;
 // ===========================================================================
 y = heading(y, "WEDDING DAY", "Lịch trình ngày vui");
 y += 26;
-eventCard(36, y, "LỄ VU QUY", "09:00", "THỨ BẢY · 18.12.2027", "Tư gia nhà gái\nSố 25 Nghi Tàm, Tây Hồ", "olv-event-1");
-eventCard(258, y, "TIỆC CƯỚI", "17:30", "THỨ BẢY · 18.12.2027", "Nhà hàng Vườn Ô Liu\nSố 18 Xuân Diệu, Tây Hồ", "olv-event-2");
+eventCard(36, y, "LỄ VU QUY", "09:00", "THỨ BẢY · 18.12.2027", "Tư gia nhà gái\nSố 25 Nghi Tàm, Tây Hồ", "olv-event-1", 1);
+eventCard(258, y, "TIỆC CƯỚI", "17:30", "THỨ BẢY · 18.12.2027", "Nhà hàng Vườn Ô Liu\nSố 18 Xuân Diệu, Tây Hồ", "olv-event-2", 2);
 y += 320;
 widget("calendar", [82, y, 336, 314], { ...WIDGET_STYLE, backgroundColor: "#fbf8f1ee" });
 branch(-60, y + 230, 170, 18, {}, 0.5);
@@ -231,6 +231,7 @@ shape("rectangle", [56, y, 388, 300], { fill: PAPER, stroke: SAGE, strokeWidth: 
 widget("map", [68, y + 12, 364, 276], {
   ...WIDGET_STYLE,
   borderRadius: 4,
+  bindProfile: "ceremony:2",
   map: { address: "Xuân Diệu, Tây Hồ, Hà Nội", placeName: "Nhà hàng Vườn Ô Liu", buttonText: "Chỉ đường" },
 });
 groupFrom(from, "olv-map");
@@ -241,6 +242,7 @@ text("Nhà hàng Vườn Ô Liu · Sảnh Xanh\nSố 18 đường Xuân Diệu, 
   size: 15,
   color: INK,
   lineHeight: 1.5,
+  bind: "{địa điểm lễ 2}\n{địa chỉ lễ 2}",
 });
 y += 90;
 
@@ -291,7 +293,7 @@ widget("reminder", [130, y + 72, 240, 46], {
   map: { address: "Xuân Diệu, Tây Hồ, Hà Nội", placeName: "Nhà hàng Vườn Ô Liu", buttonText: "Chỉ đường" },
 });
 rule([215, y + 142, 70, 2]);
-text("MINH ANH & HOÀNG NAM", [0, y + 156, 500, 20], { font: LABEL, size: 12, color: OLIVE, spacing: 4 });
+text("MINH ANH & HOÀNG NAM", [0, y + 156, 500, 20], { font: LABEL, size: 12, color: OLIVE, spacing: 4, bind: "{CÔ DÂU} & {CHÚ RỂ}" });
 y += 220;
 
 export const oliveGroveTemplate: Template = {
