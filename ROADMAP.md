@@ -88,6 +88,8 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 
 ### Giai đoạn 2 – Doanh thu (2–3 tuần)
 
+> Tiến độ 2026-12-16: xong **Trang pháp lý** (#17): `/legal/[slug]` dựng tĩnh, 6 văn bản (điều khoản, bảo mật, thanh toán, hoàn tiền, khiếu nại, thông tin doanh nghiệp) viết theo cách Wedify đang vận hành (gói trả một lần qua VietQR, tim, mừng cưới đi thẳng vào tài khoản chủ thiệp). Nội dung markdown trong `src/features/legal/content/`, thông tin doanh nghiệp điền ở `src/features/legal/company.ts` (còn trống: tên đơn vị, MST, địa chỉ, email, điện thoại — **phải điền và nhờ người có chuyên môn pháp lý duyệt trước khi thu tiền thật**). Link ở chân trang, bảng giá, form thanh toán và form đăng ký.
+
 | Việc | Frontend | Backend | Assets |
 |---|---|---|---|
 | **Cửa hàng Add-on** (#11) | `/dashboard/addons`: 5 nhóm (lượt xem, ảnh, thiệp, thời hạn, credit AI), mỗi nhóm hàng gói chọn được + nhãn "Phổ biến/Tiết kiệm", nút "Mua · giá"; trang Gói thêm tab Add-on + Lịch sử mua; nút "Mua thêm hạn mức" ở Tổng quan | `Addon` (danh mục, giá) + `AddonPurchase`; thanh toán dùng lại luồng SePay (`paymentCode` + webhook) như Subscription; hạn mức = gói + add-on | `addon-views`, `addon-photos`, `addon-time`, `addon-credits` |

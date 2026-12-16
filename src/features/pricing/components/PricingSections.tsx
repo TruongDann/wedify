@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatNumber, type PlanInfo } from "@/features/dashboard/api";
 import { Art } from "@/features/home/components/HomeSections";
+import { legalHref } from "@/features/legal/links";
 import type { PlanTierName } from "@/lib/auth";
 
 
@@ -92,6 +93,17 @@ export const PricingHero: React.FC<PlansProps> = (props) => (
       <div className="mt-20">
         <PlanCards {...props} />
       </div>
+      <p className="mx-auto mt-8 mb-0 max-w-2xl text-center text-[13px] leading-5 text-ink-3">
+        Trả một lần, không tự gia hạn. Xem{" "}
+        <Link href={legalHref("chinh-sach-thanh-toan")} className="font-medium text-link! hover:underline">
+          chính sách thanh toán
+        </Link>{" "}
+        và{" "}
+        <Link href={legalHref("chinh-sach-hoan-tien")} className="font-medium text-link! hover:underline">
+          chính sách hoàn tiền
+        </Link>
+        .
+      </p>
     </div>
   </section>
 );
