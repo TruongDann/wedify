@@ -1,5 +1,5 @@
-import { CalendarPlus, Eye, Image as ImageIcon, Mails, type LucideIcon } from "lucide-react";
 import { formatNumber, type Me, type PaymentStatus, type SubscriptionCheckout } from "./api";
+import type { IllustrationName } from "./ui";
 
 // Cửa hàng Add-on: mua thêm hạn mức ngoài gói (GET /addons, POST /addons/checkout, /addons/purchases/*)
 
@@ -32,29 +32,32 @@ export type AddonCheckout = AddonPurchase & Pick<SubscriptionCheckout, "bank" | 
 
 export const ADDON_KINDS: AddonKind[] = ["VIEWS", "IMAGES", "INVITATIONS", "MONTHS"];
 
-export const ADDON_GROUP: Record<AddonKind, { title: string; description: string; icon: LucideIcon; unit: string }> = {
+export const ADDON_GROUP: Record<
+  AddonKind,
+  { title: string; description: string; illustration: IllustrationName; unit: string }
+> = {
   VIEWS: {
     title: "Lượt xem",
     description: "Cộng thêm lượt mở thiệp, dùng chung cho mọi thiệp của bạn.",
-    icon: Eye,
+    illustration: "addon-views",
     unit: "lượt xem",
   },
   IMAGES: {
     title: "Ảnh",
     description: "Thêm chỗ cho ảnh trong mỗi thiệp: album, slideshow, chuyện tình yêu.",
-    icon: ImageIcon,
+    illustration: "addon-images",
     unit: "ảnh mỗi thiệp",
   },
   INVITATIONS: {
     title: "Thiệp",
     description: "Tạo thêm thiệp mà không cần lên gói cao hơn.",
-    icon: Mails,
+    illustration: "addon-invitations",
     unit: "thiệp",
   },
   MONTHS: {
     title: "Thời hạn",
     description: "Gia hạn gói đang dùng và kéo dài thời gian lưu các thiệp đã đăng.",
-    icon: CalendarPlus,
+    illustration: "addon-months",
     unit: "tháng",
   },
 };

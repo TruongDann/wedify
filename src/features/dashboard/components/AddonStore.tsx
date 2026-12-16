@@ -7,7 +7,7 @@ import { api, formatDate, formatNumber, formatVnd, useDashboardQuery } from "@/f
 import { ADDON_GROUP, ADDON_KINDS, addonLabel, effectiveLimits, type Addon, type AddonKind } from "@/features/dashboard/addons";
 import { AddonCheckoutModal } from "@/features/dashboard/components/AddonCheckoutModal";
 import { useDashboardSession } from "@/features/dashboard/session";
-import { EmptyState, ErrorState } from "@/features/dashboard/ui";
+import { EmptyState, ErrorState, Illustration } from "@/features/dashboard/ui";
 
 /** Dòng "đang có" dưới mô tả mỗi nhóm */
 function currentText(kind: AddonKind, limits: ReturnType<typeof effectiveLimits>, planExpiresAt?: string | null) {
@@ -59,7 +59,6 @@ export function AddonStore({ onPurchased }: { onPurchased?: () => void }) {
           const items = addons.filter((addon) => addon.kind === kind);
           if (items.length === 0) return null;
           const group = ADDON_GROUP[kind];
-          const Icon = group.icon;
           // Mặc định chọn mức có nhãn "Phổ biến", không có thì mức đầu
           const selectedId = picked[kind] ?? items.find((item) => item.badge === "Phổ biến")?.id ?? items[0].id;
           const selected = items.find((item) => item.id === selectedId) ?? items[0];
@@ -68,9 +67,7 @@ export function AddonStore({ onPurchased }: { onPurchased?: () => void }) {
           return (
             <section key={kind} className="flex flex-col rounded-2xl border border-line bg-white px-5 py-4.5">
               <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
-                  <Icon size={20} strokeWidth={1.8} />
-                </span>
+                <Illustration name={group.illustration} size={56} className="-my-1" />
                 <div className="min-w-0">
                   <h2 className="m-0 text-base font-semibold leading-6 text-ink">{group.title}</h2>
                   <p className="mt-0.5 mb-0 text-[13px] leading-5 text-ink-3">{group.description}</p>
@@ -99,12 +96,15 @@ export function AddonStore({ onPurchased }: { onPurchased?: () => void }) {
                       >
                         {active && <Check size={12} strokeWidth={3} />}
                       </span>
-                      <span className={`min-w-0 flex-1 truncate text-sm ${active ? "font-semibold text-link" : "font-medium text-ink"}`}>
-                        {addonLabel(item)}
+                      {/* Màn hẹp: nhãn "Phổ biến / Tiết kiệm" xuống dòng dưới để tên mức luôn hiện đủ */}
+                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                        <span className={`text-sm whitespace-nowrap ${active ? "font-semibold text-link" : "font-medium text-ink"}`}>
+                          {addonLabel(item)}
+                        </span>
+                        {item.badge && (
+                          <span className="rounded-full bg-lavender/30 px-2 py-0.5 text-xs font-medium text-ink-2">{item.badge}</span>
+                        )}
                       </span>
-                      {item.badge && (
-                        <span className="shrink-0 rounded-full bg-lavender/30 px-2 py-0.5 text-xs font-medium text-ink-2">{item.badge}</span>
-                      )}
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{formatVnd(item.price)}</span>
                     </button>
                   );

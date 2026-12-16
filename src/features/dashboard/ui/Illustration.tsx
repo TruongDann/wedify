@@ -19,7 +19,11 @@ export type IllustrationName =
   | "welcome-rings"
   | "template-library"
   | "invitation-unavailable"
-  | "scan-phone";
+  | "scan-phone"
+  | "addon-views"
+  | "addon-images"
+  | "addon-invitations"
+  | "addon-months";
 
 export const Illustration: React.FC<{ name: IllustrationName; size?: number; className?: string }> = ({
   name,

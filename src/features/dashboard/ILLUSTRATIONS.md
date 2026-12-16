@@ -26,3 +26,7 @@ Ngoài `EmptyState`, `ErrorState` tự hiện `error-offline` và `StatCard` nh�
 | 16 | `template-library` | Xấp thiệp mẫu xếp chồng với cây bút | Mẫu thiết kế – mục không có mẫu |
 | 17 | `invitation-unavailable` | Phong bì đóng có dấu sáp, ổ khoá và đồng hồ cát | Trang thiệp công khai – thiệp chưa công bố / hết hạn |
 | 18 | `scan-phone` | Điện thoại hiển thị thiệp cạnh ô mã QR | Trang thiệp công khai – tab "Xem trên điện thoại" |
+| 19 | `addon-views` | Con mắt trong bong bóng, mũi tên lên và lấp lánh | Mua thêm hạn mức – nhóm Lượt xem |
+| 20 | `addon-images` | Xấp khung ảnh xoè ra, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Ảnh |
+| 21 | `addon-invitations` | Hai phong bì thiệp, dấu sáp trái tim, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Thiệp |
+| 22 | `addon-months` | Lịch để bàn có trái tim cạnh đồng hồ cát, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Thời hạn |
