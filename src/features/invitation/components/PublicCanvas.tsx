@@ -17,6 +17,7 @@ import WidgetView from "@/features/card/components/WidgetView";
 import "@/features/card/components/card.css";
 import { ViewerContext, type ViewerData, type WidgetActionProps } from "@/features/card/context/ViewerContext";
 import type { CanvasSettings, EditorElement } from "@/types/editor";
+import BackgroundVideoShape from "@/features/editor/elements/BackgroundVideoShape";
 
 /** Cài đặt thiệp đọc từ API: thiệp cũ có thể thiếu trường nên đều tuỳ chọn */
 export type PublicCanvasSettings = Partial<CanvasSettings>;
@@ -151,6 +152,8 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
               />
             )}
 
+            <BackgroundVideoShape video={canvasSettings.backgroundVideo} width={width} height={height} />
+
             {visibleElements.map((raw) => {
               const element = prepare(raw);
               const props = { ...commonProps, onSelect: openLink(element) };
@@ -167,7 +170,7 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
                   // Tiện ích gốc của nhánh dev (lịch, đếm ngược, form tham dự, bản đồ...) là HTML nên đặt lên canvas bằng <Html>
                   return (
                     <Group key={element.id} x={element.position.x} y={element.position.y} rotation={element.rotation}>
-                      <Html divProps={{ style: { pointerEvents: "auto" } }}>
+                      <Html divProps={{ style: { pointerEvents: element.widget === "particle" ? "none" : "auto" } }}>
                         <div style={{ width: element.size.width, height: element.size.height, position: "relative" }}>
                           {/* WidgetView -> ElementFrame tự đặt phần tử theo position/rotation của nó; vị trí đã do <Group> lo nên đưa về 0 */}
                           <WidgetView element={{ ...element, position: { x: 0, y: 0 }, rotation: 0 }} />

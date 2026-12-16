@@ -140,6 +140,8 @@ const WIDGET_FEATURES: Record<string, { icon: LucideIcon; label: string }> = {
   rsvp: { icon: UserCheck, label: "Xác nhận tham dự" },
   map: { icon: MapPin, label: "Bản đồ chỉ đường" },
   giftQr: { icon: Gift, label: "Hộp mừng cưới (QR)" },
+  envelope: { icon: Mail, label: "Phong bì mở ra ảnh" },
+  particle: { icon: Sparkles, label: "Hiệu ứng hạt" },
   album: { icon: Images, label: "Album ảnh" },
   slideshow: { icon: Images, label: "Trình chiếu ảnh" },
   youtube: { icon: PlayCircle, label: "Video YouTube" },

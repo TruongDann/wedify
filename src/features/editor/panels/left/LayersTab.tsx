@@ -27,6 +27,8 @@ const WIDGET_LABELS: Record<string, string> = {
   slideshow: "Trình chiếu ảnh",
   album: "Album ảnh",
   giftQr: "QR mừng cưới",
+  envelope: "Phong bì",
+  particle: "Hiệu ứng hạt",
   guestName: "Tên khách mời",
 };
 
