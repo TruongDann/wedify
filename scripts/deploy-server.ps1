@@ -3,7 +3,7 @@
   Deploy any branch/commit straight to the self-hosted server, without GitHub Actions and without merging.
 
 .DESCRIPTION
-  1. Checks out the commit into a temporary worktree (deploy/ files are taken from -DeployRef if the commit lacks them).
+  1. Checks out the commit into a temporary worktree (the Docker setup in deploy/ is on dev since #46).
   2. Builds wedify-api:<tag> and wedify-web:<tag> locally with Docker Desktop (starts it, and clears the stale
      socket files that make it crash on start, if needed).
   3. Streams the images to the server over SSH (docker save | ssh docker load), copies docker-compose.yml.
@@ -23,7 +23,6 @@ param(
   [string]$Ref = 'HEAD',
   [string]$Server = 'khang@192.168.100.5',
   [string]$RemoteDir = 'wedify',  # relative to the SSH user's home
-  [string]$DeployRef = 'origin/chore/45-add-docker-self-host-setup-and-sync-pris',
   [string]$SiteUrl = 'https://wedify.365home.vn',
   [string]$ApiUrl = 'https://api-wedify.365home.vn/api/v1',
   [string]$RequirePremium = 'false',
@@ -129,15 +128,10 @@ try {
   if (Test-Path $wt) { Invoke-Quiet { git worktree remove --force $wt }; Remove-Item $wt -Recurse -Force -ErrorAction SilentlyContinue }
   Invoke-Quiet { git worktree prune }
   Invoke-Native git @('worktree', 'add', '--detach', '--quiet', $wt, $sha)
-  # The Docker setup (deploy/, standalone next.config, schema sync migration) lives on $DeployRef until it is merged
-  # into dev/main: merge it into the throwaway worktree when the commit does not contain it yet.
-  git merge-base --is-ancestor $DeployRef $sha
-  if ($LASTEXITCODE -ne 0) {
-    Note "merging $DeployRef (Docker setup) into the build"
-    git -C $wt merge --quiet --no-edit --no-ff $DeployRef
-    if ($LASTEXITCODE -ne 0) { throw "Merging $DeployRef into $short conflicts; merge it into your branch first." }
+  # The Docker setup (deploy/, standalone next.config, schema sync migration) is on dev since #46
+  if (-not (Test-Path "$wt\deploy\web.Dockerfile")) {
+    throw "$short has no deploy/web.Dockerfile: it predates the Docker setup, merge dev into the branch first."
   }
-  if (-not (Test-Path "$wt\deploy\web.Dockerfile")) { throw "No deploy/web.Dockerfile in the build (DeployRef $DeployRef)." }
 
   # Public build-time values (client ids are public); never read server secrets here.
   $envLocal = @{}
