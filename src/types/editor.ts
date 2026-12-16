@@ -440,6 +440,14 @@ export interface Template {
   category: string;
   /** Màu nhấn của mẫu, dùng cho nhãn/thẻ mẫu */
   accent?: string;
+  /** Mã mẫu hiển thị ở kho mẫu, tìm được (vd. "W001") */
+  code?: string;
+  /** Gói tối thiểu để dùng mẫu; bỏ trống = Free */
+  tier?: "FREE" | "BASIC" | "PREMIUM";
+  /** Một câu giới thiệu phong cách mẫu (trang chi tiết mẫu) */
+  description?: string;
+  /** Ngày đưa mẫu lên (YYYY-MM-DD), dùng để sắp xếp "Mới nhất" */
+  publishedAt?: string;
   canvasSettings: CanvasSettings;
   elements: EditorElement[];
 }

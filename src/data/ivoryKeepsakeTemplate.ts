@@ -10,7 +10,7 @@
  */
 
 import type { Template } from "@/types/editor";
-import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestName";
+import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestNameToken";
 import { DEFAULT_RSVP_SETTINGS, createWidgetElement } from "@/features/editor/store/helpers/elementHelpers";
 import { type Box, createBuilder, unsplash } from "./templateBuilder";
 
@@ -322,6 +322,11 @@ export const ivoryKeepsakeTemplate: Template = {
   name: "Kỷ vật ngà",
   thumbnail: asset("thumbnail"),
   category: "wedding",
+  code: "W001",
+  tier: "FREE",
+  description:
+    "Bàn kỷ vật vintage trên nền vải lanh ngà: hoa dập nổi, khung baroque, ảnh đen trắng và điểm nhấn nâu socola.",
+  publishedAt: "2026-12-01",
   canvasSettings: {
     width: 500,
     height: y,

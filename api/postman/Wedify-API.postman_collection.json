@@ -1665,6 +1665,93 @@
           }
         }
       ]
+    },
+    {
+      "name": "Template stats (Thống kê mẫu)",
+      "description": "Công khai, không cần đăng nhập. Lượt thích đếm từ mẫu yêu thích.",
+      "item": [
+        {
+          "name": "Thống kê mọi mẫu",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats"
+              ]
+            },
+            "description": "Trả về { [mã mẫu]: { views, uses, likes } } cho các mẫu đã có số liệu."
+          }
+        },
+        {
+          "name": "Thống kê một mẫu",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake"
+              ]
+            },
+            "description": "Trả về { views, uses, likes }."
+          }
+        },
+        {
+          "name": "Ghi lượt xem",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake/view",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake",
+                "view"
+              ]
+            },
+            "description": "Mở trang chi tiết mẫu. Cùng máy (IP) chỉ tính 1 lần / 6 giờ cho mỗi mẫu. Trả về thống kê mới."
+          }
+        },
+        {
+          "name": "Ghi lượt dùng",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/template-stats/ivory-keepsake/use",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "template-stats",
+                "ivory-keepsake",
+                "use"
+              ]
+            },
+            "description": "Mở mẫu trong trình thiết kế. Cùng máy chỉ tính 1 lần / giờ cho mỗi mẫu."
+          }
+        }
+      ]
     }
   ]
 }
