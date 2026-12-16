@@ -1,4 +1,5 @@
 import type { EditorElement, TextElement, WidgetElement } from "@/types/editor";
+import { mapDirectionsUrl } from "@/features/card/utils/widgetModel";
 import type { WeddingProfile } from "./profile";
 
 /**
@@ -132,6 +133,13 @@ export const fillFromProfile = (elements: EditorElement[], profile: WeddingProfi
   for (const el of elements) {
     if (el.type === "text") {
       const text = el as TextElement;
+      // Nút "Xem chỉ đường" gắn với một lễ: trỏ liên kết tới địa chỉ lễ đó
+      const linked = ceremonyIndex(text.bindProfile);
+      const address = linked !== null ? profile.ceremonies[linked]?.address.trim() : "";
+      if (address && text.clickAction?.type === "link") {
+        result.filledWidgets += 1;
+        result.patches.push({ id: el.id, changes: { clickAction: { type: "link", url: mapDirectionsUrl(address) } } });
+      }
       // Chữ gõ tay có mã: lưu khuôn để lần sau đổi hồ sơ vẫn điền lại được
       const template = text.bindText ?? (hasProfileTokens(text.content) ? text.content : null);
       if (!template) continue;
