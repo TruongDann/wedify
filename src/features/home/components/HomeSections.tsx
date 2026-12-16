@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button, Collapse } from "antd";
 import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
+import { LEGAL_LINKS, legalHref } from "@/features/legal/links";
 
 const IMG = "/assets/images";
 
@@ -295,7 +296,7 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
 
 /* ------------------------------------------------------------------ Chân trang */
 
-/** Liên kết chưa có trang riêng (pháp lý, mạng xã hội) tạm để "#", thay khi có trang / địa chỉ thật. */
+/** Mạng xã hội chưa có địa chỉ thật nên tạm để "#". */
 const FOOTER_COLUMNS = [
   {
     title: "Sản phẩm",
@@ -321,13 +322,7 @@ const FOOTER_COLUMNS = [
   },
   {
     title: "Pháp lý",
-    links: [
-      { label: "Điều khoản dịch vụ", href: "#" },
-      { label: "Chính sách bảo mật", href: "#" },
-      { label: "Chính sách thanh toán", href: "#" },
-      { label: "Chính sách hoàn tiền", href: "#" },
-      { label: "Giải quyết khiếu nại", href: "#" },
-    ],
+    links: LEGAL_LINKS.map((doc) => ({ label: doc.title, href: legalHref(doc.slug) })),
   },
 ];
 
