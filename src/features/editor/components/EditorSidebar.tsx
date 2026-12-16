@@ -111,12 +111,55 @@ const SidebarTabItem: React.FC<SidebarTabItemProps> = ({
 interface EditorSidebarProps {
   activeTab: TabKey;
   onTabChange: (tab: TabKey) => void;
+  /** `bottom`: thanh tab nằm ngang ở đáy màn hình (điện thoại). */
+  variant?: "rail" | "bottom";
+  /** Panel nội dung đang mở — chỉ tô sáng tab khi panel mở (thanh đáy). */
+  panelOpen?: boolean;
+  /** Nút cuối thanh đáy: mở bảng thuộc tính / cài đặt thiệp. */
+  propertiesButton?: React.ReactNode;
 }
+
+export const bottomButton =
+  "h-14 min-w-16 shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-medium transition-colors";
 
 export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   activeTab,
   onTabChange,
+  variant = "rail",
+  panelOpen = true,
+  propertiesButton,
 }) => {
+  if (variant === "bottom") {
+    return (
+      <nav
+        aria-label="Công cụ thiết kế"
+        className="fixed inset-x-0 bottom-0 z-50 flex items-center gap-1 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] pl-1"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto scrollbar-hide py-1">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = panelOpen && activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={isActive}
+                className={`${bottomButton} ${isActive ? "bg-surface-muted text-link" : "text-ink hover:bg-surface-muted"}`}
+                onClick={() => onTabChange(tab.key)}
+              >
+                <Icon size={20} strokeWidth={1.6} />
+                <span className="whitespace-nowrap">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {propertiesButton && (
+          <div className="shrink-0 border-l border-line py-1 pl-1 pr-1">{propertiesButton}</div>
+        )}
+      </nav>
+    );
+  }
+
   return (
     <nav className="w-sidebar bg-white border-r border-line flex flex-col shrink-0 p-1">
       <div className="flex-1 flex flex-col gap-0.5 overflow-y-auto min-h-0 scrollbar-hide">

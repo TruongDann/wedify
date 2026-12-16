@@ -17,10 +17,13 @@ import {
   CanvasRulers,
   CanvasSideToolbar,
   ZoomControl,
+  bottomButton,
   type TabKey,
 } from "@/features/editor/components";
+import { SlidersHorizontal } from "lucide-react";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
 import { useIsClient } from "@/hooks/useIsClient";
+import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
 import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats";
 import { userAuth } from "@/lib/auth";
@@ -64,6 +67,7 @@ const EditorPage: React.FC = () => {
     setCanvasSettings,
     viewOptions,
     setViewOption,
+    selectedElementId,
   } = useEditorStore();
   const canvasScrollRef = useRef<HTMLDivElement>(null);
   const canvasFrameRef = useRef<HTMLDivElement>(null);
@@ -115,9 +119,74 @@ const EditorPage: React.FC = () => {
 
   const { status: saveStatus, flush } = useDraftAutosave();
 
+  // Người dùng đã tự thu phóng thì thôi tự canh vừa khung
+  const userZoomedRef = useRef(false);
   const changeCanvasZoom = (delta: number) => {
+    userZoomedRef.current = true;
     setCanvasZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)));
   };
+  const resetCanvasZoom = () => {
+    userZoomedRef.current = true;
+    setCanvasZoom(1);
+  };
+
+  // Màn hình nhỏ: 2 panel thành lớp phủ (tablet) hoặc bảng trượt từ dưới lên (điện thoại)
+  const isCompact = useMediaQuery(COMPACT_QUERY);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
+  // Đổi cỡ màn hình (và lần đầu sau khi hydrate): desktop mở sẵn panel trái, màn nhỏ để trống cho canvas
+  const [layoutApplied, setLayoutApplied] = useState<boolean | null>(null);
+  if (layoutApplied !== isCompact) {
+    setLayoutApplied(isCompact);
+    setIsLeftPanelOpen(!isCompact);
+    setIsRightPanelOpen(false);
+  }
+
+  /** Bấm một tab công cụ. Màn nhỏ: bấm lại tab đang mở thì đóng, và chỉ mở một panel một lúc. */
+  const handleTabChange = (tab: TabKey) => {
+    if (!isCompact) {
+      setActiveTab(tab);
+      return;
+    }
+    const closing = isLeftPanelOpen && tab === activeTab;
+    setActiveTab(tab);
+    setIsLeftPanelOpen(!closing);
+    if (!closing) setIsRightPanelOpen(false);
+  };
+  const toggleRightPanel = () => {
+    setIsRightPanelOpen((open) => !open);
+    setIsLeftPanelOpen(false);
+  };
+
+  // Điện thoại: thêm phần tử từ bảng công cụ thì đóng bảng để thấy ngay phần tử vừa thêm
+  const elementCount = elements.length;
+  const [prevElementCount, setPrevElementCount] = useState(elementCount);
+  if (prevElementCount !== elementCount) {
+    setPrevElementCount(elementCount);
+    if (isMobile && elementCount > prevElementCount && activeTab !== "layers") setIsLeftPanelOpen(false);
+  }
+
+  // Canh thiệp vừa bề ngang vùng làm việc (không phóng quá 100%) cho tới khi người dùng tự thu phóng
+  const canvasWidth = canvasSettings.width;
+  // Điện thoại không có nút bật/tắt thước kẻ nên luôn ẩn
+  const rulersOn = viewOptions.rulers && !isMobile;
+  // Tablet: chừa 2 bên cho thanh công cụ nổi bên phải để không che mép thiệp (thiệp luôn nằm giữa)
+  const toolbarReserve = isCompact && !isMobile ? 112 : 0;
+  useEffect(() => {
+    const scroller = canvasScrollRef.current;
+    if (!scroller) return;
+    const fit = () => {
+      if (userZoomedRef.current) return;
+      const style = getComputedStyle(scroller);
+      const available =
+        scroller.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - toolbarReserve;
+      if (available <= 0) return;
+      setCanvasZoom(Math.min(1, Math.max(0.25, Math.floor((available / canvasWidth) * 100) / 100)));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [canvasWidth, rulersOn, toolbarReserve]);
 
   // Lưu / xuất bản lên tài khoản (API)
   const [publishOpen, setPublishOpen] = useState(false);
@@ -348,14 +417,47 @@ const EditorPage: React.FC = () => {
     <ZoomControl
       zoom={canvasZoom}
       onZoomChange={changeCanvasZoom}
-      onZoomReset={() => setCanvasZoom(1)}
+      onZoomReset={resetCanvasZoom}
     />
+  );
+
+  const rightPanelProps = {
+    activeTab,
+    cardTitle,
+    cardCategory,
+    cardStatus,
+    onTitleChange: setCardTitle,
+    onCategoryChange: setCardCategory,
+    onStatusChange: setCardStatus,
+    onSwitchToImageTab: () => {
+      setActiveTab("image");
+      if (isCompact) {
+        setIsRightPanelOpen(false);
+        setIsLeftPanelOpen(true);
+      }
+    },
+  };
+
+  // Nút cuối thanh tab đáy (điện thoại): mở bảng thuộc tính, có chấm khi đang chọn phần tử
+  const propertiesButton = (
+    <button
+      type="button"
+      aria-pressed={isRightPanelOpen}
+      onClick={toggleRightPanel}
+      className={`${bottomButton} relative ${isRightPanelOpen ? "bg-surface-muted text-link" : "text-ink hover:bg-surface-muted"}`}
+    >
+      <SlidersHorizontal size={20} strokeWidth={1.6} />
+      <span className="whitespace-nowrap">{selectedElementId ? "Chỉnh sửa" : "Cài đặt"}</span>
+      {selectedElementId && !isRightPanelOpen && (
+        <span aria-hidden className="absolute top-2 right-3 h-2 w-2 rounded-full bg-primary" />
+      )}
+    </button>
   );
 
   return (
     <ConfigProvider locale={viVN}>
       <App>
-        <div className="flex flex-col h-screen overflow-hidden bg-white text-ink">
+        <div className="flex flex-col h-dvh overflow-hidden bg-white text-ink">
           {/* Header */}
           <EditorHeader
             previewMode={previewMode}
@@ -363,6 +465,8 @@ const EditorPage: React.FC = () => {
             onExitPreview={() => setPreviewMode(false)}
             onPublish={() => setPublishOpen(true)}
             saveStatus={saveStatus}
+            propertiesOpen={isRightPanelOpen}
+            onToggleProperties={isCompact && !isMobile ? toggleRightPanel : undefined}
           />
           <PublishModal
             open={publishOpen}
@@ -375,24 +479,58 @@ const EditorPage: React.FC = () => {
           />
 
           {/* Body */}
-          <div className="flex flex-1 mt-16 overflow-hidden">
+          <div
+            className={`relative flex flex-1 mt-16 overflow-hidden ${
+              isMobile && !previewMode ? "pb-[calc(4rem+env(safe-area-inset-bottom))]" : ""
+            }`}
+          >
             {/* Xem trước thì thu gọn (không gỡ) các panel để giữ nguyên trạng thái khi quay lại */}
-            <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
-              {/* Left Sidebar - Toolbox with vertical tabs */}
-              <EditorSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+            {isMobile ? (
+              !previewMode && (
+                <>
+                  <EditorSidebar
+                    variant="bottom"
+                    activeTab={activeTab}
+                    onTabChange={handleTabChange}
+                    panelOpen={isLeftPanelOpen}
+                    propertiesButton={propertiesButton}
+                  />
+                  <Left
+                    variant="sheet"
+                    activeTab={activeTab}
+                    isOpen={isLeftPanelOpen}
+                    onToggle={() => setIsLeftPanelOpen(false)}
+                  />
+                </>
+              )
+            ) : (
+              <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
+                {/* Left Sidebar - Toolbox with vertical tabs */}
+                <EditorSidebar activeTab={activeTab} onTabChange={handleTabChange} />
 
-              {/* Left Panel - Content */}
-              <Left
-                activeTab={activeTab}
-                isOpen={isLeftPanelOpen}
-                onToggle={() => setIsLeftPanelOpen(!isLeftPanelOpen)}
-              />
-            </div>
+                {/* Left Panel - Content (tablet: lớp phủ nằm trong vùng canvas bên dưới) */}
+                {!isCompact && (
+                  <Left
+                    activeTab={activeTab}
+                    isOpen={isLeftPanelOpen}
+                    onToggle={() => setIsLeftPanelOpen(!isLeftPanelOpen)}
+                  />
+                )}
+              </div>
+            )}
 
             {/* Canvas Area */}
             <div
               className="relative flex-1 min-w-0 flex flex-col overflow-hidden bg-canvas"
             >
+              {isCompact && !isMobile && !previewMode && (
+                <Left
+                  variant="overlay"
+                  activeTab={activeTab}
+                  isOpen={isLeftPanelOpen}
+                  onToggle={() => setIsLeftPanelOpen(false)}
+                />
+              )}
               <div className="relative flex-1 min-h-0">
               {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung */}
               {previewMode ? (
@@ -401,29 +539,38 @@ const EditorPage: React.FC = () => {
                 <>
                   {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
                   <div className="pointer-events-none absolute inset-3 z-40 flex flex-col gap-3">
-                    <div className="flex min-h-0 flex-1 justify-end pt-6">
+                    <div className="flex min-h-0 flex-1 justify-end pt-6 max-md:pt-0">
                       <CanvasSideToolbar
+                        // Điện thoại: thu gọn sẵn để không che thiệp
+                        key={isMobile ? "mobile" : "wide"}
+                        defaultCollapsed={isMobile}
                         zoom={canvasZoom}
                         onZoomChange={changeCanvasZoom}
-                        onZoomReset={() => setCanvasZoom(1)}
+                        onZoomReset={resetCanvasZoom}
                         onFocusElement={scrollToElement}
                         onOpenTab={(tab) => {
                           setActiveTab(tab);
                           setIsLeftPanelOpen(true);
+                          if (isCompact) setIsRightPanelOpen(false);
                         }}
                       />
                     </div>
-                    <QuickReplaceBar elements={elements} onFocusElement={scrollToElement} />
+                    <QuickReplaceBar
+                      key={isMobile ? "mobile" : "wide"}
+                      defaultOpen={!isMobile}
+                      elements={elements}
+                      onFocusElement={scrollToElement}
+                    />
                   </div>
                 </>
               )}
-              {!previewMode && viewOptions.rulers && (
+              {!previewMode && rulersOn && (
                 <CanvasRulers scrollRef={canvasScrollRef} zoom={canvasZoom} />
               )}
               <div
                 ref={canvasScrollRef}
                 className={`absolute inset-0 overflow-auto pb-44 flex flex-col items-center ${
-                  viewOptions.rulers ? "pl-10 pr-6 pt-10" : "px-6 pt-8"
+                  rulersOn ? "pl-10 pr-6 pt-10" : "px-3 pt-4 sm:px-6 sm:pt-8"
                 } ${previewMode ? "hidden" : "editor-stage-in"}`}
               >
                 <div className="relative">
@@ -462,18 +609,33 @@ const EditorPage: React.FC = () => {
             </div>
 
             {/* Right Panel - Settings */}
-            <div inert={previewMode} className={`${panelSlide} justify-end ${previewMode ? "max-w-0 opacity-0" : "max-w-[350px] opacity-100"}`}>
-              <Right
-                activeTab={activeTab}
-                cardTitle={cardTitle}
-                cardCategory={cardCategory}
-                cardStatus={cardStatus}
-                onTitleChange={setCardTitle}
-                onCategoryChange={setCardCategory}
-                onStatusChange={setCardStatus}
-                onSwitchToImageTab={() => setActiveTab("image")}
-              />
-            </div>
+            {!isCompact ? (
+              <div inert={previewMode} className={`${panelSlide} justify-end ${previewMode ? "max-w-0 opacity-0" : "max-w-[350px] opacity-100"}`}>
+                <Right {...rightPanelProps} />
+              </div>
+            ) : (
+              !previewMode && (
+                // Tablet: trượt từ phải, phủ lên canvas. Điện thoại: bảng trượt từ dưới lên, nằm trên thanh tab
+                <div
+                  inert={!isRightPanelOpen}
+                  className={`z-45 overflow-hidden transition-[translate,opacity] duration-300 ease-smooth motion-reduce:transition-none ${
+                    isMobile
+                      ? `fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] h-[62dvh] rounded-t-2xl border-t border-line shadow-[0_-8px_24px_rgba(31,32,64,0.12)] ${
+                          isRightPanelOpen ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+5rem)] opacity-0"
+                        }`
+                      : `absolute inset-y-0 right-0 shadow-[-8px_0_24px_rgba(31,32,64,0.1)] ${
+                          isRightPanelOpen ? "translate-x-0" : "pointer-events-none translate-x-full opacity-0"
+                        }`
+                  }`}
+                >
+                  <Right
+                    {...rightPanelProps}
+                    className={isMobile ? "w-full" : "w-[350px] border-l border-line"}
+                    onClose={() => setIsRightPanelOpen(false)}
+                  />
+                </div>
+              )
+            )}
           </div>
         </div>
       </App>

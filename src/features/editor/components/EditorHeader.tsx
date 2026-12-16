@@ -9,8 +9,10 @@ import {
   Menu,
   Redo2,
   Rocket,
+  SlidersHorizontal,
   Undo2,
 } from "lucide-react";
+import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CloudAlert, CloudCheck, Eye, LoaderCircle, Pencil } from "lucide";
 import type { IconInput } from "morphicons/react";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
@@ -29,6 +31,9 @@ interface EditorHeaderProps {
   /** Mở hộp thoại lưu/xuất bản thiệp lên tài khoản Wedify (API). */
   onPublish?: () => void;
   saveStatus?: SaveStatus;
+  /** Tablet: nút mở/đóng bảng thuộc tính (panel phải là lớp phủ). */
+  propertiesOpen?: boolean;
+  onToggleProperties?: () => void;
 }
 
 const SAVE_STATUS: Record<
@@ -63,6 +68,10 @@ const SAVE_STATUS: Record<
   },
 };
 
+// Nút bo tròn ở bên phải header; dưới sm chỉ còn icon (vuông 38px)
+const headerButton =
+  "h-9.5! min-w-9.5! px-0! sm:px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!";
+
 // Nút icon tròn trong suốt (menu, hoàn tác, làm lại)
 const iconBtn =
   "w-9.5 h-9.5 rounded-full flex items-center justify-center text-ink-2 hover:bg-surface-muted transition-colors disabled:text-ink-4 disabled:hover:bg-transparent disabled:cursor-not-allowed";
@@ -73,8 +82,12 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   onExitPreview,
   onPublish,
   saveStatus = "saved",
+  propertiesOpen = false,
+  onToggleProperties,
 }) => {
   const { undo, redo, history, historyIndex } = useEditorStore();
+  // Điện thoại: chỉ giữ icon, "Hồ sơ cưới" chuyển vào menu Xuất bản
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const status = SAVE_STATUS[saveStatus];
@@ -103,15 +116,18 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
 
   const exportMenuItems = [
     { key: "publish", label: "Xuất bản lên Wedify…", onClick: () => onPublish?.() },
+    ...(isMobile && !previewMode
+      ? [{ key: "profile", label: "Hồ sơ cưới…", onClick: () => setProfileOpen(true) }]
+      : []),
     { type: "divider" as const },
     { key: "png", label: "Xuất PNG", onClick: () => handleExport("png") },
     { key: "jpg", label: "Xuất JPG", onClick: () => handleExport("jpg") },
   ];
 
   return (
-    <header className="h-16 bg-white border-b border-line-subtle flex items-center gap-4 px-6 z-50 fixed top-0 left-0 right-0">
+    <header className="h-16 bg-white border-b border-line-subtle flex items-center gap-2 sm:gap-4 px-3 sm:px-6 z-50 fixed top-0 left-0 right-0">
       {/* Left: menu, logo, undo/redo */}
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-center gap-1 sm:gap-3 flex-1 min-w-0">
         <button
           type="button"
           className={`${iconBtn} -ml-2`}
@@ -122,7 +138,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         </button>
         <AppMenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
 
-        <Link href="/" className="flex items-center">
+        <Link href="/" className="hidden sm:flex items-center shrink-0">
           <Image
             src="/assets/images/brand/logo-web.png"
             alt="Logo"
@@ -133,7 +149,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
           />
         </Link>
 
-        <div className={`flex items-center gap-0.5 ml-3 transition-opacity duration-300 ${previewMode ? "opacity-0 pointer-events-none" : ""}`}>
+        <div className={`flex items-center gap-0.5 sm:ml-3 transition-opacity duration-300 ${previewMode ? "opacity-0 pointer-events-none" : ""}`}>
           <Tooltip title="Hoàn tác (Ctrl+Z)">
             <button
               type="button"
@@ -160,7 +176,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
       </div>
 
       {/* Right side */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Trạng thái lưu: cùng chiều cao, bo tròn như các nút bên cạnh */}
         <Tooltip
           title={
@@ -172,7 +188,8 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
           }
         >
           <div
-            className={`h-9.5 px-3.5 mr-1 rounded-full flex items-center gap-1.5 text-sm font-semibold cursor-default select-none transition-colors ${status.tone}`}
+            aria-label={status.label}
+            className={`h-9.5 w-9.5 lg:w-auto lg:px-3.5 lg:mr-1 rounded-full flex items-center justify-center gap-1.5 text-sm font-semibold cursor-default select-none transition-colors ${status.tone}`}
           >
             <MorphIcon
               icon={status.icon}
@@ -180,7 +197,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
               strokeWidth={2}
               className={status.spin ? "animate-spin" : undefined}
             />
-            <span className="hidden sm:inline">{status.label}</span>
+            <span className="hidden lg:inline">{status.label}</span>
           </div>
         </Tooltip>
 
@@ -188,35 +205,53 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
           <Tooltip title="Điền tên, ngày cưới, địa điểm từ hồ sơ cưới">
             <Button
               shape="round"
+              aria-label="Hồ sơ cưới"
               icon={<BookHeart size={16} className="block" />}
               onClick={() => setProfileOpen(true)}
-              className="h-9.5! px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!"
+              className={`${headerButton} max-sm:hidden!`}
             >
-              <span className="hidden md:inline">Hồ sơ cưới</span>
+              <span className="hidden lg:inline">Hồ sơ cưới</span>
             </Button>
           </Tooltip>
         )}
         <WeddingProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
 
+        {!previewMode && onToggleProperties && (
+          <Tooltip title={propertiesOpen ? "Ẩn bảng thuộc tính" : "Thuộc tính và cài đặt thiệp"}>
+            <Button
+              shape="round"
+              aria-label="Thuộc tính"
+              aria-pressed={propertiesOpen}
+              icon={<SlidersHorizontal size={16} className="block" />}
+              onClick={onToggleProperties}
+              className={`${headerButton} ${propertiesOpen ? "border-primary! bg-primary-soft! text-link!" : ""}`}
+            >
+              <span className="hidden lg:inline">Thuộc tính</span>
+            </Button>
+          </Tooltip>
+        )}
+
         <Tooltip title={previewMode ? "Quay lại chỉnh sửa (Esc)" : undefined}>
           <Button
             shape="round"
+            aria-label={previewMode ? "Chỉnh sửa" : "Xem trước"}
             icon={<MorphIcon icon={previewMode ? Pencil : Eye} size={16} className="block" />}
             onClick={previewMode ? onExitPreview : onPreview}
-            className="h-9.5! px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!"
+            className={headerButton}
           >
-            {previewMode ? "Chỉnh sửa" : "Xem trước"}
+            <span className="hidden sm:inline">{previewMode ? "Chỉnh sửa" : "Xem trước"}</span>
           </Button>
         </Tooltip>
 
-        <Dropdown menu={{ items: exportMenuItems }}>
+        <Dropdown menu={{ items: exportMenuItems }} trigger={isMobile ? ["click"] : ["hover"]}>
           <Button
             type="primary"
             shape="round"
+            aria-label="Xuất bản"
             icon={<Rocket size={16} className="block" />}
-            className="h-9.5! px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!"
+            className={headerButton}
           >
-            Xuất bản
+            <span className="hidden sm:inline">Xuất bản</span>
           </Button>
         </Dropdown>
 

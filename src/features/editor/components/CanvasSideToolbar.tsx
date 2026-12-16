@@ -344,6 +344,8 @@ interface CanvasSideToolbarProps extends ZoomControlProps {
   onOpenTab: (tab: TabKey) => void;
   /** Cuộn khung canvas tới phần tử (dùng cho Sửa nhanh chữ) */
   onFocusElement?: (element: EditorElement) => void;
+  /** Mở trang ở trạng thái thu gọn (điện thoại, để không che thiệp). */
+  defaultCollapsed?: boolean;
 }
 
 export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
@@ -352,11 +354,12 @@ export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
   onZoomReset,
   onOpenTab,
   onFocusElement,
+  defaultCollapsed = false,
 }) => {
   const { message } = App.useApp();
   const viewOptions = useEditorStore((s) => s.viewOptions);
   const setViewOption = useEditorStore((s) => s.setViewOption);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [quickTextOpen, setQuickTextOpen] = useState(false);
@@ -399,8 +402,15 @@ export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
                   icon={Ruler}
                   active={viewOptions.rulers}
                   onClick={() => setViewOption("rulers", !viewOptions.rulers)}
+                  className="max-md:hidden"
                 />
-                <IconButton label="Phím tắt" icon={Keyboard} onClick={() => setShortcutsOpen(true)} />
+                {/* Điện thoại không có bàn phím vật lý: ẩn thước kẻ và phím tắt */}
+                <IconButton
+                  label="Phím tắt"
+                  icon={Keyboard}
+                  onClick={() => setShortcutsOpen(true)}
+                  className="max-md:hidden"
+                />
                 <IconButton label="Lớp" icon={Layers} onClick={() => onOpenTab("layers")} />
                 <IconButton label="Sửa nhanh chữ" icon={TextCursorInput} onClick={() => setQuickTextOpen(true)} />
               </div>

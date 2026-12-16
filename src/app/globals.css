@@ -197,8 +197,12 @@ body {
   animation: editorFadeIn 0.2s var(--ease-smooth) both;
 }
 
+/*
+ * `backwards` (không phải `both`): chạy xong thì bỏ hẳn transform. Giữ lại transform ở khung trang sẽ biến nó
+ * thành khung chứa của mọi phần tử `position: fixed` bên trong (thanh tab đáy, bảng trượt của editor trên điện thoại).
+ */
 .page-enter {
-  animation: editorFadeIn 0.3s var(--ease-smooth) both;
+  animation: editorFadeIn 0.3s var(--ease-smooth) backwards;
 }
 
 /*
