@@ -10,6 +10,7 @@ import {
   MessageSquareHeart,
   MessageSquarePlus,
   MonitorPlay,
+  PackagePlus,
   SquarePen,
   UserRound,
   type LucideIcon,
@@ -34,6 +35,7 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
     items: [
       { label: "Tổng quan", icon: LayoutDashboard, href: "/dashboard" },
       { label: "Gói dịch vụ của tôi", icon: Crown, href: "/dashboard/plan" },
+      { label: "Mua thêm hạn mức", icon: PackagePlus, href: "/dashboard/addons" },
       { label: "Tạo thiệp mới", icon: SquarePen, href: "/dashboard/templates" },
     ],
   },

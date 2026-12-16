@@ -30,6 +30,7 @@ import {
   type Invitation,
 } from "@/features/dashboard/api";
 import { useDashboardSession } from "@/features/dashboard/session";
+import { effectiveLimits } from "@/features/dashboard/addons";
 import { InvitationThumb } from "@/features/dashboard/components/InvitationThumb";
 import { InvitationActivityDrawer } from "@/features/dashboard/components/InvitationActivityDrawer";
 import { EmptyState, ErrorState, PageHeader, UsageMeter } from "@/features/dashboard/ui";
@@ -146,8 +147,8 @@ export default function InvitationsPage() {
       {error && <ErrorState message={error} onRetry={reload} />}
 
       <div className="mb-5 grid grid-cols-1 gap-4 rounded-2xl border border-line bg-white px-5 py-4 md:grid-cols-2">
-        <UsageMeter icon={Mails} label="Số thiệp" used={items.length} limit={me?.plan?.maxInvitations} />
-        <UsageMeter icon={Eye} label="Lượt xem" used={totalViews} limit={me?.plan?.maxViews} />
+        <UsageMeter icon={Mails} label="Số thiệp" used={items.length} limit={effectiveLimits(me).maxInvitations} />
+        <UsageMeter icon={Eye} label="Lượt xem" used={totalViews} limit={effectiveLimits(me).maxViews} />
       </div>
 
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
