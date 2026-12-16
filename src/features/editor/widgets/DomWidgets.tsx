@@ -162,15 +162,17 @@ export const GuestbookWidget: React.FC<DomWidgetProps> = (props) => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
+  // State chỉ đổi trong callback của promise, sau khi API trả về
   const load = useCallback(async () => {
     if (!data) return;
-    try {
-      const response = await fetch(`${data.apiBase}/invitations/by-slug/${data.slug}/wishes`);
-      const list = await response.json().catch(() => []);
-      if (response.ok && Array.isArray(list)) setWishes(list);
-    } catch {
-      /* giữ danh sách cũ */
-    }
+    await fetch(`${data.apiBase}/invitations/by-slug/${data.slug}/wishes`)
+      .then(async (response) => {
+        const list = await response.json().catch(() => []);
+        if (response.ok && Array.isArray(list)) setWishes(list);
+      })
+      .catch(() => {
+        /* giữ danh sách cũ */
+      });
   }, [data]);
 
   useEffect(() => {

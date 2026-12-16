@@ -178,15 +178,13 @@ const Right: React.FC<RightProps> = ({
     setIsCropModalOpen(true);
   }, []);
 
-  const handleCropComplete = useCallback(
-    (croppedImageUrl: string) => {
-      if (selectedElement) {
-        updateElement(selectedElement.id, { src: croppedImageUrl });
-      }
-      setIsCropModalOpen(false);
-    },
-    [selectedElement, updateElement],
-  );
+  // Không bọc useCallback: React Compiler tự ghi nhớ hàm này
+  const handleCropComplete = (croppedImageUrl: string) => {
+    if (selectedElement) {
+      updateElement(selectedElement.id, { src: croppedImageUrl });
+    }
+    setIsCropModalOpen(false);
+  };
 
   // Xóa nền ảnh (AI, chạy trên trình duyệt); giữ ảnh gốc để khôi phục
   const [removingBgId, setRemovingBgId] = useState<string | null>(null);

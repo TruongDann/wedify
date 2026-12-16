@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
@@ -33,12 +33,21 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
   const [eventDate, setEventDate] = useState(initialEventDate || tomorrow());
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
 
-  useEffect(() => {
+  // Mỗi lần mở hộp (hoặc dữ liệu thiệp đổi khi đang mở): nạp lại tên và ngày ngay khi render
+  const syncKey = { open, initialTitle, initialEventDate, existingProfile };
+  const [prevSync, setPrevSync] = useState({ ...syncKey, open: false });
+  if (
+    prevSync.open !== open ||
+    prevSync.initialTitle !== initialTitle ||
+    prevSync.initialEventDate !== initialEventDate ||
+    prevSync.existingProfile !== existingProfile
+  ) {
+    setPrevSync(syncKey);
     if (open) {
       setTitle(initialTitle);
       setEventDate(initialEventDate || existingProfile?.weddingDate || tomorrow());
     }
-  }, [open, initialTitle, initialEventDate, existingProfile]);
+  }
 
   const save = async (publish: boolean) => {
     if (!title.trim()) return message.warning("Vui lòng nhập tên thiệp");
