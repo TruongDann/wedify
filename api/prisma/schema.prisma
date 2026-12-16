@@ -166,19 +166,21 @@ model VerificationToken {
 // =============================================================================
 
 model Plan {
-  id                    String   @id @default(uuid())
-  tier                  PlanTier @unique
-  name                  String
-  price                 Int // VND, 0 = Free
-  maxImages             Int
-  maxViews              Int
-  maxInvitations        Int
-  storageDurationMonths Int
-  templateTierAccess    PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
-  hasWatermarkRemoval   Boolean  @default(false)
-  hasCustomMusic        Boolean  @default(false)
-  hasCustomFont         Boolean  @default(false)
-  hasZenAi              Boolean  @default(false)
+  id                     String   @id @default(uuid())
+  tier                   PlanTier @unique
+  name                   String
+  price                  Int // VND, 0 = Free
+  maxImages              Int
+  maxViews               Int
+  maxInvitations         Int
+  // Số khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn (khách tự xác nhận qua link chung không tính)
+  maxGuestsPerInvitation Int?
+  storageDurationMonths  Int
+  templateTierAccess     PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
+  hasWatermarkRemoval    Boolean  @default(false)
+  hasCustomMusic         Boolean  @default(false)
+  hasCustomFont          Boolean  @default(false)
+  hasZenAi               Boolean  @default(false)
 
   users         User[]
   subscriptions Subscription[]
@@ -360,6 +362,8 @@ model Guest {
   personalizedToken String     @unique @default(uuid())
   sentAt            DateTime?
   viewedAt          DateTime?
+  // Khách tự xác nhận qua link chung của thiệp (không do chủ thiệp thêm): không tính vào giới hạn khách của gói
+  selfRegistered    Boolean    @default(false)
   createdAt         DateTime   @default(now())
 
   rsvp   Rsvp?

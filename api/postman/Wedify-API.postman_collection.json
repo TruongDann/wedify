@@ -1032,6 +1032,25 @@
             },
             "description": "Tra ve ten/cach xung ho + thong tin thiep - dung dung 1 lan de FE render trang ca nhan hoa."
           }
+        },
+        {
+          "name": "Hạn mức khách mời của thiệp",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/guests/quota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitationId}}",
+                "guests",
+                "quota"
+              ]
+            },
+            "description": "Theo gói của chủ thiệp: { used, limit (null = không giới hạn), planName, planTier }. Chỉ tính khách do chủ thiệp thêm; khách tự xác nhận qua link chung không tính. Thêm khách vượt hạn mức → 403."
+          }
         }
       ]
     },

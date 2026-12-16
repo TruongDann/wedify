@@ -33,6 +33,12 @@ export class UpdatePlanDto {
   @Min(0)
   maxInvitations?: number;
 
+  @ApiProperty({ required: false, nullable: true, description: 'Khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  maxGuestsPerInvitation?: number | null;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()
