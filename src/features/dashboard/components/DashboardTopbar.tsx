@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input, Modal, Tooltip, type InputRef } from "antd";
-import { CornerDownLeft, Gem, Menu, Search } from "lucide-react";
+import { ChevronDown, CornerDownLeft, Gem, Search } from "lucide-react";
 import { APP_NAV_SECTIONS } from "@/constants/appNav";
-import { AppMenuDrawer } from "@/features/editor/components/AppMenuDrawer";
 import { UserMenu } from "@/features/editor/components/UserMenu";
 import { useDashboardSession } from "../session";
 import { NotificationBell } from "./NotificationBell";
@@ -126,37 +126,73 @@ const QuickSearch: React.FC = () => {
   );
 };
 
-/** Thanh trên của dashboard: menu (mobile), tìm kiếm, nâng cấp, thông báo, tài khoản. */
+/**
+ * Thanh trên của dashboard: tìm kiếm, nâng cấp, thông báo, tài khoản.
+ * Dưới 1024px (thanh bên ẩn): logo bên trái, các nút gom về bên phải; menu đầy đủ nằm ở thanh đáy.
+ */
 export const DashboardTopbar: React.FC = () => {
   const { tier } = useDashboardSession();
-  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 bg-surface-subtle/90 px-4 backdrop-blur lg:px-8">
-      <Tooltip title="Menu">
-        <button type="button" aria-label="Mở menu" className={`${iconButton} lg:hidden`} onClick={() => setMenuOpen(true)}>
-          <Menu size={18} />
-        </button>
-      </Tooltip>
-      <AppMenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-line-subtle bg-white/90 px-3 backdrop-blur sm:h-16 sm:px-4 lg:gap-2 lg:border-0 lg:bg-surface-subtle/90 lg:px-8">
+      <Link href="/dashboard" aria-label="Wedify – tổng quan" className="flex shrink-0 items-center lg:hidden">
+        <Image
+          src="/assets/images/brand/logo-web.png"
+          alt="Wedify"
+          width={96}
+          height={26}
+          style={{ objectFit: "contain" }}
+          priority
+        />
+      </Link>
 
-      <div className="flex flex-1 justify-center">
+      {/* Màn rộng: ô tìm kiếm ở giữa. Màn hẹp: chỉ còn nút kính lúp, nằm cùng nhóm bên phải */}
+      <div className="flex flex-1 justify-end md:justify-center">
         <QuickSearch />
       </div>
 
       {tier !== "PREMIUM" && (
-        <Link
-          href="/dashboard/plan"
-          className="flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] font-semibold text-link! hover:bg-surface-muted transition-colors"
-        >
-          <Gem size={15} />
-          <span className="hidden sm:inline">Nâng cấp</span>
-        </Link>
+        <Tooltip title="Nâng cấp gói">
+          <Link
+            href="/dashboard/plan"
+            aria-label="Nâng cấp gói"
+            className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-[13px] font-semibold text-link! hover:bg-surface-muted transition-colors sm:w-auto sm:px-3.5"
+          >
+            <Gem size={16} />
+            <span className="hidden sm:inline">Nâng cấp</span>
+          </Link>
+        </Tooltip>
       )}
 
       <NotificationBell />
 
-      <UserMenu />
+      {/* Màn hẹp: chỉ avatar tròn cho gọn; màn rộng thêm mũi tên trong khung viền */}
+      <UserMenu
+        trigger={({ open, profile }) => (
+          <button
+            type="button"
+            aria-label="Tài khoản"
+            className="ml-0.5 flex items-center gap-1 rounded-full border border-line p-0.5 transition-colors hover:bg-surface-muted lg:ml-1 lg:pr-2"
+          >
+            {profile?.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+            ) : (
+              <Image
+                src="/assets/images/brand/avatar.jpg"
+                alt=""
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded-full object-cover"
+              />
+            )}
+            <ChevronDown
+              size={14}
+              className={`hidden text-ink-3 transition-transform lg:block ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        )}
+      />
     </header>
   );
 };

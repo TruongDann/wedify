@@ -54,6 +54,7 @@ const EditorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("text");
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
   const [canvasZoom, setCanvasZoom] = useState(1);
+  const [previewZoom, setPreviewZoom] = useState(1);
 
   // Card settings state
   const [cardTitle, setCardTitle] = useState("Thiệp cưới của tôi");
@@ -413,11 +414,14 @@ const EditorPage: React.FC = () => {
   const panelSlide =
     "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-smooth motion-reduce:transition-none";
 
+  // Xem trước có mức thu phóng riêng: 100% = khung điện thoại vừa chiều cao, không theo mức canh vừa của canvas
   const zoomControl = (
     <ZoomControl
-      zoom={canvasZoom}
-      onZoomChange={changeCanvasZoom}
-      onZoomReset={resetCanvasZoom}
+      zoom={previewZoom}
+      onZoomChange={(delta) =>
+        setPreviewZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)))
+      }
+      onZoomReset={() => setPreviewZoom(1)}
     />
   );
 
@@ -534,7 +538,7 @@ const EditorPage: React.FC = () => {
               <div className="relative flex-1 min-h-0">
               {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung */}
               {previewMode ? (
-                <PreviewStage zoom={canvasZoom} zoomControl={zoomControl} />
+                <PreviewStage zoom={previewZoom} zoomControl={zoomControl} fullBleed={isMobile} />
               ) : (
                 <>
                   {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
