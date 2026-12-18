@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { href: "/editor", label: "Trình thiết kế" },
   { href: "/#products", label: "Sản phẩm" },
   { href: "/pricing", label: "Bảng giá" },
-  { href: "/#faq", label: "Hỗ trợ" },
+  { href: "/guides", label: "Hướng dẫn" },
 ];
 
 interface HomeHeaderProps {
