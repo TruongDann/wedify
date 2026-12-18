@@ -205,6 +205,18 @@ body {
   animation: editorFadeIn 0.3s var(--ease-smooth) backwards;
 }
 
+/* Dashboard trên điện thoại: nút antd cỡ nhỏ (27px) quá thấp để bấm bằng ngón tay, nâng lên 32px */
+@media (max-width: 767.98px) {
+  .dashboard-main .ant-btn-sm {
+    height: 32px;
+    padding-inline: 12px;
+  }
+  .dashboard-main .ant-btn-sm.ant-btn-icon-only {
+    width: 32px;
+    padding-inline: 0;
+  }
+}
+
 /*
  * Nhấn nút: thu nhỏ rất nhẹ cho cảm giác bấm. Dùng thuộc tính `scale` (không phải transform)
  * nên không đè lên translate/rotate của nút.

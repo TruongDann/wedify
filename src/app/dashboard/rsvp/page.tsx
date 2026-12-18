@@ -170,7 +170,7 @@ export default function RsvpPage() {
                 ].map((cell) => (
                   <div key={cell.label}>
                     <div className="text-lg font-semibold text-ink tabular-nums">{formatNumber(cell.value)}</div>
-                    <div className="text-[11.5px] text-ink-3">{cell.label}</div>
+                    <div className="text-xs text-ink-3">{cell.label}</div>
                   </div>
                 ))}
               </div>

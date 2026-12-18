@@ -6,8 +6,9 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { AddonKind, InvitationStatus, PaymentStatus, PlanTier, Prisma } from '@prisma/client';
+import { AddonKind, InvitationStatus, NotificationType, PaymentStatus, PlanTier, Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionsService, type BankSettleResult } from '../subscriptions/subscriptions.service';
 
@@ -48,6 +49,13 @@ const addMonths = (date: Date, months: number) => {
  * Cua hang Add-on: mua them luot xem, anh moi thiep, so thiep, thoi han.
  * Luong thanh toan giong goi: tao don PENDING + ma chuyen khoan → SePay / sandbox xac nhan → settle() cong han muc.
  */
+const ADDON_UNIT: Record<AddonKind, string> = {
+  VIEWS: 'lượt xem',
+  IMAGES: 'ảnh mỗi thiệp',
+  INVITATIONS: 'thiệp',
+  MONTHS: 'tháng',
+};
+
 @Injectable()
 export class AddonsService implements OnModuleInit {
   private readonly logger = new Logger(AddonsService.name);
@@ -55,6 +63,7 @@ export class AddonsService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private subscriptions: SubscriptionsService,
+    private notifications: NotificationsService,
   ) {}
 
   async onModuleInit() {
@@ -183,6 +192,20 @@ export class AddonsService implements OnModuleInit {
           break;
         }
       }
+      await this.notifications.create(
+        {
+          userId: user.id,
+          type: NotificationType.PAYMENT,
+          title: `Đã cộng ${formatVnNumber(purchase.amount)} ${ADDON_UNIT[purchase.kind]}`,
+          body:
+            purchase.kind === AddonKind.MONTHS
+              ? `Gói đang dùng và các thiệp đã đăng được gia hạn thêm ${purchase.amount} tháng.`
+              : 'Hạn mức mới đã được cộng vào tài khoản của bạn.',
+          link: '/dashboard/addons',
+          refId: purchase.id,
+        },
+        tx,
+      );
       return { purchase: { ...rest, paymentStatus: PaymentStatus.PAID, paidAt: now }, alreadyPaid: false };
     });
   }
