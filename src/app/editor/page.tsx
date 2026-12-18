@@ -54,7 +54,6 @@ const EditorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("text");
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
   const [canvasZoom, setCanvasZoom] = useState(1);
-  const [previewZoom, setPreviewZoom] = useState(1);
 
   // Card settings state
   const [cardTitle, setCardTitle] = useState("Thiệp cưới của tôi");
@@ -130,6 +129,12 @@ const EditorPage: React.FC = () => {
     userZoomedRef.current = true;
     setCanvasZoom(1);
   };
+
+  // Xem trước có mức thu phóng riêng: 100% = khung điện thoại vừa khít chiều cao vùng xem,
+  // không phụ thuộc mức thu phóng của khung thiết kế (vốn canh theo bề ngang thiệp)
+  const [previewZoom, setPreviewZoom] = useState(1);
+  const changePreviewZoom = (delta: number) =>
+    setPreviewZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)));
 
   // Màn hình nhỏ: 2 panel thành lớp phủ (tablet) hoặc bảng trượt từ dưới lên (điện thoại)
   const isCompact = useMediaQuery(COMPACT_QUERY);
@@ -414,13 +419,10 @@ const EditorPage: React.FC = () => {
   const panelSlide =
     "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-smooth motion-reduce:transition-none";
 
-  // Xem trước có mức thu phóng riêng: 100% = khung điện thoại vừa chiều cao, không theo mức canh vừa của canvas
-  const zoomControl = (
+  const previewZoomControl = (
     <ZoomControl
       zoom={previewZoom}
-      onZoomChange={(delta) =>
-        setPreviewZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)))
-      }
+      onZoomChange={changePreviewZoom}
       onZoomReset={() => setPreviewZoom(1)}
     />
   );
@@ -536,9 +538,9 @@ const EditorPage: React.FC = () => {
                 />
               )}
               <div className="relative flex-1 min-h-0">
-              {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung */}
+              {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung. Điện thoại: thiệp chiếm trọn màn hình */}
               {previewMode ? (
-                <PreviewStage zoom={previewZoom} zoomControl={zoomControl} fullBleed={isMobile} />
+                <PreviewStage zoom={previewZoom} zoomControl={previewZoomControl} fullBleed={isMobile} />
               ) : (
                 <>
                   {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
