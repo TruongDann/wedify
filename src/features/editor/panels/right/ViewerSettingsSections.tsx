@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Input, Segmented, Slider, Switch } from "antd";
+import { userAuth } from "@/lib/auth";
 import { DesktopOutlined, MessageOutlined } from "@ant-design/icons";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import type { InteractionSettings, ViewerSettings } from "@/types/editor";
@@ -81,8 +83,49 @@ export const ViewerDisplaySection: React.FC<Props> = ({ expandedSections, onTogg
               </PropertyRow>
             </>
           )}
+          <BrandingToggle checked={viewer.hideBranding === true} onChange={(hideBranding) => set({ hideBranding })} />
         </div>
       </Collapsible>
+    </div>
+  );
+};
+
+/** Gói đang dùng có quyền bỏ logo Wedify không (đọc hồ sơ đã lưu khi đăng nhập). */
+function canRemoveBranding(): boolean {
+  const profile = userAuth.getProfile() as {
+    plan?: { tier?: string; hasWatermarkRemoval?: boolean } | null;
+    planExpiresAt?: string | null;
+  } | null;
+  const plan = profile?.plan;
+  if (!plan?.hasWatermarkRemoval) return false;
+  const expired = plan.tier !== "FREE" && profile?.planExpiresAt != null && new Date(profile.planExpiresAt) < new Date();
+  return !expired;
+}
+
+const noopSubscribe = () => () => {};
+
+/** Công tắc ẩn "Made with Wedify": khoá và gợi ý nâng cấp khi gói chưa có quyền. */
+const BrandingToggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void }> = ({ checked, onChange }) => {
+  const allowed = React.useSyncExternalStore(noopSubscribe, canRemoveBranding, () => false);
+
+  return (
+    <div className="mb-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-ink-2">Ẩn logo Wedify</span>
+        <Switch size="small" checked={allowed && checked} disabled={!allowed} onChange={onChange} />
+      </div>
+      <p className="text-xs text-gray-400 mt-1">
+        {allowed ? (
+          "Bỏ logo và chữ \"Made with Wedify\" ở trang xem thiệp."
+        ) : (
+          <>
+            Gói Basic trở lên mới ẩn được logo.{" "}
+            <Link href="/dashboard/plan" target="_blank" className="text-link!">
+              Xem gói
+            </Link>
+          </>
+        )}
+      </p>
     </div>
   );
 };
