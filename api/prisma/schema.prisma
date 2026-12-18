@@ -185,6 +185,8 @@ model Plan {
   maxGuestsPerInvitation Int?
   storageDurationMonths  Int
   templateTierAccess     PlanTier // cap template toi da duoc dung (FREE < BASIC < PREMIUM)
+  // Phan tram gia tri qua tang bang tim chu thiep nhan duoc khi doi tim ra tien (theo goi luc doi). Free 0, Basic 70, Premium 90
+  giftSharePercent       Int      @default(70)
   hasWatermarkRemoval    Boolean  @default(false)
   hasCustomMusic         Boolean  @default(false)
   hasCustomFont          Boolean  @default(false)

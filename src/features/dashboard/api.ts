@@ -18,6 +18,8 @@ export interface PlanInfo {
   maxGuestsPerInvitation?: number | null;
   storageDurationMonths: number;
   templateTierAccess: PlanTierName;
+  /** Phần trăm giá trị quà tim chủ thiệp nhận khi đổi tim ra tiền (Free 0, Basic 70, Premium 90) */
+  giftSharePercent?: number;
   hasWatermarkRemoval: boolean;
   hasCustomMusic: boolean;
   hasCustomFont: boolean;
@@ -298,6 +300,9 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
 
 export const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
 export const formatVnd = (value: number) => `${formatNumber(value)}đ`;
+
+/** Phần trăm giá trị quà tim chủ thiệp nhận khi đổi tim ra tiền, theo gói */
+export const giftShare = (percent?: number) => (percent ? `Nhận ${percent}% giá trị quà tim` : "Chưa đổi được quà tim ra tiền");
 
 export const formatDate = (value?: string | null, withTime = false) => {
   if (!value) return "";

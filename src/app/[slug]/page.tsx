@@ -219,7 +219,7 @@ export default function PublicInvitationPage() {
   const [rsvpDone, setRsvpDone] = useState<RsvpRecord | null>(null);
   const [storedRsvp, setStoredRsvp] = useState<StoredRsvp | null>(null);
 
-  const [catalog, setCatalog] = useState<{ gifts: GiftCatalogItem[]; packages: number[]; buyRateVnd: number; cashoutRateVnd: number } | null>(null);
+  const [catalog, setCatalog] = useState<{ gifts: GiftCatalogItem[]; packages: number[]; buyRateVnd: number } | null>(null);
   const [giftFx, setGiftFx] = useState<{ gift: GiftCatalogItem; sender: string; key: number } | null>(null);
   const giftFxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [giftInitial, setGiftInitial] = useState<string | null>(null);

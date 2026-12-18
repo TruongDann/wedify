@@ -14,6 +14,7 @@ import {
   HeartTransactionKind,
   InvitationStatus,
   NotificationType,
+  PlanTier,
 } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
@@ -22,7 +23,6 @@ import type { BankSettleResult } from '../subscriptions/subscriptions.service';
 import {
   DEFAULT_GIFT_ITEMS,
   DEFAULT_HEART_BUY_VND,
-  DEFAULT_HEART_CASHOUT_VND,
   HEART_PACKAGES,
 } from './hearts.constants';
 import { CreateTopupDto, SendGiftDto } from './dto/hearts.dto';
@@ -54,8 +54,28 @@ export class HeartsService implements OnModuleInit {
     return Number(this.config.get('HEART_BUY_VND')) || DEFAULT_HEART_BUY_VND;
   }
 
-  private get cashoutRate() {
-    return Number(this.config.get('HEART_CASHOUT_VND')) || DEFAULT_HEART_CASHOUT_VND;
+  // Ti le nhan qua tim theo goi CUA CHU THIEP LUC DOI tim ra tien (Plan.giftSharePercent).
+  // Goi tra phi het han tinh nhu goi Free. 1 tim nhan duoc = buyRate x phan tram.
+  async giftShare(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { planExpiresAt: true, plan: { select: { tier: true, name: true, giftSharePercent: true } } },
+    });
+    const expired =
+      !user?.plan || (user.plan.tier !== PlanTier.FREE && user.planExpiresAt !== null && user.planExpiresAt < new Date());
+    const plan = expired
+      ? await this.prisma.plan.findUnique({
+          where: { tier: PlanTier.FREE },
+          select: { tier: true, name: true, giftSharePercent: true },
+        })
+      : user!.plan!;
+    const percent = Math.min(100, Math.max(0, plan?.giftSharePercent ?? 0));
+    return {
+      planTier: plan?.tier ?? PlanTier.FREE,
+      planName: plan?.name ?? 'Free',
+      sharePercent: percent,
+      cashoutRateVnd: Math.floor((this.buyRate * percent) / 100),
+    };
   }
 
   private get sandboxEnabled() {
@@ -72,7 +92,6 @@ export class HeartsService implements OnModuleInit {
       gifts,
       packages: HEART_PACKAGES,
       buyRateVnd: this.buyRate,
-      cashoutRateVnd: this.cashoutRate,
     };
   }
 
@@ -87,7 +106,7 @@ export class HeartsService implements OnModuleInit {
       receivedHearts: wallet.receivedHearts,
       balance: wallet.balance,
       buyRateVnd: this.buyRate,
-      cashoutRateVnd: this.cashoutRate,
+      ...(await this.giftShare(userId)),
     };
   }
 
@@ -248,7 +267,8 @@ export class HeartsService implements OnModuleInit {
         data: {
           invitationId: invitation.id,
           type: GiftType.VIRTUAL_GIFT,
-          amount: item.heartPrice * this.cashoutRate,
+          // Gia tri khach da tra; chu thiep nhan bao nhieu tuy goi luc doi tim ra tien
+          amount: item.heartPrice * this.buyRate,
           hearts: item.heartPrice,
           giftItemId: item.id,
           animationType: item.animationType,
@@ -296,6 +316,12 @@ export class HeartsService implements OnModuleInit {
   // ---- Host doi tim nhan duoc ra tien -------------------------------------------------------
 
   async exchange(userId: string, hearts: number) {
+    const share = await this.giftShare(userId);
+    if (share.cashoutRateVnd <= 0) {
+      throw new ForbiddenException(
+        `Gói ${share.planName} nhận 0% giá trị quà tim. Nâng cấp gói để đổi tim nhận được ra tiền, tim vẫn được giữ trong ví.`,
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const debited = await tx.wallet.updateMany({
         where: { userId, receivedHearts: { gte: hearts } },
@@ -303,12 +329,12 @@ export class HeartsService implements OnModuleInit {
       });
       if (debited.count === 0) throw new BadRequestException('Số tim nhận được không đủ để đổi');
 
-      const vnd = hearts * this.cashoutRate;
+      const vnd = hearts * share.cashoutRateVnd;
       await tx.wallet.update({ where: { userId }, data: { balance: { increment: vnd } } });
       await tx.heartTransaction.create({
         data: { userId, kind: HeartTransactionKind.EXCHANGE, hearts, vndAmount: vnd },
       });
-      return { exchangedHearts: hearts, vnd, wallet: await tx.wallet.findUniqueOrThrow({ where: { userId } }) };
+      return { exchangedHearts: hearts, vnd, sharePercent: share.sharePercent, wallet: await tx.wallet.findUniqueOrThrow({ where: { userId } }) };
     });
   }
 

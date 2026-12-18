@@ -24,6 +24,7 @@ async function main() {
     maxGuestsPerInvitation: number | null;
     storageDurationMonths: number;
     templateTierAccess: PlanTier;
+    giftSharePercent: number;
     hasWatermarkRemoval: boolean;
     hasCustomMusic: boolean;
     hasCustomFont: boolean;
@@ -39,6 +40,7 @@ async function main() {
       maxGuestsPerInvitation: 10,
       storageDurationMonths: 6,
       templateTierAccess: PlanTier.FREE,
+      giftSharePercent: 0,
       hasWatermarkRemoval: false,
       hasCustomMusic: false,
       hasCustomFont: false,
@@ -54,6 +56,7 @@ async function main() {
       maxInvitations: 5, // SRS ghi 3-5, chua khop giua landing/FAQ - can chot lai voi business owner
       storageDurationMonths: 24,
       templateTierAccess: PlanTier.BASIC,
+      giftSharePercent: 70,
       hasWatermarkRemoval: true,
       hasCustomMusic: true,
       hasCustomFont: true,
@@ -69,6 +72,7 @@ async function main() {
       maxInvitations: 10, // SRS ghi 5-10, chua khop giua landing/FAQ - can chot lai voi business owner
       storageDurationMonths: 60,
       templateTierAccess: PlanTier.PREMIUM,
+      giftSharePercent: 90,
       hasWatermarkRemoval: true,
       hasCustomMusic: true,
       hasCustomFont: true,
