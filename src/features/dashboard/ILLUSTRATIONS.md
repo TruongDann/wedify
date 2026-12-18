@@ -30,3 +30,4 @@ Ngoài `EmptyState`, `ErrorState` tự hiện `error-offline` và `StatCard` nh�
 | 20 | `addon-images` | Xấp khung ảnh xoè ra, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Ảnh |
 | 21 | `addon-invitations` | Hai phong bì thiệp, dấu sáp trái tim, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Thiệp |
 | 22 | `addon-months` | Lịch để bàn có trái tim cạnh đồng hồ cát, huy hiệu dấu cộng | Mua thêm hạn mức – nhóm Thời hạn |
+| 23 | `empty-support` | Phao cứu sinh, tai nghe hỗ trợ và bong bóng chat dấu hỏi | Hỗ trợ – chưa có yêu cầu |

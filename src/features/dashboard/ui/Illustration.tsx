@@ -11,6 +11,7 @@ export type IllustrationName =
   | "empty-history"
   | "empty-search"
   | "empty-notifications"
+  | "empty-support"
   | "error-offline"
   | "upgrade-premium"
   | "wallet"
