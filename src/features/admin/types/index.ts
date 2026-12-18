@@ -4,8 +4,8 @@ export type AnyRow = Record<string, any>;
 
 export type ModuleKey =
   | "dashboard" | "users" | "invitations" | "templates" | "components" | "plans"
-  | "subscriptions" | "withdrawals" | "gifts" | "affiliates" | "wishes" | "feedback" | "system";
+  | "subscriptions" | "withdrawals" | "gifts" | "affiliates" | "wishes" | "feedback" | "support" | "system";
 
-export type ResourceModuleKey = Exclude<ModuleKey, "dashboard" | "system">;
+export type ResourceModuleKey = Exclude<ModuleKey, "dashboard" | "support" | "system">;
 
 

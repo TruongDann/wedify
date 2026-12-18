@@ -1,10 +1,10 @@
-import { BadgeCheck, CalendarCheck, Gift, MessageSquareHeart, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarCheck, Gift, LifeBuoy, MessageSquareHeart, Wallet, type LucideIcon } from "lucide-react";
 import { api } from "./api";
 
 // Thông báo / Hoạt động: GET /notifications, GET /notifications/unread-count,
 // PATCH /notifications/:id/read, POST /notifications/read-all
 
-export type NotificationType = "WISH" | "RSVP" | "GIFT" | "PAYMENT" | "WALLET";
+export type NotificationType = "WISH" | "RSVP" | "GIFT" | "PAYMENT" | "WALLET" | "SUPPORT";
 
 export interface AppNotification {
   id: string;
@@ -26,7 +26,7 @@ export interface NotificationPage {
   unreadCount: number;
 }
 
-export const NOTIFICATION_TYPES: NotificationType[] = ["WISH", "RSVP", "GIFT", "PAYMENT", "WALLET"];
+export const NOTIFICATION_TYPES: NotificationType[] = ["WISH", "RSVP", "GIFT", "PAYMENT", "WALLET", "SUPPORT"];
 
 export const NOTIFICATION_TYPE: Record<NotificationType, { label: string; icon: LucideIcon; tone: string }> = {
   WISH: { label: "Lời chúc", icon: MessageSquareHeart, tone: "bg-primary-soft text-link" },
@@ -34,6 +34,7 @@ export const NOTIFICATION_TYPE: Record<NotificationType, { label: string; icon: 
   GIFT: { label: "Quà tặng", icon: Gift, tone: "bg-lavender/30 text-ink" },
   PAYMENT: { label: "Thanh toán", icon: BadgeCheck, tone: "bg-primary-soft text-link" },
   WALLET: { label: "Ví", icon: Wallet, tone: "bg-azure-soft text-ink-2" },
+  SUPPORT: { label: "Hỗ trợ", icon: LifeBuoy, tone: "bg-primary-soft text-link" },
 };
 
 export const fetchNotifications = ({

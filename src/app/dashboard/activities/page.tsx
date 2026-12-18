@@ -119,7 +119,7 @@ export default function ActivitiesPage() {
     <>
       <PageHeader
         title="Hoạt động"
-        description="Lời chúc, xác nhận tham dự, quà tặng và thanh toán mới nhất của bạn."
+        description="Lời chúc, xác nhận tham dự, quà tặng, thanh toán và trả lời hỗ trợ mới nhất của bạn."
         action={
           // Một hàng cả trên điện thoại: nút rút gọn thành "Đọc hết" ở màn hẹp
           <div className="flex items-center gap-2">
