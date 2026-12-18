@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { App, Button, Form, Input, Modal, Select, Skeleton, Tag } from "antd";
-import { ChevronRight, LifeBuoy, MessagesSquare, Plus } from "lucide-react";
+import { ChevronRight, MessagesSquare, Plus } from "lucide-react";
 import {
   errorText,
   fetchInvitations,
@@ -115,7 +115,7 @@ export default function SupportPage() {
       ) : tickets.length === 0 ? (
         <Card>
           <EmptyState
-            icon={LifeBuoy}
+            illustration={filter === "ALL" ? "empty-support" : "empty-search"}
             title={filter === "ALL" ? "Bạn chưa có yêu cầu hỗ trợ nào" : "Không có yêu cầu nào ở mục này"}
             description="Gặp khó khi thiết kế, gửi thiệp hay thanh toán? Mô tả vấn đề, đính kèm ảnh chụp màn hình để được giúp nhanh hơn."
             action={
