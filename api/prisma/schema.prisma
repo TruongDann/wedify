@@ -120,6 +120,7 @@ model User {
   feedbacks         Feedback[]
   templateFavorites TemplateFavorite[]
   weddingProfile    WeddingProfile?
+  notifications     Notification[]
 
   @@map("users")
 }
@@ -728,4 +729,34 @@ model WeddingProfile {
   updatedAt    DateTime @updatedAt
 
   @@map("wedding_profiles")
+}
+
+// Thong bao cho chu thiep: chuong tren thanh tren + trang /dashboard/activities.
+// Tao khi co loi chuc, RSVP, qua, thanh toan thanh cong, rut tien doi trang thai.
+// Noi dung (title/body) ghi san luc tao de danh sach khong phai join lai bang goc (bang goc co the da bi xoa).
+enum NotificationType {
+  WISH
+  RSVP
+  GIFT
+  PAYMENT
+  WALLET
+}
+
+model Notification {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  title        String           @db.VarChar(200)
+  body         String?          @db.VarChar(500)
+  // Duong dan trong dashboard mo ra khi bam vao thong bao
+  link         String?          @db.VarChar(300)
+  refId        String? // id ban ghi goc (wish, rsvp, gift, subscription...)
+  invitationId String? // khong rang buoc khoa ngoai: xoa thiep van giu lich su
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
 }

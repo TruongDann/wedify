@@ -110,6 +110,8 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 
 ### Giai đoạn 3 – Hỗ trợ và giữ chân (2 tuần)
 
+> Tiến độ 2026-12-18: xong **Thông báo / Hoạt động** (#5): bảng `notifications` (loại: lời chúc, RSVP, quà, thanh toán, ví), `GET /notifications` (lọc loại, chưa đọc, phân trang), `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`. Tạo thông báo khi khách gửi lời chúc / xác nhận tham dự / tặng quà, khi thanh toán gói, Add-on, nạp tim thành công (ghi trong cùng giao dịch nên không trùng khi webhook gọi lại), và khi yêu cầu rút tiền đổi trạng thái. Chuông trên thanh trên có số chưa đọc (hỏi lại mỗi phút), khung 6 thông báo mới nhất; trang `/dashboard/activities` chia nhóm theo ngày, lọc theo loại và chưa đọc, mục "Hoạt động" trong menu. Còn lại: thông báo "trả lời hỗ trợ" làm cùng **Yêu cầu hỗ trợ** (#14).
+
 | Việc | Frontend | Backend | Assets |
 |---|---|---|---|
 | **Thông báo / Hoạt động** (#5) | Chuông trên thanh trên có số chưa đọc + danh sách; trang `/dashboard/activities` (lọc theo loại) | `Notification(userId, type, refId, readAt)`; tạo khi có lời chúc, quà, RSVP, thanh toán, trả lời hỗ trợ | – (đã có `empty-notifications`) |

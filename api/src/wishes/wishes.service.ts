@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { InvitationsService } from '../invitations/invitations.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePublicWishDto } from './dto/create-public-wish.dto';
 import { CreateWishDto } from './dto/create-wish.dto';
@@ -9,17 +11,31 @@ export class WishesService {
   constructor(
     private prisma: PrismaService,
     private invitationsService: InvitationsService,
+    private notifications: NotificationsService,
   ) {}
+
+  private notifyOwner(ownerId: string, invitationId: string, wish: { id: string; guestName: string; message: string }) {
+    return this.notifications.createSafe({
+      userId: ownerId,
+      type: NotificationType.WISH,
+      title: `${wish.guestName} gửi lời chúc`,
+      body: wish.message,
+      link: '/dashboard/wishes',
+      refId: wish.id,
+      invitationId,
+    });
+  }
 
   // Guest-facing (PUBLIC) - guest de lai loi chuc ngay tren thiep, luu ca guestName tai thoi
   // diem gui (khong doc lai qua relation Guest phong khi Guest bi xoa sau nay - muc 5 data model).
   async createByGuestToken(guestToken: string, dto: CreateWishDto) {
     const guest = await this.prisma.guest.findUnique({
       where: { personalizedToken: guestToken },
+      include: { invitation: { select: { userId: true } } },
     });
     if (!guest) throw new NotFoundException('Link không hợp lệ');
 
-    return this.prisma.wish.create({
+    const wish = await this.prisma.wish.create({
       data: {
         invitationId: guest.invitationId,
         guestId: guest.id,
@@ -27,6 +43,8 @@ export class WishesService {
         message: dto.message,
       },
     });
+    await this.notifyOwner(guest.invitation.userId, guest.invitationId, wish);
+    return wish;
   }
 
   // Guest-facing (PUBLIC) - khach bat ky de lai loi chuc ngay tren trang thiep (nhap ten + loi chuc).
@@ -36,7 +54,7 @@ export class WishesService {
     });
     if (!invitation) throw new NotFoundException('Không tìm thấy thiệp');
 
-    return this.prisma.wish.create({
+    const wish = await this.prisma.wish.create({
       data: {
         invitationId: invitation.id,
         guestName: dto.guestName.trim(),
@@ -44,6 +62,8 @@ export class WishesService {
       },
       select: { id: true, guestName: true, message: true, createdAt: true },
     });
+    await this.notifyOwner(invitation.userId, invitation.id, wish);
+    return wish;
   }
 
   // Guest-facing (PUBLIC) - hien danh sach loi chuc CONG KHAI tren trang thiep (bo qua da an).

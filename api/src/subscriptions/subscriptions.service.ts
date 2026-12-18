@@ -6,8 +6,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PaymentStatus, PlanTier, Prisma } from '@prisma/client';
+import { NotificationType, PaymentStatus, PlanTier, Prisma } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Ket qua doi soat mot khoan tien vao voi don (goi / nap tim) */
@@ -37,6 +38,7 @@ export class SubscriptionsService {
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
+    private notifications: NotificationsService,
   ) {}
 
   get sandboxEnabled() {
@@ -179,6 +181,17 @@ export class SubscriptionsService {
         where: { id: sub.userId },
         data: { planId: sub.planId, planExpiresAt: expiresAt },
       });
+      await this.notifications.create(
+        {
+          userId: sub.userId,
+          type: NotificationType.PAYMENT,
+          title: `Đã kích hoạt gói ${sub.plan.name}`,
+          body: `Gói có hiệu lực đến ${expiresAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`,
+          link: '/dashboard/plan',
+          refId: sub.id,
+        },
+        tx,
+      );
       return {
         subscription: { ...sub, paymentStatus: PaymentStatus.PAID, paidAt: now, startedAt, expiresAt },
         alreadyPaid: false,

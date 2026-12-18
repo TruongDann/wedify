@@ -13,8 +13,10 @@ import {
   HeartTopupStatus,
   HeartTransactionKind,
   InvitationStatus,
+  NotificationType,
 } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BankSettleResult } from '../subscriptions/subscriptions.service';
 import {
@@ -32,6 +34,7 @@ export class HeartsService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
+    private notifications: NotificationsService,
   ) {}
 
   // Tao san danh muc qua tang mac dinh neu bang con trong (khong can chay seed).
@@ -153,6 +156,17 @@ export class HeartsService implements OnModuleInit {
           refId: topup.id,
         },
       });
+      await this.notifications.create(
+        {
+          userId: topup.userId,
+          type: NotificationType.PAYMENT,
+          title: `Nạp thành công ${formatVnNumber(topup.hearts)} tim`,
+          body: `Đã thanh toán ${formatVnNumber(topup.amountVnd)}đ. Tim đã được cộng vào ví để tặng quà.`,
+          link: '/dashboard/wallet',
+          refId: topup.id,
+        },
+        tx,
+      );
       return { topup: { ...topup, status: HeartTopupStatus.PAID }, alreadyPaid: false };
     });
   }
@@ -260,6 +274,19 @@ export class HeartsService implements OnModuleInit {
           { userId: invitation.userId, kind: HeartTransactionKind.GIFT_RECEIVED, hearts: item.heartPrice, refId: gift.id },
         ],
       });
+
+      await this.notifications.create(
+        {
+          userId: invitation.userId,
+          type: NotificationType.GIFT,
+          title: `${senderName} tặng ${item.name} (${formatVnNumber(item.heartPrice)} tim)`,
+          body: message || null,
+          link: '/dashboard/gifts',
+          refId: gift.id,
+          invitationId: invitation.id,
+        },
+        tx,
+      );
 
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
       return { gift, wish, heartBalance: wallet.heartBalance, animationType: item.animationType };
