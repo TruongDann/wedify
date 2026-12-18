@@ -8,6 +8,7 @@ import {
   Check,
   Crown,
   Eye,
+  HeartHandshake,
   Image as ImageIcon,
   Link2,
   Mails,
@@ -16,7 +17,7 @@ import {
   Timer,
   UsersRound,
 } from "lucide-react";
-import { formatNumber, type PlanInfo } from "@/features/dashboard/api";
+import { formatNumber, giftShare, type PlanInfo } from "@/features/dashboard/api";
 import { Art } from "@/features/home/components/HomeSections";
 import { legalHref } from "@/features/legal/links";
 import type { PlanTierName } from "@/lib/auth";
@@ -65,6 +66,7 @@ const LIMIT_ROWS: { label: string; icon: React.ElementType; value: (plan: PlanIn
   { label: "Lượt xem tối đa", icon: Eye, value: (p) => limit(p.maxViews, "lượt") },
   { label: "Thời hạn lưu thiệp", icon: Timer, value: (p) => storage(p.storageDurationMonths) },
   { label: "Mẫu thiệp", icon: Sparkles, value: (p) => TEMPLATE_ACCESS[p.tier] ?? "Mẫu miễn phí" },
+  { label: "Nhận quà bằng tim", icon: HeartHandshake, value: (p) => giftShare(p.giftSharePercent) },
 ];
 
 /* ------------------------------------------------------------------ Đầu trang + thẻ gói */

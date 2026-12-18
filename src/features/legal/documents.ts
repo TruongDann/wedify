@@ -21,7 +21,7 @@ export interface LegalDocument {
 const CONTENT: Record<LegalSlug, Omit<LegalDocument, "slug" | "title">> = {
   "dieu-khoan-dich-vu": {
     summary: "Quyền và nghĩa vụ của bạn và Wedify khi dùng dịch vụ thiệp online.",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-18",
     body: terms,
   },
   "chinh-sach-bao-mat": {

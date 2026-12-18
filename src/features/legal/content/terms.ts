@@ -29,7 +29,7 @@ Mẫu thiệp, hình minh hoạ, hoạ tiết, mã nguồn và thương hiệu W
 ## 5. Hộp mừng cưới, tim và quà tặng
 
 - **Mừng cưới qua QR:** khách chuyển khoản thẳng vào tài khoản ngân hàng bạn khai báo. Wedify không giữ khoản tiền này và không chịu trách nhiệm nếu bạn nhập sai số tài khoản.
-- **Tim** là đơn vị dùng trong Wedify để tặng quà ảo trên thiệp. Tim đã mua không đổi lại thành tiền. Tim nhận được từ quà tặng được quy đổi ra tiền vào ví theo tỉ lệ công bố tại thời điểm nhận, và có thể yêu cầu rút về tài khoản ngân hàng chính chủ.
+- **Tim** là đơn vị dùng trong Wedify để tặng quà ảo trên thiệp. Tim đã mua không đổi lại thành tiền. Tim nhận được từ quà tặng được giữ trong ví. Khi đổi ra tiền, bạn nhận một phần trăm giá trị quà (giá khách trả cho số tim đó) theo gói đang dùng tại thời điểm đổi: gói Free nhận 0% nên chưa đổi được, các gói trả phí nhận theo tỉ lệ công bố ở trang Bảng giá. Gói hết hạn được tính như gói Free; tim vẫn được giữ để đổi khi bạn nâng cấp hoặc gia hạn. Tiền đã đổi vào số dư có thể yêu cầu rút về tài khoản ngân hàng chính chủ.
 - Chúng tôi có thể tạm giữ hoặc từ chối yêu cầu rút tiền có dấu hiệu gian lận, rửa tiền hoặc tranh chấp, và phối hợp với cơ quan có thẩm quyền khi được yêu cầu.
 
 ## 6. Giới hạn trách nhiệm
