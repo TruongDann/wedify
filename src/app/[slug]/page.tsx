@@ -59,6 +59,8 @@ type InvitationPublicData = {
     canvasSettings?: Partial<CanvasSettings>;
     elements?: EditorElement[];
   };
+  /** API đã kiểm tra gói của chủ thiệp: true thì ẩn logo và chữ "Made with Wedify" */
+  hideBranding?: boolean;
 };
 
 type RsvpStatusLabel = "ATTENDING" | "NOT_ATTENDING" | "PENDING";
@@ -228,6 +230,7 @@ export default function PublicInvitationPage() {
   const [flyingHearts, setFlyingHearts] = useState<Array<{ id: number; left: number; size: number; drift: number; duration: number }>>([]);
   const [bubbleIndex, setBubbleIndex] = useState(0);
   const [toolbarOpen, setToolbarOpen] = useState(true);
+  const hideBranding = invitation?.hideBranding === true;
   const heartSeq = useRef(0);
   const [coverOpen, setCoverOpen] = useState(false);
   const [liked, setLiked] = useState(false);
@@ -938,12 +941,14 @@ export default function PublicInvitationPage() {
       <div className="mx-auto flex min-h-screen w-full max-w-[1920px] lg:h-screen">
         {/* Cột trái: thông tin thiệp (chỉ desktop rộng) */}
         <aside className="hidden w-[300px] shrink-0 flex-col border-r border-line bg-white xl:flex">
-          <div className="flex h-16 shrink-0 items-center border-b border-line-subtle px-5">
-            <Link href="/" aria-label="Wedify – Trang chủ">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/images/brand/logo-web.png" alt="Wedify" className="h-8 w-auto" />
-            </Link>
-          </div>
+          {!hideBranding && (
+            <div className="flex h-16 shrink-0 items-center border-b border-line-subtle px-5">
+              <Link href="/" aria-label="Wedify – Trang chủ">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/assets/images/brand/logo-web.png" alt="Wedify" className="h-8 w-auto" />
+              </Link>
+            </div>
+          )}
 
           <div className="flex-1 flex flex-col gap-3 overflow-y-auto p-4">
             <div className="overflow-hidden rounded-2xl border border-line bg-white">
@@ -1016,7 +1021,7 @@ export default function PublicInvitationPage() {
             </div>
           </div>
 
-          <p className="mb-0 shrink-0 px-5 py-4 text-xs text-ink-4">© {new Date().getFullYear()} Wedify</p>
+          {!hideBranding && <p className="mb-0 shrink-0 px-5 py-4 text-xs text-ink-4">© {new Date().getFullYear()} Wedify</p>}
         </aside>
 
         {/* Giữa: một khung duy nhất, cuộn bên trong */}
@@ -1098,6 +1103,7 @@ export default function PublicInvitationPage() {
                   toolbarOpen ? "bottom-[72px]" : "bottom-[max(12px,env(safe-area-inset-bottom))]"
                 }`}
               >
+                {!hideBranding && (
                 <Link
                   href="/"
                   className={`text-[11px] font-medium tracking-wide text-ink-2 [text-shadow:0_0_4px_rgba(255,255,255,0.9)] [writing-mode:vertical-rl] rotate-180 transition-opacity ${
@@ -1106,6 +1112,7 @@ export default function PublicInvitationPage() {
                 >
                   Made with Wedify
                 </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setToolbarOpen((v) => !v)}
@@ -1113,8 +1120,14 @@ export default function PublicInvitationPage() {
                   aria-expanded={toolbarOpen}
                   className="flex w-10 flex-col items-center gap-1 rounded-full bg-white/90 p-1 pb-1.5 text-ink-2 shadow-md backdrop-blur-sm transition-transform active:scale-95"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/assets/images/brand/logo.png" alt="" className="h-8 w-8 rounded-full bg-primary-soft object-contain p-0.5" />
+                  {hideBranding ? (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary">
+                      <Heart size={16} fill="currentColor" />
+                    </span>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src="/assets/images/brand/logo.png" alt="" className="h-8 w-8 rounded-full bg-primary-soft object-contain p-0.5" />
+                  )}
                   {toolbarOpen ? <X size={16} /> : <ChevronUp size={16} />}
                 </button>
               </div>

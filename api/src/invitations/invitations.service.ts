@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CollaboratorRole, GiftType, InvitationStatus, Prisma, RsvpStatus } from '@prisma/client';
+import { CollaboratorRole, GiftType, InvitationStatus, PlanTier, Prisma, RsvpStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddCollaboratorDto } from './dto/add-collaborator.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
@@ -176,7 +176,22 @@ export class InvitationsService {
       data: { viewCount: { increment: 1 } },
     });
 
-    return invitation;
+    return { ...invitation, hideBranding: await this.hidesBranding(invitation) };
+  }
+
+  // An logo / chu "Made with Wedify" o trang xem thiep: chu thiep bat cong tac trong trinh thiet ke
+  // (canvasSettings.viewer.hideBranding) VA goi hien tai con han co hasWatermarkRemoval.
+  // Kiem tra o day de khong lach duoc bang cach tu sua contentJson.
+  private async hidesBranding(invitation: { userId: string; contentJson: Prisma.JsonValue }) {
+    const content = (invitation.contentJson ?? {}) as { canvasSettings?: { viewer?: { hideBranding?: unknown } } };
+    if (content.canvasSettings?.viewer?.hideBranding !== true) return false;
+    const owner = await this.prisma.user.findUnique({
+      where: { id: invitation.userId },
+      select: { planExpiresAt: true, plan: { select: { tier: true, hasWatermarkRemoval: true } } },
+    });
+    if (!owner?.plan?.hasWatermarkRemoval) return false;
+    const expired = owner.plan.tier !== PlanTier.FREE && owner.planExpiresAt !== null && owner.planExpiresAt < new Date();
+    return !expired;
   }
 
   // Open Graph cho link thiep: uu tien profileJson.share do chu thiep tu dat, con lai lay ten thiep
