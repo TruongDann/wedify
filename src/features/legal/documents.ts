@@ -1,3 +1,4 @@
+import { parseMarkdown, type ContentBlock } from "@/features/content/markdown";
 import { fillCompany } from "./company";
 import company from "./content/company";
 import complaints from "./content/complaints";
@@ -55,70 +56,5 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = LEGAL_LINKS.map((link) => ({ ...
 
 export const findLegalDocument = (slug: string) => LEGAL_DOCUMENTS.find((doc) => doc.slug === slug);
 
-/* ------------------------------------------------------------------ Markdown tối giản */
-
-export type LegalBlock =
-  | { type: "h2" | "h3"; text: string; id: string }
-  | { type: "p"; text: string }
-  | { type: "ul" | "ol"; items: string[] }
-  | { type: "table"; head: string[]; rows: string[][] };
-
-/** Mã neo cho tiêu đề: bỏ dấu, chữ thường, nối bằng gạch */
-const anchor = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-const cells = (row: string) =>
-  row
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((cell) => cell.trim());
-
 /** Tách nội dung thành khối. Thông tin doanh nghiệp `{{...}}` được điền trước khi tách. */
-export function parseLegal(markdown: string): LegalBlock[] {
-  const lines = fillCompany(markdown).split(/\r?\n/);
-  const blocks: LegalBlock[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i].trim();
-    if (!line) {
-      i += 1;
-      continue;
-    }
-    const heading = /^(#{2,3})\s+(.*)$/.exec(line);
-    if (heading) {
-      const text = heading[2];
-      blocks.push({ type: heading[1].length === 2 ? "h2" : "h3", text, id: anchor(text) });
-      i += 1;
-      continue;
-    }
-    if (line.startsWith("|")) {
-      const rows: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(lines[i++].trim());
-      // Dòng 2 là dòng kẻ |---|
-      blocks.push({ type: "table", head: cells(rows[0]), rows: rows.slice(2).map(cells) });
-      continue;
-    }
-    const list = /^(-|\d+\.)\s+/.exec(line);
-    if (list) {
-      const ordered = list[1] !== "-";
-      const pattern = ordered ? /^\d+\.\s+/ : /^-\s+/;
-      const items: string[] = [];
-      while (i < lines.length && pattern.test(lines[i].trim())) items.push(lines[i++].trim().replace(pattern, ""));
-      blocks.push({ type: ordered ? "ol" : "ul", items });
-      continue;
-    }
-    const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{2,3}\s|\||-\s|\d+\.\s)/.test(lines[i].trim())) {
-      para.push(lines[i++].trim());
-    }
-    blocks.push({ type: "p", text: para.join(" ") });
-  }
-  return blocks;
-}
+export const parseLegal = (markdown: string): ContentBlock[] => parseMarkdown(fillCompany(markdown));

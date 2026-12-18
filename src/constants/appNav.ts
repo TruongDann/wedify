@@ -1,6 +1,7 @@
 import {
   BellRing,
   BookHeart,
+  BookOpen,
   CalendarCheck,
   Clapperboard,
   Crown,
@@ -69,6 +70,7 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
   {
     title: "Hỗ trợ",
     items: [
+      { label: "Hướng dẫn sử dụng", icon: BookOpen, href: "/guides" },
       { label: "Yêu cầu hỗ trợ", icon: LifeBuoy, href: "/dashboard/support" },
       { label: "Đóng góp ý kiến", icon: MessageSquarePlus, href: "/dashboard/feedback" },
     ],
