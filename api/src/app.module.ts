@@ -26,11 +26,13 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { TemplateFavoritesModule } from './template-favorites/template-favorites.module';
 import { TemplateStatsModule } from './template-stats/template-stats.module';
 import { WeddingProfileModule } from './wedding-profile/wedding-profile.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    NotificationsModule,
     AuthModule,
     UsersModule,
     PlansModule,

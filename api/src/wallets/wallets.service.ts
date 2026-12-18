@@ -3,13 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { WithdrawalStatus } from '@prisma/client';
+import { NotificationType, WithdrawalStatus } from '@prisma/client';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestWithdrawalDto } from './dto/request-withdrawal.dto';
 
 @Injectable()
 export class WalletsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   async getMyWallet(userId: string) {
     const wallet = await this.prisma.wallet.upsert({
@@ -74,6 +78,7 @@ export class WalletsService {
   async updateWithdrawalStatus(id: string, status: WithdrawalStatus) {
     const withdrawal = await this.prisma.withdrawal.findUnique({
       where: { id },
+      include: { wallet: { select: { userId: true } } },
     });
     if (!withdrawal) throw new NotFoundException('Không tìm thấy yêu cầu rút tiền');
 
@@ -93,6 +98,23 @@ export class WalletsService {
       await this.prisma.withdrawal.update({
         where: { id },
         data: { status, processedAt: new Date() },
+      });
+    }
+
+    if (status !== withdrawal.status && status !== WithdrawalStatus.PENDING) {
+      const amount = `${formatVnNumber(withdrawal.amount)}đ`;
+      await this.notifications.createSafe({
+        userId: withdrawal.wallet.userId,
+        type: NotificationType.WALLET,
+        title:
+          status === WithdrawalStatus.PAID
+            ? `Đã chuyển ${amount} về tài khoản của bạn`
+            : status === WithdrawalStatus.APPROVED
+              ? `Yêu cầu rút ${amount} đã được duyệt`
+              : `Yêu cầu rút ${amount} bị từ chối`,
+        body: status === WithdrawalStatus.REJECTED ? 'Số tiền đã được hoàn lại vào ví.' : null,
+        link: '/dashboard/wallet',
+        refId: withdrawal.id,
       });
     }
 

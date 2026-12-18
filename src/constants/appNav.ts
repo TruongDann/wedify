@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BookHeart,
   CalendarCheck,
   Clapperboard,
@@ -59,7 +60,10 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
   },
   {
     title: "Tài khoản",
-    items: [{ label: "Thông tin cá nhân", icon: UserRound, href: "/dashboard/profile" }],
+    items: [
+      { label: "Hoạt động", icon: BellRing, href: "/dashboard/activities" },
+      { label: "Thông tin cá nhân", icon: UserRound, href: "/dashboard/profile" },
+    ],
   },
   {
     title: "Hỗ trợ",

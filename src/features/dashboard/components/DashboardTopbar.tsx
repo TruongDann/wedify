@@ -3,13 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Dropdown, Input, Modal, Tooltip, type InputRef } from "antd";
-import { Bell, CornerDownLeft, Gem, Menu, Search } from "lucide-react";
+import { Input, Modal, Tooltip, type InputRef } from "antd";
+import { CornerDownLeft, Gem, Menu, Search } from "lucide-react";
 import { APP_NAV_SECTIONS } from "@/constants/appNav";
 import { AppMenuDrawer } from "@/features/editor/components/AppMenuDrawer";
 import { UserMenu } from "@/features/editor/components/UserMenu";
 import { useDashboardSession } from "../session";
-import { Illustration } from "../ui";
+import { NotificationBell } from "./NotificationBell";
 
 const iconButton =
   "flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-surface-muted transition-colors";
@@ -154,23 +154,7 @@ export const DashboardTopbar: React.FC = () => {
         </Link>
       )}
 
-      <Dropdown
-        trigger={["click"]}
-        placement="bottomRight"
-        popupRender={() => (
-          <div className="w-72 rounded-2xl border border-line bg-white p-4 shadow-[0_20px_48px_-12px_rgba(24,24,27,0.24)]">
-            <div className="text-sm font-semibold text-ink">Thông báo</div>
-            <div className="flex flex-col items-center gap-2 py-4 text-center text-[13px] text-ink-3">
-              <Illustration name="empty-notifications" size={72} />
-              Bạn chưa có thông báo nào.
-            </div>
-          </div>
-        )}
-      >
-        <button type="button" aria-label="Thông báo" title="Thông báo" className={iconButton}>
-          <Bell size={18} />
-        </button>
-      </Dropdown>
+      <NotificationBell />
 
       <UserMenu />
     </header>
