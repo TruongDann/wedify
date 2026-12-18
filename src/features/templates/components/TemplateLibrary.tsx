@@ -61,7 +61,8 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
       {/* Khung hẹp (dashboard có thanh bên) thì chip danh mục nằm hàng riêng để không bị khuất */}
       <div className="@container mb-6">
         <div className="flex flex-col gap-3 @5xl:flex-row @5xl:items-center">
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto scrollbar-hide">
+          {/* Điện thoại: hàng chip tràn ra sát mép màn hình để vuốt ngang mà không bị cắt cụt ở lề trang */}
+          <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 scrollbar-hide lg:mx-0 lg:px-0">
             {TEMPLATE_CATEGORIES.map((item) => (
               <Chip key={item.key} active={category === item.key} onClick={() => setCategory(item.key)}>
                 {item.label}
