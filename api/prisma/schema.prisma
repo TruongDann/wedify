@@ -121,6 +121,7 @@ model User {
   templateFavorites TemplateFavorite[]
   weddingProfile    WeddingProfile?
   notifications     Notification[]
+  supportTickets    SupportTicket[]
 
   @@map("users")
 }
@@ -358,12 +359,13 @@ model Invitation {
   updatedAt   DateTime         @updatedAt
   expiresAt   DateTime? // tinh tu storageDurationMonths cua Plan luc publish
 
-  collaborators InvitationCollaborator[]
-  guests        Guest[]
-  wishes        Wish[]
-  gifts         Gift[]
-  likes         InvitationLike[]
-  slugAliases   InvitationSlugAlias[]
+  collaborators  InvitationCollaborator[]
+  guests         Guest[]
+  wishes         Wish[]
+  gifts          Gift[]
+  likes          InvitationLike[]
+  supportTickets SupportTicket[]
+  slugAliases    InvitationSlugAlias[]
 
   @@index([userId])
   @@map("invitations")
@@ -740,6 +742,7 @@ enum NotificationType {
   GIFT
   PAYMENT
   WALLET
+  SUPPORT
 }
 
 model Notification {
@@ -759,4 +762,58 @@ model Notification {
   @@index([userId, createdAt])
   @@index([userId, readAt])
   @@map("notifications")
+}
+
+// Yeu cau ho tro: nguoi dung mo ticket (chu de, noi dung, anh, thiep lien quan), trao doi voi doi ho tro
+// trong cung mot cuoc hoi thoai. Trang thai: OPEN = cho ho tro tra loi, ANSWERED = ho tro da tra loi,
+// cho nguoi dung; CLOSED = da xong (nguoi dung nhan tin tiep thi mo lai).
+enum SupportTopic {
+  ACCOUNT
+  PAYMENT
+  EDITOR
+  INVITATION
+  GIFT
+  OTHER
+}
+
+enum SupportTicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+model SupportTicket {
+  id            String              @id @default(uuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       String              @db.VarChar(200)
+  topic         SupportTopic
+  invitationId  String?
+  invitation    Invitation?         @relation(fields: [invitationId], references: [id], onDelete: SetNull)
+  status        SupportTicketStatus @default(OPEN)
+  lastMessageAt DateTime            @default(now())
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  messages SupportMessage[]
+
+  @@index([userId, lastMessageAt])
+  @@index([status, lastMessageAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String        @id @default(uuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  // null khi tai khoan nguoi viet da bi xoa
+  authorId  String?
+  fromStaff Boolean       @default(false)
+  content   String        @db.Text
+  // Toi da 3 URL anh da tai len qua POST /uploads/photos
+  imageUrls Json?
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }

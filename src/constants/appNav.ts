@@ -7,6 +7,7 @@ import {
   Gift,
   Globe,
   LayoutDashboard,
+  LifeBuoy,
   Mails,
   MessageSquareHeart,
   MessageSquarePlus,
@@ -67,7 +68,10 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
   },
   {
     title: "Hỗ trợ",
-    items: [{ label: "Đóng góp ý kiến", icon: MessageSquarePlus, href: "/dashboard/feedback" }],
+    items: [
+      { label: "Yêu cầu hỗ trợ", icon: LifeBuoy, href: "/dashboard/support" },
+      { label: "Đóng góp ý kiến", icon: MessageSquarePlus, href: "/dashboard/feedback" },
+    ],
   },
 ];
 
