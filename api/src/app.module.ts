@@ -28,6 +28,7 @@ import { TemplateStatsModule } from './template-stats/template-stats.module';
 import { WeddingProfileModule } from './wedding-profile/wedding-profile.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SupportModule } from './support/support.module';
+import { LedScreensModule } from './led-screens/led-screens.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { SupportModule } from './support/support.module';
     TemplateStatsModule,
     WeddingProfileModule,
     SupportModule,
+    LedScreensModule,
   ],
   providers: [
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao
