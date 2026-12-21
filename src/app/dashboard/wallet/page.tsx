@@ -14,12 +14,15 @@ import {
   type Withdrawal,
 } from "@/features/dashboard/api";
 import { useDashboardSession } from "@/features/dashboard/session";
-import { Card, DataTable, EmptyState, ErrorState, Illustration, PageHeader, StatCard } from "@/features/dashboard/ui";
+import { Callout, Card, DataTable, EmptyState, ErrorState, Illustration, PageHeader, StatCard } from "@/features/dashboard/ui";
 
 interface HeartInfo {
   receivedHearts: number;
   heartBalance: number;
+  /** Tiền nhận được cho mỗi tim khi đổi, theo gói hiện tại (0 = gói chưa đổi được) */
   cashoutRateVnd: number;
+  sharePercent: number;
+  planName: string;
 }
 
 const WITHDRAW_STATUS: Record<string, { label: string; color: string }> = {
@@ -49,14 +52,16 @@ export default function WalletPage() {
   const { data, loading, error, reload } = useDashboardQuery(async () => {
     const [wallet, hearts] = await Promise.all([
       fetchWallet(),
-      api<HeartInfo>("/hearts/me").catch(() => ({ receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0 })),
+      api<HeartInfo>("/hearts/me").catch(() => null),
     ]);
     return { wallet, hearts };
   });
 
   const balance = data?.wallet.balance ?? 0;
   const withdrawals = useMemo(() => data?.wallet.withdrawals ?? [], [data]);
-  const hearts = data?.hearts ?? { receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0 };
+  const hearts = data?.hearts ?? { receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0, sharePercent: 0, planName: "" };
+  // Gói Free nhận 0% giá trị quà tim: tim vẫn giữ trong ví, nâng gói thì đổi được
+  const canExchange = hearts.cashoutRateVnd > 0;
   const paid = withdrawals.filter((w) => w.status === "PAID").reduce((sum, w) => sum + Number(w.amount), 0);
   const pending = withdrawals
     .filter((w) => w.status === "PENDING" || w.status === "APPROVED")
@@ -128,7 +133,13 @@ export default function WalletPage() {
       <Card
         className="mb-4!"
         title="Tim nhận được từ quà tặng"
-        description={hearts.cashoutRateVnd ? `1 tim = ${formatVnd(hearts.cashoutRateVnd)}. Tiền sau khi đổi được cộng vào số dư.` : undefined}
+        description={
+          !data?.hearts
+            ? undefined
+            : canExchange
+              ? `Gói ${hearts.planName} nhận ${hearts.sharePercent}% giá trị quà: 1 tim = ${formatVnd(hearts.cashoutRateVnd)}. Tiền sau khi đổi được cộng vào số dư.`
+              : `Gói ${hearts.planName} chưa đổi được tim nhận được ra tiền. Tim vẫn được giữ trong ví.`
+        }
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           <div className="flex items-center gap-2 text-2xl font-semibold text-ink tabular-nums">
@@ -139,6 +150,7 @@ export default function WalletPage() {
             <InputNumber
               min={1}
               max={hearts.receivedHearts || undefined}
+              disabled={!canExchange}
               value={exchangeAmount}
               onChange={(value) => setExchangeAmount(value ? Math.floor(Number(value)) : null)}
               placeholder="Số tim muốn đổi"
@@ -148,13 +160,27 @@ export default function WalletPage() {
             <Button
               type="primary"
               loading={exchanging}
-              disabled={!exchangeAmount || exchangeAmount > hearts.receivedHearts}
+              disabled={!canExchange || !exchangeAmount || exchangeAmount > hearts.receivedHearts}
               onClick={exchangeHearts}
             >
               Đổi sang tiền
             </Button>
           </Space.Compact>
         </div>
+        {data?.hearts && !canExchange && (
+          <Callout
+            className="mt-4"
+            action={
+              <Link href="/dashboard/plan">
+                <Button type="primary" shape="round" size="small">
+                  Xem gói
+                </Button>
+              </Link>
+            }
+          >
+            Nâng cấp gói để đổi tim ra tiền và rút về ngân hàng. Mỗi gói nhận một phần trăm giá trị quà khác nhau, tính theo gói lúc bạn đổi.
+          </Callout>
+        )}
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

@@ -3,13 +3,14 @@
 import { Suspense, useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, Skeleton, Tag } from "antd";
-import { Check, Crown, Eye, Image as ImageIcon, Mails, Minus, RefreshCw, UsersRound } from "lucide-react";
+import { Check, Crown, Eye, HeartHandshake, Image as ImageIcon, Mails, Minus, RefreshCw, UsersRound } from "lucide-react";
 import {
   api,
   fetchInvitations,
   formatDate,
   formatNumber,
   formatVnd,
+  giftShare,
   PAYMENT_STATUS,
   PLAN_NAME,
   useDashboardQuery,
@@ -289,6 +290,9 @@ function PlanContent() {
                     {limitText(current.maxGuestsPerInvitation ?? 0, "khách mời mỗi thiệp")}
                   </li>
                   <li className="flex items-center gap-2 text-sm text-ink">
+                    <HeartHandshake size={15} className="text-ink-3" /> {giftShare(current.giftSharePercent)}
+                  </li>
+                  <li className="flex items-center gap-2 text-sm text-ink">
                     <Mails size={15} className="text-ink-3" />
                     {current.storageDurationMonths > 0
                       ? `Lưu thiệp ${current.storageDurationMonths} tháng`
@@ -333,6 +337,7 @@ function PlanContent() {
                         <Feature on>{limitText(plan.maxViews, "lượt xem")}</Feature>
                         <Feature on>{limitText(plan.maxImages, "ảnh mỗi thiệp")}</Feature>
                         <Feature on>{limitText(plan.maxGuestsPerInvitation ?? 0, "khách mời mỗi thiệp")}</Feature>
+                        <Feature on={Boolean(plan.giftSharePercent)}>{plan.giftSharePercent ? giftShare(plan.giftSharePercent) : "Đổi quà tim ra tiền"}</Feature>
                         {FEATURES.map((f) => (
                           <Feature key={f.key} on={Boolean(plan[f.key])}>
                             {f.label}

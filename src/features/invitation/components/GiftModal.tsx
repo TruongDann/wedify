@@ -12,7 +12,7 @@ import type { InvitationProfile } from "@/types/editor";
 const fmt = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
 export type GiftCatalogItem = { code: string; name: string; emoji: string; heartPrice: number; animationType?: string | null };
-type Catalog = { gifts: GiftCatalogItem[]; packages: number[]; buyRateVnd: number; cashoutRateVnd: number };
+type Catalog = { gifts: GiftCatalogItem[]; packages: number[]; buyRateVnd: number };
 type Topup = {
   id: string;
   hearts: number;

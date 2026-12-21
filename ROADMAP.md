@@ -41,7 +41,7 @@ quản lý phiên đăng nhập, xoá tài khoản, trang quản trị.
 | 10 | Khối mẫu 21 cụm, 4 nhóm (Ảnh, Thông tin, Lịch trình, Lời mời) | 10 khối | Trung bình |
 | 11 | Cửa hàng Add-on: + lượt xem, + ảnh, + thiệp, + thời hạn, + credit AI; tab Add-on / Lịch sử ở trang Gói | Không có | Cao (doanh thu) |
 | 12 | Credit AI: số dư, cách nhận theo gói, giá mỗi lần (xoá nền, giọng đọc, tạo ảnh), lịch sử | Xoá nền miễn phí, không có credit | Trung bình |
-| 13 | Chính sách quà theo gói (% giá trị nhận được), bộ sưu tập quà tuỳ chỉnh, tài khoản ngân hàng lưu sẵn | Tỉ lệ đổi tim cố định | Trung bình |
+| 13 | Chính sách quà theo gói (% giá trị nhận được), bộ sưu tập quà tuỳ chỉnh, tài khoản ngân hàng lưu sẵn | **Đã làm 2026-12-18** (phần tỉ lệ): `plans.giftSharePercent` Free 0% / Basic 70% / Premium 90%, sửa được ở quản trị gói; tính theo gói còn hạn **lúc đổi tim ra tiền** (gói hết hạn = Free, tim vẫn giữ trong ví); `/hearts/me` trả `sharePercent`, `cashoutRateVnd`; bỏ `HEART_CASHOUT_VND`. Ví, Quà tặng, Gói, Bảng giá, Điều khoản đã cập nhật. Tài khoản ngân hàng đã điền sẵn từ lần rút trước. Chưa làm: bộ sưu tập quà tuỳ chỉnh | Trung bình |
 | 14 | Yêu cầu hỗ trợ (ticket có hội thoại, đính kèm ảnh + thiệp) | Không có | Trung bình |
 | 15 | Trung tâm hướng dẫn (~48 bài, 9 nhóm) + video | Không có | Trung bình |
 | 16 | Thiệp thực tế (showcase thiệp khách đồng ý công khai) | Không có | Thấp |
@@ -154,7 +154,7 @@ Mỗi trang xong phải: chạy với API thật, đủ trạng thái đang tả
 
 - **Mẫu thiệp**: ai thiết kế bố cục (đội thiết kế hay dựng từ `templateBuilder.ts`)? Số mẫu đợt đầu?
 - **Credit AI**: có bán credit không, khi xoá nền hiện đang miễn phí phía trình duyệt?
-- **Tỉ lệ quà theo gói**: có làm giống mô hình "Free nhận 0%" không (ảnh hưởng pháp lý / trải nghiệm)?
+- ~~**Tỉ lệ quà theo gói**~~: đã chốt 2026-12-18 — Free 0%, Basic 70%, Premium 90%, tính theo gói lúc đổi tim ra tiền.
 - **Video dạm ngõ**: render ở trình duyệt (rẻ, chất lượng phụ thuộc máy) hay server (cần hàng đợi + ffmpeg trên server tự host)?
 - **Thông tin doanh nghiệp** cho trang pháp lý.
 
