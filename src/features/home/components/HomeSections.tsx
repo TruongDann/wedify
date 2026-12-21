@@ -313,7 +313,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Tài nguyên",
     links: [
-      { label: "Hướng dẫn sử dụng", href: "/#faq" },
+      { label: "Hướng dẫn sử dụng", href: "/guides" },
       { label: "Câu hỏi thường gặp", href: "/#faq" },
       { label: "Khám phá sản phẩm", href: "/#products" },
       { label: "Gửi góp ý", href: "/dashboard/feedback" },
