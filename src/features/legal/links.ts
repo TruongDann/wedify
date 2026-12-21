@@ -7,6 +7,7 @@ export const LEGAL_LINKS = [
   { slug: "chinh-sach-bao-mat", title: "Chính sách bảo mật" },
   { slug: "chinh-sach-thanh-toan", title: "Chính sách thanh toán" },
   { slug: "chinh-sach-hoan-tien", title: "Chính sách hoàn tiền" },
+  { slug: "chinh-sach-qua-tang", title: "Chính sách quà tặng" },
   { slug: "giai-quyet-khieu-nai", title: "Giải quyết khiếu nại" },
   { slug: "thong-tin-doanh-nghiep", title: "Thông tin doanh nghiệp" },
 ] as const;
