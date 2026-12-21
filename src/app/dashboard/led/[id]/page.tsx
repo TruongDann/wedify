@@ -1,38 +1,46 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { App, Button, ColorPicker, Input, InputNumber, Segmented, Select, Skeleton, Slider } from "antd";
-import { BookHeart, ChevronLeft, Copy, Crosshair, ImagePlus, Play, Save } from "lucide-react";
+import { App, Skeleton } from "antd";
+import { Film, Image as ImageIcon, LayoutTemplate, SlidersHorizontal, Type, WandSparkles } from "lucide-react";
 import { errorText, useDashboardQuery } from "@/features/dashboard/api";
-import { Card, ErrorState } from "@/features/dashboard/ui";
+import { ErrorState } from "@/features/dashboard/ui";
 import { fetchWeddingProfile } from "@/features/wedding-profile/profile";
 import { uploadPhoto } from "@/lib/upload";
+import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { EditorSidebar, bottomButton, type TabConfig } from "@/features/editor/components/EditorSidebar";
+import { ZoomControl } from "@/features/editor/components/CanvasSideToolbar";
+import { LeftPanelShell, RightPanelShell } from "@/features/editor/panels/PanelShell";
+import { loadGoogleFonts } from "@/utils/fontLoader";
+import { fetchLedScreen, LED_FONTS, LED_THEMES, ledDisplayPath, saveLedScreen, toLedData, type LedContent, type LedScreenData, type LedTheme } from "@/features/led/led";
 import {
-  fetchLedScreen,
-  backdropLook,
-  LED_ASPECTS,
-  LED_BACKDROPS,
-  LED_EFFECTS,
-  LED_JOINERS,
-  LED_LAYOUTS,
-  LED_PANELS,
-  LED_THEME_KEYS,
-  LED_THEMES,
-  ledDisplayPath,
-  monogramLetters,
-  saveLedScreen,
-  toLedData,
-  type LedAspect,
-  type LedContent,
-  type LedEffect,
-  type LedLayout,
-  type LedPanel,
-  type LedScreenData,
-  type LedTheme,
-} from "@/features/led/led";
+  createMeasure,
+  fieldText,
+  duplicateElements,
+  groupElements,
+  LED_ELEMENT_LIMIT,
+  LED_LAYOUT_TEMPLATES,
+  legacyElements,
+  nudgeElements,
+  removeElements,
+  ungroupElements,
+  type LedElement,
+} from "@/features/led/ledElements";
 import { LedStage } from "@/features/led/LedStage";
+import { LedCanvasEditor, type LedChangeMode } from "@/features/led/LedCanvasEditor";
+import { LedEditorHeader, type LedSaveStatus } from "@/features/led/LedEditorHeader";
+import {
+  BackdropTab,
+  EffectTab,
+  ELEMENT_TITLES,
+  LayoutTab,
+  LedElementSettings,
+  LedScreenSettings,
+  MotionTab,
+  TextTab,
+  type WeddingInfo,
+} from "@/features/led/LedEditorPanels";
 
 /** "2026-12-20T18:00" -> "20.12.2026" (giống API khi tạo từ hồ sơ cưới) */
 const formatProfileDate = (value: string) => {
@@ -40,69 +48,277 @@ const formatProfileDate = (value: string) => {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : "";
 };
 
-const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
-  <label className="block">
-    <span className="mb-1.5 block text-sm text-ink-2">{label}</span>
-    {children}
-    {hint && <span className="mt-1 block text-xs text-ink-3">{hint}</span>}
-  </label>
-);
+type LedTab = "backdrop" | "motion" | "effect" | "text" | "layout";
+
+const TABS: TabConfig<LedTab>[] = [
+  { key: "backdrop", icon: ImageIcon, label: "Ảnh nền", tooltip: "Ảnh phía sau chữ" },
+  { key: "motion", icon: Film, label: "Nền động", tooltip: "Phông nền chuyển động có sẵn" },
+  { key: "effect", icon: WandSparkles, label: "Hiệu ứng", tooltip: "Kim tuyến, cánh hoa, đốm sáng" },
+  { key: "text", icon: Type, label: "Văn bản", tooltip: "Tên, ngày và lời chào" },
+  { key: "layout", icon: LayoutTemplate, label: "Bố cục", tooltip: "Kiểu sắp chữ" },
+];
+
+const PANEL_META: Record<LedTab, { title: string; description?: string }> = {
+  backdrop: { title: "Ảnh nền", description: "Bấm vào ảnh để đặt phía sau chữ." },
+  motion: { title: "Nền động", description: "Phông nền chuyển động, màu chữ đổi theo nền." },
+  effect: { title: "Hiệu ứng", description: "Chọn hiệu ứng chạy trên ảnh nền." },
+  text: { title: "Văn bản", description: "Bấm để thêm chữ vào màn hình." },
+  layout: { title: "Bố cục", description: "Bố cục dựng sẵn cho toàn bộ chữ." },
+};
+
+/** Gõ liên tục (kéo thanh trượt, gõ chữ) trong khoảng này chỉ tính là một bước hoàn tác */
+const HISTORY_MERGE_MS = 700;
+const AUTOSAVE_MS = 1200;
+
+const ARROWS: Record<string, [number, number] | undefined> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+const panelSlide = "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-smooth motion-reduce:transition-none";
+
+/** Bản gửi lên API: bỏ khoảng trắng thừa ở tên */
+const normalize = (draft: LedScreenData): LedScreenData => ({ ...draft, title: draft.title.trim() });
+const snapshot = (draft: LedScreenData) => JSON.stringify(normalize(draft));
+
+/** Thời điểm sửa gần nhất: gộp các lần sửa liên tiếp thành một bước hoàn tác */
+const editClock = () => Date.now();
+
+const clampPct = (value: number) => Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
+
+/**
+ * Đo vùng chữ đang hiện trên khung (% khung) để dời và phóng cả nhóm vào chỗ trống của ảnh nền.
+ * Trả về null nếu chưa có gì để đo.
+ */
+const measureGroup = () => {
+  const stage = document.querySelector<HTMLElement>("[data-led-main] [data-led-stage]");
+  const inks = stage ? Array.from(stage.querySelectorAll<HTMLElement>("[data-led-ink]")) : [];
+  if (!stage || !inks.length) return null;
+  const frame = stage.getBoundingClientRect();
+  const rects = inks.map((ink) => ink.getBoundingClientRect()).filter((rect) => rect.width && rect.height);
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return {
+    cx: (((left + right) / 2 - frame.left) / frame.width) * 100,
+    cy: (((top + bottom) / 2 - frame.top) / frame.height) * 100,
+    width: ((right - left) / frame.width) * 100,
+    height: ((bottom - top) / frame.height) * 100,
+  };
+};
+
+const isTyping = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
+  return Boolean(el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable));
+};
 
 export default function LedScreenEditorPage() {
   const { id } = useParams<{ id: string }>();
   const { message } = App.useApp();
   const { data, setData, loading, error, reload } = useDashboardQuery(() => fetchLedScreen(id), [id]);
+
   const [draft, setDraft] = useState<LedScreenData | null>(null);
-  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  /** Bản đã lưu gần nhất (dạng chuỗi) để biết còn thay đổi chưa lưu không */
+  const [savedJson, setSavedJson] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<{ json: string; text: string } | null>(null);
   const [filling, setFilling] = useState(false);
   const [uploading, setUploading] = useState(false);
-  /** Tab của thẻ Phông nền; null = theo màn hình đang có ảnh nền hay không */
-  const [bgTab, setBgTab] = useState<"image" | "motion" | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
-  // Bản nháp theo bản đã lưu: lần tải đầu và sau mỗi lần lưu (đặt khi render, không cần effect)
-  if (data && syncedAt !== `${data.id}:${data.updatedAt}`) {
-    setSyncedAt(`${data.id}:${data.updatedAt}`);
-    setDraft(toLedData(data));
+  // Hoàn tác / làm lại
+  const [past, setPast] = useState<LedScreenData[]>([]);
+  const [future, setFuture] = useState<LedScreenData[]>([]);
+  const lastEditAt = useRef(0);
+
+  // Giao diện: giống editor thiệp
+  const [activeTab, setActiveTab] = useState<LedTab>("backdrop");
+  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
+  // Vùng chọn như editor thiệp: nhiều phần tử, selectedId là phần tử vừa bấm (bảng thuộc tính chỉnh phần tử này)
+  const [selection, setSelection] = useState<{ ids: string[]; primary: string | null }>({ ids: [], primary: null });
+  const selectedId = selection.primary;
+  const selectedIds = selection.ids;
+  const select = (ids: string[], primary: string | null = ids[0] ?? null) => setSelection({ ids, primary: primary && ids.includes(primary) ? primary : (ids[0] ?? null) });
+  const setSelectedId = (id: string | null) => select(id ? [id] : [], id);
+  const clipboard = useRef<LedElement[]>([]);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const isCompact = useMediaQuery(COMPACT_QUERY);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [layoutApplied, setLayoutApplied] = useState<boolean | null>(null);
+  if (layoutApplied !== isCompact) {
+    setLayoutApplied(isCompact);
+    setIsLeftPanelOpen(!isCompact);
+    setIsRightPanelOpen(false);
   }
 
-  const dirty = Boolean(data && draft && JSON.stringify(draft) !== JSON.stringify(toLedData(data)));
-
-  // Rời trang khi chưa lưu: trình duyệt hỏi lại
+  // Font mặc định của màn LED: đợi tải xong rồi mới dựng chữ (đo bề ngang chữ để không tràn dòng)
+  const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    void loadGoogleFonts(Object.values(LED_FONTS)).finally(() => setFontsReady(true));
+  }, []);
 
-  const patch = (changes: Partial<LedScreenData>) => setDraft((current) => (current ? { ...current, ...changes } : current));
-  const patchContent = (changes: Partial<LedContent>) =>
-    setDraft((current) => (current ? { ...current, content: { ...current.content, ...changes } } : current));
+  // Bản nháp lấy từ bản đã lưu một lần khi mở màn hình (sau đó tự lưu, không ghi đè thay đổi đang gõ)
+  if (data && fontsReady && loadedId !== data.id) {
+    const loaded = toLedData(data);
+    // Màn hình tạo trước khi có hộp văn bản: dựng lại các dòng chữ thành phần tử để sửa từng dòng
+    if (!Array.isArray(loaded.content.texts)) {
+      const ratio = loaded.width / loaded.height;
+      loaded.content = { ...loaded.content, texts: legacyElements(loaded.content, ratio, createMeasure(ratio)) };
+    }
+    setLoadedId(data.id);
+    setDraft(loaded);
+    setSavedJson(snapshot(loaded));
+    setPast([]);
+    setFuture([]);
+  }
 
-  const setAspect = (aspect: LedAspect) => {
-    const preset = LED_ASPECTS.find((item) => item.value === aspect);
-    patch(aspect === "custom" || !preset ? { aspect } : { aspect, width: preset.width, height: preset.height });
+  const draftJson = draft ? snapshot(draft) : "";
+  const dirty = Boolean(draft) && draftJson !== savedJson;
+
+  /**
+   * Đổi bản nháp, ghi lịch sử hoàn tác. Gõ chữ, kéo thanh trượt, kéo phần tử liên tục được gộp thành một bước;
+   * thao tác rời (thêm, xoá, đổi bố cục, đổi nền) truyền step = true để luôn là một bước riêng.
+   */
+  const apply = (next: LedScreenData, step: boolean | "silent" = false) => {
+    if (!draft) return;
+    const now = editClock();
+    // silent: đang kéo trên khung, bước hoàn tác đã mở lúc bắt đầu kéo
+    if (step === true || (step === false && now - lastEditAt.current > HISTORY_MERGE_MS)) setPast((list) => [...list.slice(-49), draft]);
+    lastEditAt.current = step === false ? now : 0;
+    setFuture([]);
+    setDraft(next);
+  };
+  const patch = (changes: Partial<LedScreenData>) => draft && apply({ ...draft, ...changes });
+  const patchContent = (changes: Partial<LedContent>) => draft && apply({ ...draft, content: { ...draft.content, ...changes } });
+
+  const texts = draft?.content.texts ?? [];
+  const selected = texts.find((element) => element.id === selectedId) ?? null;
+  const setTexts = (next: LedElement[], step: boolean | "silent" = false) =>
+    draft && apply({ ...draft, content: { ...draft.content, texts: next } }, step);
+  const changeTexts = (next: LedElement[], mode: LedChangeMode) => setTexts(next, mode === "step" ? true : "silent");
+  const updateElement = (elementId: string, changes: Partial<LedElement>) =>
+    setTexts(texts.map((element) => (element.id === elementId ? { ...element, ...changes } : element)));
+
+  const addElement = (element: LedElement) => {
+    if (texts.length >= LED_ELEMENT_LIMIT) {
+      message.warning(`Mỗi màn hình tối đa ${LED_ELEMENT_LIMIT} phần tử`);
+      return;
+    }
+    // Không đặt chồng khít lên phần tử đã có ở giữa
+    let y = element.y;
+    while (texts.some((other) => Math.abs(other.x - element.x) < 1 && Math.abs(other.y - y) < 1) && y < 90) y += 4;
+    setTexts([...texts, { ...element, y }], true);
+    setSelectedId(element.id);
+    if (isMobile) setIsLeftPanelOpen(false);
+  };
+  const duplicateSelected = () => {
+    if (!selectedIds.length) return;
+    if (texts.length >= LED_ELEMENT_LIMIT) {
+      message.warning(`Mỗi màn hình tối đa ${LED_ELEMENT_LIMIT} phần tử`);
+      return;
+    }
+    const result = duplicateElements(texts, selectedIds);
+    setTexts(result.texts, true);
+    select(result.ids);
+  };
+  const deleteSelected = () => {
+    if (!selectedIds.length) return;
+    setTexts(removeElements(texts, selectedIds), true);
+    select([]);
+  };
+  const copySelected = () => {
+    clipboard.current = texts.filter((element) => selectedIds.includes(element.id));
+  };
+  const paste = () => {
+    if (!clipboard.current.length) return;
+    const merged = [...texts, ...clipboard.current.map((element) => ({ ...element }))];
+    const result = duplicateElements(merged, clipboard.current.map((element) => element.id));
+    // Bản dán là bản sao của các phần tử đã chép (bản gốc có thể đã bị xoá)
+    const next = [...texts, ...result.texts.slice(merged.length)];
+    if (next.length === texts.length) {
+      message.warning(`Mỗi màn hình tối đa ${LED_ELEMENT_LIMIT} phần tử`);
+      return;
+    }
+    setTexts(next, true);
+    select(result.ids);
+    clipboard.current = next.filter((element) => result.ids.includes(element.id));
+  };
+  const groupSelected = (ungroup: boolean) => {
+    if (selectedIds.length < (ungroup ? 1 : 2)) return;
+    setTexts(ungroup ? ungroupElements(texts, selectedIds) : groupElements(texts, selectedIds), true);
   };
 
-  // Đổi phông nền thì đổi luôn màu chữ hợp với nền đó (vẫn chỉnh lại được). Nền động: bỏ ảnh nền.
+  /** Đổi tên, ngày: cập nhật luôn các dòng gắn với thông tin cưới */
+  const setWedding = (changes: Partial<WeddingInfo>) => {
+    if (!draft) return;
+    const content = { ...draft.content, ...changes };
+    const next = texts.map((element) => {
+      const text = element.field ? fieldText(element.field, content) : null;
+      return text === null ? element : { ...element, text };
+    });
+    apply({ ...draft, content: { ...content, texts: next } });
+  };
+
+  /** Thay toàn bộ chữ bằng một bố cục dựng sẵn (giữ dòng trên, dòng dưới đang có) */
+  const applyLayout = (key: string) => {
+    const template = LED_LAYOUT_TEMPLATES.find((item) => item.key === key);
+    if (!draft || !template) return;
+    const eyebrow = texts.find((element) => element.field === "eyebrow")?.text ?? draft.content.eyebrow;
+    const footer = texts.find((element) => element.field === "footer")?.text ?? draft.content.footer;
+    const ratio = draft.width / draft.height;
+    const content = { ...draft.content, eyebrow, footer };
+    apply({ ...draft, content: { ...content, texts: template.build({ content, ratio, measure: createMeasure(ratio) }) } }, true);
+    setSelectedId(null);
+    message.success(`Đã đổi sang bố cục ${template.label}. Bấm Ctrl+Z nếu muốn quay lại`);
+  };
+
+  /** Chọn ảnh nền có sẵn: đổi màu chữ cho hợp và dời cả nhóm chữ vào chỗ trống của ảnh */
+  const pickBackdrop = (look: Partial<LedContent>, fit?: { x: number; y: number; width: number }) => {
+    if (!draft) return;
+    const group = fit ? measureGroup() : null;
+    let next = texts;
+    if (fit && group && group.width > 0 && group.height > 0) {
+      const k = Math.min(fit.width / group.width, 62 / group.height, 1.6);
+      next = texts.map((element) => ({
+        ...element,
+        x: clampPct(fit.x + (element.x - group.cx) * k),
+        y: clampPct(fit.y + (element.y - group.cy) * k),
+        width: Math.min(100, Math.round(element.width * k * 100) / 100),
+        size: element.kind === "line" ? element.size : Math.round(element.size * k * 100) / 100,
+      }));
+    }
+    apply({ ...draft, content: { ...draft.content, ...look, texts: next } }, true);
+  };
+
+  const undo = () => {
+    if (!draft || !past.length) return;
+    setFuture((list) => [draft, ...list]);
+    setDraft(past[past.length - 1]);
+    setPast((list) => list.slice(0, -1));
+    lastEditAt.current = 0;
+  };
+  const redo = () => {
+    if (!draft || !future.length) return;
+    setPast((list) => [...list, draft]);
+    setDraft(future[0]);
+    setFuture((list) => list.slice(1));
+    lastEditAt.current = 0;
+  };
+
+  // Đổi nền động thì đổi luôn màu chữ hợp với nền đó (vẫn chỉnh lại được) và bỏ ảnh nền.
   const setTheme = (theme: LedTheme) =>
-    setDraft((current) =>
-      current
-        ? {
-            ...current,
-            theme,
-            content: {
-              ...current.content,
-              backdrop: "",
-              panel: "none",
-              textColor: LED_THEMES[theme].textColor,
-              accentColor: LED_THEMES[theme].accentColor,
-            },
-          }
-        : current,
-    );
+    draft &&
+    apply({
+      ...draft,
+      theme,
+      content: {
+        ...draft.content,
+        backdrop: "",
+        textColor: LED_THEMES[theme].textColor,
+        accentColor: LED_THEMES[theme].accentColor,
+      },
+    }, true);
 
   const uploadBackdrop = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -116,8 +332,8 @@ export default function LedScreenEditorPage() {
     setUploading(true);
     try {
       const url = await uploadPhoto(file);
-      patchContent({ backdrop: url, backdropX: 50, backdropY: 50, panel: "light" });
-      message.success("Đã tải ảnh nền lên. Kéo khối chữ vào chỗ trống của ảnh nhé");
+      if (draft) apply({ ...draft, content: { ...draft.content, backdrop: url, backdropX: 50, backdropY: 50 } }, true);
+      message.success("Đã tải ảnh nền lên. Kéo chữ vào chỗ trống của ảnh, thêm khung mờ ở tab Văn bản nếu chữ khó đọc");
     } catch (err) {
       message.error(errorText(err, "Chưa tải được ảnh, hãy thử lại"));
     } finally {
@@ -133,11 +349,12 @@ export default function LedScreenEditorPage() {
         message.info("Hồ sơ cưới chưa có tên và ngày cưới");
         return;
       }
-      patchContent({
+      setWedding({
         groom: profile.groomName || draft?.content.groom || "",
         bride: profile.brideName || draft?.content.bride || "",
         date: formatProfileDate(profile.weddingDate) || draft?.content.date || "",
       });
+      message.success("Đã điền tên và ngày cưới từ hồ sơ cưới");
     } catch (err) {
       message.error(errorText(err));
     } finally {
@@ -145,22 +362,143 @@ export default function LedScreenEditorPage() {
     }
   };
 
-  const save = async () => {
-    if (!draft) return;
-    if (!draft.title.trim()) {
-      message.error("Hãy đặt tên màn hình");
+  /** Lưu lên tài khoản; manual = người dùng bấm (báo lỗi rõ ràng) */
+  const save = async (manual = false) => {
+    if (!draft || saving) return;
+    const payload = normalize(draft);
+    const json = JSON.stringify(payload);
+    if (!payload.title) {
+      const text = "Hãy đặt tên màn hình ở cột Thuộc tính";
+      setSaveError({ json, text });
+      if (manual) message.error(text);
       return;
     }
     setSaving(true);
     try {
-      setData(await saveLedScreen(id, { ...draft, title: draft.title.trim() }));
-      message.success("Đã lưu màn hình");
+      setData(await saveLedScreen(id, payload));
+      setSavedJson(json);
+      setSaveError(null);
     } catch (err) {
-      message.error(errorText(err, "Chưa lưu được, hãy thử lại"));
+      const text = errorText(err, "Chưa lưu được, hãy thử lại");
+      setSaveError({ json, text });
+      if (manual) message.error(text);
     } finally {
       setSaving(false);
     }
   };
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+
+  // Tự lưu sau khi ngừng chỉnh một lúc (không thử lại bản vừa lưu lỗi cho tới khi sửa tiếp)
+  const failedJson = saveError?.json;
+  useEffect(() => {
+    if (!dirty || saving || draftJson === failedJson) return;
+    const timer = window.setTimeout(() => void saveRef.current(), AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [draftJson, dirty, saving, failedJson]);
+
+  // Rời trang khi chưa lưu: trình duyệt hỏi lại
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // Phím tắt như editor thiệp
+  const keysRef = useRef<{
+    undo: () => void;
+    redo: () => void;
+    setTexts: (next: LedElement[]) => void;
+    texts: LedElement[];
+    selectedIds: string[];
+    select: (ids: string[]) => void;
+    deleteSelected: () => void;
+    duplicateSelected: () => void;
+    copySelected: () => void;
+    paste: () => void;
+    groupSelected: (ungroup: boolean) => void;
+    previewMode: boolean;
+  } | null>(null);
+  useEffect(() => {
+    keysRef.current = { undo, redo, setTexts, texts, selectedIds, select, deleteSelected, duplicateSelected, copySelected, paste, groupSelected, previewMode };
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const keys = keysRef.current;
+      if (!keys) return;
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (mod && key === "s") {
+        event.preventDefault();
+        void saveRef.current(true);
+        return;
+      }
+      if (event.key === "Escape") {
+        if (keys.previewMode) setPreviewMode(false);
+        else setSelection({ ids: [], primary: null });
+        return;
+      }
+      if (isTyping(event.target) || keys.previewMode) return;
+      if (mod && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) keys.redo();
+        else keys.undo();
+        return;
+      }
+      if (mod && key === "y") {
+        event.preventDefault();
+        keys.redo();
+        return;
+      }
+      if (mod && key === "a") {
+        event.preventDefault();
+        keys.select(keys.texts.map((element) => element.id));
+        return;
+      }
+      if (mod && key === "v") {
+        event.preventDefault();
+        keys.paste();
+        return;
+      }
+      if (!keys.selectedIds.length) return;
+      if (mod && key === "c") {
+        keys.copySelected();
+        return;
+      }
+      if (mod && key === "x") {
+        keys.copySelected();
+        keys.deleteSelected();
+        return;
+      }
+      if (mod && key === "d") {
+        event.preventDefault();
+        keys.duplicateSelected();
+        return;
+      }
+      if (mod && key === "g") {
+        event.preventDefault();
+        keys.groupSelected(event.shiftKey);
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        keys.deleteSelected();
+        return;
+      }
+      // Mũi tên: dịch các phần tử đang chọn (Shift: bước lớn)
+      const move = ARROWS[event.key];
+      if (move) {
+        event.preventDefault();
+        const step = event.shiftKey ? 5 : 0.5;
+        keys.setTexts(nudgeElements(keys.texts, keys.selectedIds, move[0] * step, move[1] * step));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const copyLink = async () => {
     try {
@@ -171,378 +509,239 @@ export default function LedScreenEditorPage() {
     }
   };
 
-  const back = (
-    <Link
-      href="/dashboard/led"
-      className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-ink-3! transition-colors hover:text-ink!"
-    >
-      <ChevronLeft size={16} />
-      Màn hình LED
-    </Link>
+  /** Bấm một tab công cụ. Màn nhỏ: bấm lại tab đang mở thì đóng, và chỉ mở một panel một lúc. */
+  const handleTabChange = (tab: LedTab) => {
+    if (!isCompact) {
+      setActiveTab(tab);
+      setIsLeftPanelOpen(true);
+      return;
+    }
+    const closing = isLeftPanelOpen && tab === activeTab;
+    setActiveTab(tab);
+    setIsLeftPanelOpen(!closing);
+    if (!closing) setIsRightPanelOpen(false);
+  };
+  const toggleRightPanel = () => {
+    setIsRightPanelOpen((open) => !open);
+    setIsLeftPanelOpen(false);
+  };
+  // Như editor thiệp: chọn phần tử không tự mở bảng thuộc tính trên màn nhỏ (để còn thấy khung chọn),
+  // nút "Chỉnh sửa" hiện chấm báo
+  const selectElements = (ids: string[], primary?: string | null) => select(ids, primary ?? null);
+
+  const saveStatus: LedSaveStatus = !draft
+    ? "loading"
+    : saving
+      ? "saving"
+      : saveError && saveError.json === draftJson
+        ? "error"
+        : dirty
+          ? "unsaved"
+          : "saved";
+
+  const header = (
+    <LedEditorHeader
+      saveStatus={saveStatus}
+      saveError={saveError?.text}
+      canUndo={past.length > 0}
+      canRedo={future.length > 0}
+      onUndo={undo}
+      onRedo={redo}
+      previewMode={previewMode}
+      onPreview={() => {
+        setPreviewMode(true);
+        setSelectedId(null);
+      }}
+      onExitPreview={() => setPreviewMode(false)}
+      onFillProfile={() => void fillFromProfile()}
+      filling={filling}
+      onSave={() => void save(true)}
+      onCopyLink={() => void copyLink()}
+      displayPath={ledDisplayPath(id)}
+      propertiesOpen={isRightPanelOpen}
+      onToggleProperties={isCompact && !isMobile ? toggleRightPanel : undefined}
+    />
   );
 
-  if (error) {
+  if (error || (loading && !data) || !draft) {
     return (
-      <>
-        {back}
-        <ErrorState message={error} onRetry={reload} />
-      </>
+      <div className="flex h-dvh flex-col overflow-hidden bg-white text-ink">
+        {header}
+        <div className="flex flex-1 items-center justify-center bg-canvas p-6">
+          {error ? (
+            <div className="w-full max-w-md">
+              <ErrorState message={error} onRetry={reload} />
+            </div>
+          ) : (
+            <Skeleton.Node active className="aspect-video! h-auto! w-full! max-w-3xl!" />
+          )}
+        </div>
+      </div>
     );
   }
 
-  if ((loading && !data) || !draft) {
-    return (
-      <>
-        {back}
-        <Skeleton active title={{ width: "40%" }} paragraph={{ rows: 1 }} />
-        <Skeleton.Node active className="mt-6 aspect-video! h-auto! w-full!" />
-      </>
-    );
-  }
-
-  const { content } = draft;
-  const tab = bgTab ?? (content.backdrop ? "image" : "motion");
-  const customBackdrop = Boolean(content.backdrop) && !LED_BACKDROPS.some((item) => item.src === content.backdrop);
+  const panelProps = { draft, patch, patchContent };
+  const meta = PANEL_META[activeTab];
   const ratio = draft.width / draft.height;
 
-  return (
+  const leftContent = (
     <>
-      {back}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="m-0 min-w-0 truncate text-[22px] leading-tight font-semibold text-ink lg:text-[28px]">{draft.title || "Màn hình"}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button shape="round" icon={<Copy size={15} />} onClick={copyLink}>
-            Sao chép link
-          </Button>
-          <a href={ledDisplayPath(id)} target="_blank" rel="noopener noreferrer">
-            <Button shape="round" icon={<Play size={15} />}>
-              Trình chiếu
-            </Button>
-          </a>
-          <Button type="primary" shape="round" icon={<Save size={15} />} loading={saving} disabled={!dirty} onClick={save}>
-            {dirty ? "Lưu thay đổi" : "Đã lưu"}
-          </Button>
-        </div>
-      </div>
+      {activeTab === "backdrop" && (
+        <BackdropTab draft={draft} onPick={pickBackdrop} onUpload={(file) => void uploadBackdrop(file)} uploading={uploading} />
+      )}
+      {activeTab === "motion" && <MotionTab draft={draft} onTheme={setTheme} />}
+      {activeTab === "effect" && <EffectTab {...panelProps} />}
+      {activeTab === "text" && (
+        <TextTab draft={draft} onAdd={addElement} onWedding={setWedding} onFill={() => void fillFromProfile()} filling={filling} />
+      )}
+      {activeTab === "layout" && <LayoutTab draft={draft} onApply={applyLayout} />}
+    </>
+  );
+  const leftPanel = (variant: "docked" | "overlay" | "sheet") => (
+    <LeftPanelShell
+      variant={variant}
+      panelKey={activeTab}
+      title={meta.title}
+      description={meta.description}
+      isOpen={isLeftPanelOpen}
+      onToggle={() => setIsLeftPanelOpen(variant === "docked" ? !isLeftPanelOpen : false)}
+    >
+      {leftContent}
+    </LeftPanelShell>
+  );
+  const rightPanel = (className?: string, onClose?: () => void) => (
+    <RightPanelShell
+      eyebrow={selected ? "Đang chỉnh sửa" : "Thiết lập chung"}
+      title={selected ? ELEMENT_TITLES[selected.kind] : "Cài đặt màn hình"}
+      className={className}
+      onClose={onClose}
+    >
+      {selected ? (
+        <LedElementSettings
+          key={selected.id}
+          element={selected}
+          draft={draft}
+          onChange={(changes) => updateElement(selected.id, changes)}
+          onDelete={deleteSelected}
+        />
+      ) : (
+        <LedScreenSettings {...panelProps} />
+      )}
+    </RightPanelShell>
+  );
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-          <div
-            className="flex aspect-video items-center justify-center overflow-hidden rounded-2xl bg-ink ring-1 ring-line"
-            style={{ containerType: "size" }}
-          >
-            <LedStage
-              screen={draft}
-              style={{ width: `min(100cqw, ${ratio * 100}cqh)` }}
-              onMoveText={(textX, textY) => patchContent({ textX, textY })}
-            />
-          </div>
-          <p className="mt-2 mb-0 text-xs text-ink-3">
-            Xem trước {draft.width}×{draft.height}px. Kéo khối chữ để đổi vị trí. {dirty ? "Trình chiếu đang dùng bản đã lưu, hãy lưu để cập nhật." : "Trình chiếu đang dùng đúng bản này."}
-          </p>
-        </div>
+  // Nút cuối thanh tab đáy (điện thoại): mở bảng thuộc tính, có chấm khi đang chọn khối chữ
+  const propertiesButton = (
+    <button
+      type="button"
+      aria-pressed={isRightPanelOpen}
+      onClick={toggleRightPanel}
+      className={`${bottomButton} relative ${isRightPanelOpen ? "bg-surface-muted text-link" : "text-ink hover:bg-surface-muted"}`}
+    >
+      <SlidersHorizontal size={20} strokeWidth={1.6} />
+      <span className="whitespace-nowrap">{selected ? "Chỉnh sửa" : "Cài đặt"}</span>
+      {selected && !isRightPanelOpen && <span aria-hidden className="absolute top-2 right-3 h-2 w-2 rounded-full bg-primary" />}
+    </button>
+  );
 
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <Card title="Khung hình">
-            <div className="flex flex-col gap-4">
-              <Field label="Tên màn hình">
-                <Input value={draft.title} maxLength={120} onChange={(event) => patch({ title: event.target.value })} placeholder="VD: Màn LED sảnh tiệc" />
-              </Field>
-              <Field label="Tỉ lệ" hint={LED_ASPECTS.find((item) => item.value === draft.aspect)?.hint}>
-                <Segmented<LedAspect>
-                  block
-                  className="[&_.ant-segmented-item-label]:px-1.5!"
-                  value={draft.aspect}
-                  onChange={setAspect}
-                  options={LED_ASPECTS.map((item) => ({ value: item.value, label: item.label }))}
-                />
-              </Field>
-              {draft.aspect === "custom" && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Chiều ngang (px)">
-                    <InputNumber<number>
-                      className="w-full!"
-                      min={320}
-                      max={15360}
-                      value={draft.width}
-                      onChange={(value) => value && patch({ width: Math.round(value) })}
-                    />
-                  </Field>
-                  <Field label="Chiều dọc (px)">
-                    <InputNumber<number>
-                      className="w-full!"
-                      min={120}
-                      max={8640}
-                      value={draft.height}
-                      onChange={(value) => value && patch({ height: Math.round(value) })}
-                    />
-                  </Field>
-                </div>
-              )}
-            </div>
-          </Card>
+  return (
+    <div className="flex flex-col h-dvh overflow-hidden bg-white text-ink">
+      {header}
 
-          <Card title="Bố cục chữ">
-            <div className="flex flex-col gap-4">
-              <Field label="Kiểu" hint={LED_LAYOUTS.find((item) => item.value === (content.layout ?? "script"))?.hint}>
-                <Segmented<LedLayout>
-                  block
-                  value={content.layout ?? "script"}
-                  onChange={(layout) => patchContent({ layout })}
-                  options={LED_LAYOUTS.map((item) => ({ value: item.value, label: item.label }))}
-                />
-              </Field>
-              {content.layout === "monogram" && (
-                <Field label="Chữ lồng" hint="Để trống thì lấy chữ cái đầu tên gọi của hai bạn.">
-                  <Input
-                    value={content.monogram ?? ""}
-                    maxLength={8}
-                    onChange={(event) => patchContent({ monogram: event.target.value })}
-                    placeholder={monogramLetters({ groom: content.groom, bride: content.bride }).join(" & ")}
-                  />
-                </Field>
-              )}
-            </div>
-          </Card>
-
-          <Card
-            title="Phông nền"
-            action={
-              <Segmented<"image" | "motion">
-                size="small"
-                value={tab}
-                onChange={setBgTab}
-                options={[
-                  { value: "image", label: "Ảnh nền" },
-                  { value: "motion", label: "Nền động" },
-                ]}
+      <div className={`relative flex flex-1 min-h-0 overflow-hidden ${isMobile && !previewMode ? "pb-[calc(4rem+env(safe-area-inset-bottom))]" : ""}`}>
+        {/* Xem trước thì thu gọn (không gỡ) các panel để giữ nguyên trạng thái khi quay lại */}
+        {isMobile ? (
+          !previewMode && (
+            <>
+              <EditorSidebar
+                variant="bottom"
+                tabs={TABS}
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+                panelOpen={isLeftPanelOpen}
+                propertiesButton={propertiesButton}
               />
-            }
-          >
-            {tab === "image" ? (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => fileInput.current?.click()}
-                    disabled={uploading}
-                    className="flex aspect-video flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line px-2 text-center text-xs text-ink-3 transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <ImagePlus size={20} />
-                    {uploading ? "Đang tải lên…" : "Tải ảnh của bạn"}
-                  </button>
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (file) void uploadBackdrop(file);
-                    }}
-                  />
-                  {customBackdrop && (
-                    <button type="button" aria-pressed className="rounded-xl border border-primary bg-primary-soft p-1.5 text-left">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh người dùng tải lên */}
-                      <img src={content.backdrop} alt="" className="aspect-video w-full rounded-lg object-cover" />
-                      <span className="mt-1.5 block px-1 text-[13px] font-semibold text-ink">Ảnh của bạn</span>
-                    </button>
-                  )}
-                  {LED_BACKDROPS.map((item) => {
-                    const active = content.backdrop === item.src;
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => patchContent(backdropLook(item))}
-                        aria-pressed={active}
-                        className={`rounded-xl border p-1.5 text-left transition-colors ${
-                          active ? "border-primary bg-primary-soft" : "border-line hover:border-ink-4"
-                        }`}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh nhỏ trong thư viện */}
-                        <img src={item.thumb} alt="" loading="lazy" className="aspect-video w-full rounded-lg object-cover" />
-                        <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold text-ink">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {content.backdrop && (
-                  <>
-                    <Field label="Hiệu ứng trên ảnh">
-                      <Segmented<LedEffect>
-                        block
-                        value={content.effect ?? "sparkle"}
-                        onChange={(effect) => patchContent({ effect })}
-                        options={LED_EFFECTS.map((item) => ({ value: item.value, label: item.label }))}
-                      />
-                    </Field>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label="Dịch ảnh ngang" hint="Có tác dụng khi khung cắt bớt ảnh (21:9, 32:9…)">
-                        <Slider min={0} max={100} value={content.backdropX ?? 50} onChange={(backdropX) => patchContent({ backdropX })} />
-                      </Field>
-                      <Field label="Dịch ảnh dọc">
-                        <Slider min={0} max={100} value={content.backdropY ?? 50} onChange={(backdropY) => patchContent({ backdropY })} />
-                      </Field>
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-                {LED_THEME_KEYS.map((key) => {
-                  const theme = LED_THEMES[key];
-                  const active = !content.backdrop && draft.theme === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setTheme(key)}
-                      aria-pressed={active}
-                      className={`rounded-xl border p-1.5 text-left transition-colors ${
-                        active ? "border-primary bg-primary-soft" : "border-line hover:border-ink-4"
-                      }`}
-                    >
-                      <LedStage
-                        paused
-                        screen={{
-                          width: 16,
-                          height: 9,
-                          theme: key,
-                          content: {
-                            ...content,
-                            backdrop: "",
-                            panel: "none",
-                            textX: 50,
-                            textY: 50,
-                            textWidth: 88,
-                            eyebrow: "",
-                            footer: "",
-                            date: "",
-                            textColor: theme.textColor,
-                            accentColor: theme.accentColor,
-                          },
-                        }}
-                        className="w-full rounded-lg"
-                      />
-                      <span className="mt-1.5 block px-1 text-[13px] font-semibold text-ink">{theme.label}</span>
-                      <span className="block px-1 pb-0.5 text-xs leading-4 text-ink-3">{theme.description}</span>
-                    </button>
-                  );
-                })}
+              {leftPanel("sheet")}
+            </>
+          )
+        ) : (
+          <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
+            <EditorSidebar tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} helpHref="/guides" />
+            {!isCompact && leftPanel("docked")}
+          </div>
+        )}
+
+        {/* Vùng canvas */}
+        <div className="relative flex-1 min-w-0 flex flex-col overflow-hidden bg-canvas">
+          {isCompact && !isMobile && !previewMode && leftPanel("overlay")}
+          <div className="relative flex-1 min-h-0">
+            {/* Cột nổi bên phải như editor thiệp: nút thu phóng */}
+            {!previewMode && (
+              <div className="pointer-events-none absolute inset-3 z-40 flex flex-col items-end pt-6 max-md:pt-0">
+                <ZoomControl
+                  zoom={zoom}
+                  onZoomChange={(delta) => setZoom((value) => Math.min(2, Math.max(0.25, Math.round((value + delta) * 100) / 100)))}
+                  onZoomReset={() => setZoom(1)}
+                />
               </div>
             )}
-          </Card>
-
-          <Card
-            title="Vị trí chữ"
-            action={
-              <Button
-                size="small"
-                shape="round"
-                icon={<Crosshair size={14} />}
-                onClick={() => patchContent({ textX: 50, textY: 50 })}
+            <div className="absolute inset-0 overflow-auto editor-stage-in">
+              {/* Kích thước cố định (h-full) để đơn vị cqw/cqh của khung tính đúng; phóng to thì tràn ra và cuộn */}
+              <div
+                data-led-main
+                className={`flex h-full ${isMobile ? "px-3 py-4" : "py-10 pr-20 pl-10"}`}
+                style={{ containerType: "size" }}
+                onPointerDown={(event) => {
+                  if (event.target === event.currentTarget) setSelectedId(null);
+                }}
               >
-                Về giữa
-              </Button>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              <p className="m-0 text-xs text-ink-3">Kéo khối chữ trên khung xem trước, hoặc chỉnh chính xác bên dưới.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={`Ngang: ${Math.round(content.textX ?? 50)}%`}>
-                  <Slider min={0} max={100} step={0.5} value={content.textX ?? 50} onChange={(textX) => patchContent({ textX })} />
-                </Field>
-                <Field label={`Dọc: ${Math.round(content.textY ?? 50)}%`}>
-                  <Slider min={0} max={100} step={0.5} value={content.textY ?? 50} onChange={(textY) => patchContent({ textY })} />
-                </Field>
-              </div>
-              <Field label={`Độ rộng khối chữ: ${Math.round(content.textWidth ?? 88)}%`} hint="Thu hẹp để tên xuống dòng, nằm gọn trong lòng vòm hoa.">
-                <Slider min={20} max={100} value={content.textWidth ?? 88} onChange={(textWidth) => patchContent({ textWidth })} />
-              </Field>
-              <Field label="Khung sau chữ" hint="Nền mờ phía sau chữ giúp chữ nổi trên ảnh nhiều chi tiết.">
-                <Segmented<LedPanel>
-                  block
-                  value={content.panel ?? "none"}
-                  onChange={(panel) => patchContent({ panel })}
-                  options={LED_PANELS.map((item) => ({ value: item.value, label: item.label }))}
-                />
-              </Field>
-            </div>
-          </Card>
-
-          <Card
-            title="Nội dung"
-            action={
-              <Button size="small" shape="round" icon={<BookHeart size={14} />} loading={filling} onClick={fillFromProfile}>
-                Lấy từ hồ sơ cưới
-              </Button>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              <Field label="Dòng trên">
-                <Input value={content.eyebrow} maxLength={60} onChange={(event) => patchContent({ eyebrow: event.target.value })} placeholder="VD: Lễ thành hôn" />
-              </Field>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                <Field label="Chú rể">
-                  <Input value={content.groom} maxLength={60} onChange={(event) => patchContent({ groom: event.target.value })} />
-                </Field>
-                <Select
-                  value={content.joiner}
-                  onChange={(joiner) => patchContent({ joiner })}
-                  options={LED_JOINERS.map((value) => ({ value, label: value }))}
-                  aria-label="Ký tự nối hai tên"
-                  className="w-16!"
-                />
-                <Field label="Cô dâu">
-                  <Input value={content.bride} maxLength={60} onChange={(event) => patchContent({ bride: event.target.value })} />
-                </Field>
-              </div>
-              <Field label="Ngày">
-                <Input value={content.date} maxLength={60} onChange={(event) => patchContent({ date: event.target.value })} placeholder="VD: 20.12.2026" />
-              </Field>
-              <Field label="Dòng dưới">
-                <Input value={content.footer} maxLength={120} onChange={(event) => patchContent({ footer: event.target.value })} placeholder="VD: Cảm ơn quý khách đã đến chung vui" />
-              </Field>
-              <p className="m-0 text-xs text-ink-3">Để trống dòng nào thì dòng đó được ẩn.</p>
-            </div>
-          </Card>
-
-          <Card title="Màu và cỡ chữ">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-6">
-                <Field label="Màu chữ">
-                  <ColorPicker
-                    value={content.textColor}
-                    disabledAlpha
-                    showText
-                    onChangeComplete={(color) => patchContent({ textColor: color.toHexString() })}
+                {previewMode ? (
+                  <LedStage
+                    screen={draft}
+                    className="m-auto shrink-0 rounded-sm bg-ink shadow-[0_8px_30px_rgba(31,32,64,0.18)]"
+                    style={{ width: `calc(min(100cqw, ${ratio * 100}cqh) * ${zoom})` }}
                   />
-                </Field>
-                <Field label="Màu nhấn">
-                  <ColorPicker
-                    value={content.accentColor}
-                    disabledAlpha
-                    showText
-                    onChangeComplete={(color) => patchContent({ accentColor: color.toHexString() })}
+                ) : (
+                  <LedCanvasEditor
+                    screen={draft}
+                    className="m-auto shrink-0"
+                    style={{ width: `calc(min(100cqw, ${ratio * 100}cqh) * ${zoom})` }}
+                    selectedIds={selectedIds}
+                    primaryId={selectedId}
+                    onSelect={selectElements}
+                    onChange={changeTexts}
                   />
-                </Field>
+                )}
               </div>
-              <Field label={`Cỡ chữ: ${Math.round(content.fontScale * 100)}%`}>
-                <Slider
-                  min={60}
-                  max={160}
-                  step={5}
-                  value={Math.round(content.fontScale * 100)}
-                  onChange={(value) => patchContent({ fontScale: value / 100 })}
-                  tooltip={{ formatter: (value) => `${value}%` }}
-                />
-              </Field>
             </div>
-          </Card>
+          </div>
         </div>
+
+        {/* Panel phải: thuộc tính */}
+        {!isCompact ? (
+          <div inert={previewMode} className={`${panelSlide} justify-end ${previewMode ? "max-w-0 opacity-0" : "max-w-[350px] opacity-100"}`}>
+            {rightPanel()}
+          </div>
+        ) : (
+          !previewMode && (
+            // Tablet: trượt từ phải, phủ lên canvas. Điện thoại: bảng trượt từ dưới lên, nằm trên thanh tab
+            <div
+              inert={!isRightPanelOpen}
+              className={`z-45 overflow-hidden transition-[translate,opacity] duration-300 ease-smooth motion-reduce:transition-none ${
+                isMobile
+                  ? `fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] h-[62dvh] rounded-t-2xl border-t border-line shadow-[0_-8px_24px_rgba(31,32,64,0.12)] ${
+                      isRightPanelOpen ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+5rem)] opacity-0"
+                    }`
+                  : `absolute inset-y-0 right-0 shadow-[-8px_0_24px_rgba(31,32,64,0.1)] ${
+                      isRightPanelOpen ? "translate-x-0" : "pointer-events-none translate-x-full opacity-0"
+                    }`
+              }`}
+            >
+              {rightPanel(isMobile ? "w-full" : "w-[350px] border-l border-line", () => setIsRightPanelOpen(false))}
+            </div>
+          )
+        )}
       </div>
-    </>
+    </div>
   );
 }

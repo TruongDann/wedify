@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -26,6 +29,244 @@ export const LED_EFFECTS = ['none', 'sparkle', 'petals', 'bokeh'] as const;
 const BACKDROP_URL = /^(|\/assets\/images\/led\/[a-z0-9-]+\.(webp|jpg|png)|https?:\/\/\S+)$/;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export const LED_ELEMENT_KINDS = ['text', 'line', 'panel'] as const;
+export const LED_TEXT_BOXES = ['none', 'light', 'dark', 'ring'] as const;
+export const LED_TEXT_FIELDS = ['eyebrow', 'names', 'monogram', 'date', 'footer'] as const;
+export const LED_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+export const LED_TONES = ['main', 'accent'] as const;
+/** Màu CSS từ bảng màu của editor: #rgb(a) / #rrggbb(aa), rgb()/rgba(), transparent */
+const CSS_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|transparent)$/;
+const COLOR_MSG = { message: 'Màu không hợp lệ' };
+export const LED_BORDER_STYLES = ['solid', 'dashed', 'dotted', 'none'] as const;
+export const LED_BORDER_POSITIONS = ['all', 'top', 'bottom', 'left', 'right'] as const;
+export const LED_TEXT_EFFECTS = ['none', 'shadow', 'lift', 'hollow', 'splice', 'outline', 'echo', 'glitch', 'neon', 'background', 'curve'] as const;
+export const LED_ANIMATIONS = ['none', 'fadeIn', 'slideIn', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'bounce', 'pulse', 'shake', 'zoom'] as const;
+export const LED_DECORATIONS = ['none', 'underline', 'line-through'] as const;
+
+/** Bốn cạnh (px theo độ phân giải màn hình): khoảng đệm */
+export class LedSidesDto {
+  @IsNumber() @Min(0) @Max(2000) top!: number;
+  @IsNumber() @Min(0) @Max(2000) right!: number;
+  @IsNumber() @Min(0) @Max(2000) bottom!: number;
+  @IsNumber() @Min(0) @Max(2000) left!: number;
+}
+
+export class LedRadiusDto {
+  @IsNumber() @Min(0) @Max(2000) topLeft!: number;
+  @IsNumber() @Min(0) @Max(2000) topRight!: number;
+  @IsNumber() @Min(0) @Max(2000) bottomLeft!: number;
+  @IsNumber() @Min(0) @Max(2000) bottomRight!: number;
+}
+
+export class LedBorderDto {
+  @IsNumber() @Min(0) @Max(200) width!: number;
+  @Matches(CSS_COLOR, COLOR_MSG) color!: string;
+  @IsIn(LED_BORDER_STYLES) style!: (typeof LED_BORDER_STYLES)[number];
+  @IsIn(LED_BORDER_POSITIONS) position!: (typeof LED_BORDER_POSITIONS)[number];
+}
+
+export class LedDropShadowDto {
+  @IsBoolean() enabled!: boolean;
+  @IsNumber() @Min(-500) @Max(500) x!: number;
+  @IsNumber() @Min(-500) @Max(500) y!: number;
+  @IsNumber() @Min(0) @Max(500) blur!: number;
+  @Matches(CSS_COLOR, COLOR_MSG) color!: string;
+}
+
+/** Hiệu ứng chữ như editor thiệp */
+export class LedTextEffectDto {
+  @IsIn(LED_TEXT_EFFECTS) type!: (typeof LED_TEXT_EFFECTS)[number];
+  @IsNumber() @Min(-1000) @Max(1000) offset!: number;
+  @IsNumber() @Min(-360) @Max(360) direction!: number;
+  @IsNumber() @Min(0) @Max(1000) blur!: number;
+  @IsNumber() @Min(0) @Max(100) transparency!: number;
+  @Matches(CSS_COLOR, COLOR_MSG) color!: string;
+  @IsNumber() @Min(0) @Max(1000) intensity!: number;
+  @IsNumber() @Min(0) @Max(1000) spread!: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(1000) roundness?: number;
+  @IsNumber() @Min(-100) @Max(100) curveAmount!: number;
+}
+
+/** Hiệu ứng xuất hiện / lặp như editor thiệp */
+export class LedAnimationDto {
+  @IsBoolean() enabled!: boolean;
+  @IsBoolean() continuous!: boolean;
+  @IsIn(LED_ANIMATIONS) type!: (typeof LED_ANIMATIONS)[number];
+  @IsOptional() @IsNumber() @Min(0) @Max(30) duration?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(60) delay?: number;
+}
+
+/** Tên font: không cho ký tự có thể phá chuỗi CSS */
+const FONT_NAME = /^[^"'\\;{}<>]{1,80}$/;
+
+/** Một phần tử trên màn hình (hộp văn bản, đường kẻ, khung mờ). Vị trí, cỡ tính theo % khung. */
+export class LedElementDto {
+  @ApiProperty({ example: 'el-1' })
+  @IsString()
+  @MaxLength(40)
+  id!: string;
+
+  @ApiProperty({ enum: LED_ELEMENT_KINDS })
+  @IsIn(LED_ELEMENT_KINDS, { message: 'Loại phần tử không hợp lệ' })
+  kind!: (typeof LED_ELEMENT_KINDS)[number];
+
+  @ApiProperty({ example: 'Quốc Bảo & Lan Chi' })
+  @IsString()
+  @MaxLength(300, { message: 'Mỗi hộp văn bản tối đa 300 ký tự' })
+  text!: string;
+
+  @ApiProperty({ example: 50, description: 'Tâm theo chiều ngang (%)' })
+  @IsNumber()
+  @Min(0, { message: 'Vị trí chữ không hợp lệ' })
+  @Max(100, { message: 'Vị trí chữ không hợp lệ' })
+  x!: number;
+
+  @ApiProperty({ example: 50, description: 'Tâm theo chiều dọc (%)' })
+  @IsNumber()
+  @Min(0, { message: 'Vị trí chữ không hợp lệ' })
+  @Max(100, { message: 'Vị trí chữ không hợp lệ' })
+  y!: number;
+
+  @ApiProperty({ example: 80, description: 'Bề ngang (% khung)' })
+  @IsNumber()
+  @Min(1, { message: 'Hộp quá hẹp' })
+  @Max(100, { message: 'Hộp rộng tối đa 100%' })
+  width!: number;
+
+  @ApiProperty({ example: 10, description: 'Cỡ chữ / độ dày / chiều cao (% chiều cao khung)' })
+  @IsNumber()
+  @Min(0.1, { message: 'Cỡ chữ quá nhỏ' })
+  @Max(100, { message: 'Cỡ chữ quá lớn' })
+  size!: number;
+
+  @ApiProperty({ example: 'Ephesis' })
+  @IsString()
+  @Matches(FONT_NAME, { message: 'Font chữ không hợp lệ' })
+  font!: string;
+
+  @ApiProperty({ example: '#ffffff' })
+  @Matches(CSS_COLOR, { message: 'Màu chữ không hợp lệ' })
+  color!: string;
+
+  @ApiProperty({ example: 400 })
+  @IsInt()
+  @Min(100)
+  @Max(900)
+  weight!: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  italic!: boolean;
+
+  @ApiProperty({ enum: LED_TEXT_ALIGNS })
+  @IsIn(LED_TEXT_ALIGNS)
+  align!: (typeof LED_TEXT_ALIGNS)[number];
+
+  @ApiProperty({ example: 0.1, description: 'Giãn chữ (em)' })
+  @IsNumber()
+  @Min(-0.2)
+  @Max(2)
+  spacing!: number;
+
+  @ApiProperty({ example: 1.2 })
+  @IsNumber()
+  @Min(0.5)
+  @Max(3)
+  lineHeight!: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  upper!: boolean;
+
+  @ApiProperty()
+  @IsBoolean()
+  shadow!: boolean;
+
+  @ApiProperty({ enum: LED_TEXT_BOXES })
+  @IsIn(LED_TEXT_BOXES)
+  box!: (typeof LED_TEXT_BOXES)[number];
+
+  @ApiProperty({ example: 1 })
+  @IsNumber()
+  @Min(0.05)
+  @Max(1)
+  opacity!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  rotation!: number;
+
+  @ApiPropertyOptional({ enum: LED_TONES, description: 'Màu theo màu chủ đạo của màn hình' })
+  @IsOptional()
+  @IsIn(LED_TONES)
+  tone?: (typeof LED_TONES)[number];
+
+  @ApiPropertyOptional({ enum: LED_TEXT_FIELDS, description: 'Gắn với thông tin cưới' })
+  @IsOptional()
+  @IsIn(LED_TEXT_FIELDS)
+  field?: (typeof LED_TEXT_FIELDS)[number];
+
+  @ApiPropertyOptional({ example: 'g-1', description: 'Các phần tử cùng nhóm' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[\w-]{1,40}$/, { message: 'Nhóm phần tử không hợp lệ' })
+  groupId?: string;
+
+  @ApiPropertyOptional({ description: 'Khóa vị trí trên khung' })
+  @IsOptional()
+  @IsBoolean()
+  locked?: boolean;
+
+  // Kiểu chữ như editor thiệp (px theo độ phân giải màn hình)
+  @ApiPropertyOptional({ enum: LED_DECORATIONS })
+  @IsOptional()
+  @IsIn(LED_DECORATIONS)
+  decoration?: (typeof LED_DECORATIONS)[number];
+
+  @ApiPropertyOptional({ example: 'transparent' })
+  @IsOptional()
+  @Matches(CSS_COLOR, COLOR_MSG)
+  background?: string;
+
+  @ApiPropertyOptional({ type: LedSidesDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedSidesDto)
+  padding?: LedSidesDto;
+
+  @ApiPropertyOptional({ type: LedBorderDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedBorderDto)
+  border?: LedBorderDto;
+
+  @ApiPropertyOptional({ type: LedRadiusDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedRadiusDto)
+  radius?: LedRadiusDto;
+
+  @ApiPropertyOptional({ type: LedDropShadowDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedDropShadowDto)
+  dropShadow?: LedDropShadowDto;
+
+  @ApiPropertyOptional({ type: LedTextEffectDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedTextEffectDto)
+  effect?: LedTextEffectDto;
+
+  @ApiPropertyOptional({ type: LedAnimationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedAnimationDto)
+  animation?: LedAnimationDto;
+}
 
 /** Chữ trên màn hình. Mọi dòng có thể để trống để ẩn. */
 export class LedContentDto {
@@ -135,6 +376,14 @@ export class LedContentDto {
   @Min(0.6, { message: 'Cỡ chữ tối thiểu 60%' })
   @Max(1.6, { message: 'Cỡ chữ tối đa 160%' })
   fontScale!: number;
+
+  @ApiPropertyOptional({ type: [LedElementDto], description: 'Hộp văn bản, đường kẻ, khung mờ; không có thì vẽ theo bố cục cũ' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40, { message: 'Tối đa 40 phần tử trên một màn hình' })
+  @ValidateNested({ each: true })
+  @Type(() => LedElementDto)
+  texts?: LedElementDto[];
 }
 
 export class SaveLedScreenDto {

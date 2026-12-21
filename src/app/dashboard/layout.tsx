@@ -1,14 +1,26 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { App } from "antd";
 import { DashboardSessionProvider } from "@/features/dashboard/session";
 import { DashboardSidebar } from "@/features/dashboard/components/DashboardSidebar";
 import { DashboardTopbar } from "@/features/dashboard/components/DashboardTopbar";
 import { DashboardBottomNav } from "@/features/dashboard/components/DashboardBottomNav";
 
+/** Trang dạng editor toàn màn hình: vẫn kiểm tra đăng nhập nhưng không có thanh bên / thanh trên của dashboard. */
+const FULLSCREEN_ROUTES = [/^\/dashboard\/led\/[^/]+$/];
+
 /** Khung chung cho mọi trang /dashboard/**: thanh bên + thanh trên + vùng nội dung (xem DASHBOARD.md). */
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (FULLSCREEN_ROUTES.some((route) => route.test(pathname))) {
+    return (
+      <App>
+        <DashboardSessionProvider>{children}</DashboardSessionProvider>
+      </App>
+    );
+  }
   return (
     <App>
       <DashboardSessionProvider>

@@ -1,4 +1,5 @@
 import { userAuth } from "@/lib/auth";
+import type { LedElement } from "./ledElements";
 
 // Màn hình LED (#20): GET/POST /led-screens, GET/PUT/DELETE /led-screens/:id,
 // GET /led-screens/:id/display (công khai, cho trang trình chiếu /led/[id]).
@@ -39,6 +40,11 @@ export interface LedContent {
   accentColor: string;
   /** 0.6 – 1.6 */
   fontScale: number;
+  /**
+   * Hộp văn bản, đường kẻ, khung mờ (vẽ theo thứ tự, phần tử sau nằm trên).
+   * Màn hình cũ chưa có: vẽ khối chữ theo bố cục `layout`; trang sửa đổi sang phần tử khi mở.
+   */
+  texts?: LedElement[];
 }
 
 export interface LedScreenData {
