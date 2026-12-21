@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UserRole, WithdrawalStatus } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
+import { BankAccountDto } from './dto/bank-account.dto';
 import { RequestWithdrawalDto } from './dto/request-withdrawal.dto';
 import { UpdateWithdrawalStatusDto } from './dto/update-withdrawal-status.dto';
 import { WalletsService } from './wallets.service';
@@ -23,6 +24,22 @@ export class WalletsController {
   @Get('wallet/withdrawals')
   getMyWithdrawals(@CurrentUser() user: JwtPayload) {
     return this.walletsService.getMyWithdrawals(user.sub);
+  }
+
+  // Tai khoan ngan hang nhan tien (null khi chua luu)
+  @Get('wallet/bank-account')
+  getBankAccount(@CurrentUser() user: JwtPayload) {
+    return this.walletsService.getBankAccount(user.sub);
+  }
+
+  @Put('wallet/bank-account')
+  saveBankAccount(@CurrentUser() user: JwtPayload, @Body() dto: BankAccountDto) {
+    return this.walletsService.saveBankAccount(user.sub, dto);
+  }
+
+  @Delete('wallet/bank-account')
+  deleteBankAccount(@CurrentUser() user: JwtPayload) {
+    return this.walletsService.deleteBankAccount(user.sub);
   }
 
   @Post('wallet/withdrawals')

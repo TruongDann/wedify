@@ -139,7 +139,16 @@ export interface Withdrawal {
   amount: number;
   status: "PENDING" | "APPROVED" | "PAID" | "REJECTED" | string;
   requestedAt?: string;
-  bankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string };
+  bankInfo?: { bankCode?: string; bankName?: string; accountNumber?: string; accountHolder?: string };
+}
+
+/** Tài khoản ngân hàng nhận tiền rút từ ví (GET/PUT/DELETE /wallet/bank-account) */
+export interface BankAccount {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  updatedAt?: string;
 }
 
 export interface Wallet {
@@ -192,6 +201,18 @@ export const fetchWallet = async (): Promise<Wallet> => {
     return { balance: 0, withdrawals: [] };
   }
 };
+
+/** null khi chưa lưu tài khoản (API trả thân rỗng nên json() báo SyntaxError). */
+export const fetchBankAccount = () =>
+  api<BankAccount | null>("/wallet/bank-account").catch((err: unknown) => {
+    if (err instanceof SyntaxError) return null;
+    throw err;
+  });
+
+export const saveBankAccount = (account: Omit<BankAccount, "updatedAt">) =>
+  api<BankAccount>("/wallet/bank-account", { method: "PUT", body: JSON.stringify(account) });
+
+export const deleteBankAccount = () => api<{ deleted: boolean }>("/wallet/bank-account", { method: "DELETE" });
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 

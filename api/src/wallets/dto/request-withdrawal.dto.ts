@@ -1,20 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, Min, ValidateNested } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, IsOptional, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-
-class BankInfoDto {
-  @ApiProperty({ example: 'Vietcombank' })
-  @IsString()
-  bankName!: string;
-
-  @ApiProperty({ example: '0123456789' })
-  @IsString()
-  accountNumber!: string;
-
-  @ApiProperty({ example: 'NGUYEN VAN A' })
-  @IsString()
-  accountHolder!: string;
-}
+import { BankAccountDto } from './bank-account.dto';
 
 export class RequestWithdrawalDto {
   @ApiProperty({ example: 500000 })
@@ -22,8 +9,12 @@ export class RequestWithdrawalDto {
   @Min(50000, { message: 'Số tiền rút tối thiểu là 50.000đ' })
   amount!: number;
 
-  @ApiProperty({ type: BankInfoDto })
+  @ApiPropertyOptional({
+    type: BankAccountDto,
+    description: 'Bỏ trống để rút về tài khoản đã lưu (GET /wallet/bank-account)',
+  })
+  @IsOptional()
   @ValidateNested()
-  @Type(() => BankInfoDto)
-  bankInfo!: BankInfoDto;
+  @Type(() => BankAccountDto)
+  bankInfo?: BankAccountDto;
 }

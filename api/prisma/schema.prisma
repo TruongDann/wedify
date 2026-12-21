@@ -122,6 +122,7 @@ model User {
   weddingProfile    WeddingProfile?
   notifications     Notification[]
   supportTickets    SupportTicket[]
+  bankAccount       BankAccount?
 
   @@map("users")
 }
@@ -503,6 +504,22 @@ model Wallet {
   withdrawals Withdrawal[]
 
   @@map("wallets")
+}
+
+// Tai khoan ngan hang nhan tien rut tu vi (muc #13): moi nguoi mot tai khoan, dien san khi rut.
+// Withdrawal.bankInfo van chep lai thong tin luc rut, nen sua / xoa tai khoan khong doi lich su.
+model BankAccount {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankCode      String   @db.VarChar(20) // ma VietQR, vd. VCB
+  bankName      String   @db.VarChar(100)
+  accountNumber String   @db.VarChar(30)
+  accountHolder String   @db.VarChar(100) // chu in hoa khong dau, nhu tren the
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("bank_accounts")
 }
 
 model Withdrawal {

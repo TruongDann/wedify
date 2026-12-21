@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Button, Skeleton } from "antd";
-import { Banknote, Gift, Heart, History, Landmark, Mails, Wallet } from "lucide-react";
+import { Banknote, Gift, Heart, History, Landmark, Mails, ScrollText, Wallet } from "lucide-react";
 import {
   api,
   fetchInvitations,
@@ -17,6 +17,7 @@ import {
   type GiftList,
 } from "@/features/dashboard/api";
 import { Callout, Card, EmptyState, ErrorState, LinkList, PageHeader, StatCard } from "@/features/dashboard/ui";
+import { legalHref } from "@/features/legal/links";
 
 interface GiftRow extends GiftItem {
   invitationTitle: string;
@@ -84,7 +85,8 @@ export default function GiftsPage() {
         {data?.hearts &&
           (data.hearts.cashoutRateVnd > 0
             ? ` Gói ${data.hearts.planName} của bạn: 1 tim = ${formatVnd(data.hearts.cashoutRateVnd)}.`
-            : ` Nâng cấp gói để đổi tim ra tiền và rút về ngân hàng.`)}
+            : ` Nâng cấp gói để đổi tim ra tiền và rút về ngân hàng.`)}{" "}
+        <Link href={legalHref("chinh-sach-qua-tang")}>Xem chính sách quà tặng</Link>.
       </Callout>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -136,6 +138,7 @@ export default function GiftsPage() {
               { href: "/dashboard/wallet", label: "Số dư & giao dịch", icon: Wallet },
               { href: "/dashboard/wallet#withdraw", label: "Tài khoản ngân hàng", icon: Landmark },
               { href: "/dashboard/wallet#history", label: "Lịch sử rút tiền", icon: History },
+              { href: legalHref("chinh-sach-qua-tang"), label: "Chính sách quà tặng", icon: ScrollText },
             ]}
           />
         </Card>

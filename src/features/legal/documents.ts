@@ -2,6 +2,7 @@ import { parseMarkdown, type ContentBlock } from "@/features/content/markdown";
 import { fillCompany } from "./company";
 import company from "./content/company";
 import complaints from "./content/complaints";
+import gifts from "./content/gifts";
 import payment from "./content/payment";
 import privacy from "./content/privacy";
 import refund from "./content/refund";
@@ -39,6 +40,11 @@ const CONTENT: Record<LegalSlug, Omit<LegalDocument, "slug" | "title">> = {
     summary: "Khi nào được hoàn tiền, mức hoàn và cách gửi yêu cầu.",
     updatedAt: "2026-12-16",
     body: refund,
+  },
+  "chinh-sach-qua-tang": {
+    summary: "Quà mừng qua QR, quà tim, tỉ lệ nhận theo gói và cách rút tiền về ngân hàng.",
+    updatedAt: "2026-12-21",
+    body: gifts,
   },
   "giai-quyet-khieu-nai": {
     summary: "Kênh tiếp nhận, thời hạn trả lời và cách báo cáo nội dung vi phạm.",
