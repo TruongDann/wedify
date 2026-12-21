@@ -456,6 +456,11 @@ export interface ViewerSettings {
   /** Tiêu đề và lời giới thiệu hiện ở cột trái bố cục split */
   title: string;
   description: string;
+  /**
+   * Ẩn logo và chữ "Made with Wedify" ở trang xem thiệp. Chỉ có tác dụng khi gói của chủ thiệp có
+   * `hasWatermarkRemoval` và còn hạn: API trả `hideBranding` đã kiểm tra gói.
+   */
+  hideBranding?: boolean;
 }
 
 export interface InteractionSettings {

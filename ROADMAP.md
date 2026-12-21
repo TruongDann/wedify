@@ -46,7 +46,7 @@ quản lý phiên đăng nhập, xoá tài khoản, trang quản trị.
 | 15 | Trung tâm hướng dẫn (~48 bài, 9 nhóm) + video | Không có | Trung bình |
 | 16 | Thiệp thực tế (showcase thiệp khách đồng ý công khai) | Không có | Thấp |
 | 17 | Trang pháp lý (điều khoản, bảo mật, thanh toán, hoàn tiền, khiếu nại, thông tin doanh nghiệp) | Không có — **cần trước khi thu tiền thật** | Cao |
-| 18 | Ẩn "Made with …" là một công tắc trong cài đặt hiển thị | Luôn hiện (chưa gắn với `hasWatermarkRemoval` của gói), không có công tắc | Thấp |
+| 18 | Ẩn "Made with …" là một công tắc trong cài đặt hiển thị | **Đã làm 2026-12-18**: công tắc "Ẩn logo Wedify" (Cài đặt thiệp → Hiển thị, `canvasSettings.viewer.hideBranding`), khoá khi gói chưa có `hasWatermarkRemoval`; `GET /invitations/by-slug/:slug` trả `hideBranding` đã kiểm tra gói còn hạn của chủ thiệp | Thấp |
 | 19 | Video dạm ngõ (video 16:9, 20 giây, lặp trên TV; 3 bản miễn phí) | Menu "Sắp có" | Sản phẩm mới |
 | 20 | Màn hình LED tiệc cưới (phông nền động có tên, khớp tỉ lệ màn LED) | Menu "Sắp có" | Sản phẩm mới |
 | 21 | Website đặc biệt (trang tương tác: sinh nhật thổi nến, thư xin lỗi, trò chơi tỏ tình…) | Menu "Sắp có" | Sản phẩm mới |
