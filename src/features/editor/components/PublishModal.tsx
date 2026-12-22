@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
+import { uploadEmbeddedImages, withUploadedImages } from "@/lib/embeddedImages";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import type { InvitationProfile } from "@/types/editor";
 
@@ -32,6 +33,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
   const [title, setTitle] = useState(initialTitle);
   const [eventDate, setEventDate] = useState(initialEventDate || tomorrow());
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
+  const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
 
   // Mỗi lần mở hộp (hoặc dữ liệu thiệp đổi khi đang mở): nạp lại tên và ngày ngay khi render
   const syncKey = { open, initialTitle, initialEventDate, existingProfile };
@@ -62,17 +64,26 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
 
     // Chiều cao trang đủ chứa mọi phần tử (cộng lề dưới)
     const bottom = elements.reduce((max, el) => Math.max(max, el.position.y + el.size.height + 220), Number(canvasSettings.height) || 0);
-    const payload = {
+    const buildPayload = () => ({
       title: title.trim(),
       eventDate: new Date(`${eventDate}T12:00:00`).toISOString(),
       location: existingProfile?.location || "Chưa cập nhật",
       // Thiệp đã chỉnh tay trong editor thì không còn "dựng tự động" từ form nữa
       profileJson: { ...(existingProfile ?? {}), weddingDate: eventDate, ...(existingProfile?.guided ? { guided: false } : {}) },
-      contentJson: { canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements },
-    };
+      contentJson: withUploadedImages({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements }),
+    });
 
     setBusy(publish ? "publish" : "draft");
     try {
+      await uploadEmbeddedImages({ elements, canvasSettings }, (done, total) => setUploading({ done, total }));
+      // Thiệp đang mở cũng chuyển sang dùng link (kể cả phần vừa sửa trong lúc tải)
+      const current = useEditorStore.getState();
+      useEditorStore.setState({
+        elements: withUploadedImages(current.elements),
+        canvasSettings: withUploadedImages(current.canvasSettings),
+      });
+
+      const payload = buildPayload();
       let id = invitationId;
       let slug: string | undefined;
       if (id) {
@@ -99,6 +110,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
       message.error(error instanceof Error ? error.message : "Không thể lưu thiệp");
     } finally {
       setBusy(null);
+      setUploading(null);
     }
   };
 
@@ -137,6 +149,11 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-pink-400" />
         </label>
         <p className="text-xs text-gray-400">“Chỉ lưu” giữ thiệp ở dạng nháp trong tài khoản; “Xuất bản” tạo link cho khách mở.</p>
+        {uploading && (
+          <p role="status" className="m-0 text-[13px] text-ink-2">
+            Đang tải ảnh lên: {uploading.done}/{uploading.total}
+          </p>
+        )}
       </div>
     </Modal>
   );
