@@ -74,7 +74,7 @@ import {
 } from "./LedEditorPanels";
 
 // Trình sửa dùng chung cho màn hình LED (/dashboard/led/[id]) và video dạm ngõ (/dashboard/videos/[id]).
-// Video cố định 16:9, không có nhạc và hiệu ứng hạt; nút chính là "Tải video" thay cho "Trình chiếu".
+// Video cố định 16:9, một trang; nút chính là "Tải video" thay cho "Trình chiếu".
 
 /** "2026-12-20T18:00" -> "20.12.2026" (giống API khi tạo từ hồ sơ cưới) */
 const formatProfileDate = (value: string) => {
@@ -94,8 +94,10 @@ const TABS: TabConfig<LedTab>[] = [
   { key: "music", icon: Music, label: "Âm nhạc", tooltip: "Danh sách nhạc phát khi trình chiếu" },
 ];
 
-/** Video xuất ra không có tiếng nên không có tab Âm nhạc */
-const TABS_OF: Record<LedKind, TabConfig<LedTab>[]> = { led: TABS, video: TABS.filter((tab) => tab.key !== "music") };
+const TABS_OF: Record<LedKind, TabConfig<LedTab>[]> = {
+  led: TABS,
+  video: TABS.map((tab) => (tab.key === "music" ? { ...tab, tooltip: "Nhạc ghép vào video" } : tab)),
+};
 
 const PANEL_META: Record<LedTab, { title: string; description?: string }> = {
   template: { title: "Mẫu", description: "Đổi cả nền, màu và bố cục, giữ nguyên tên và ngày." },
@@ -710,7 +712,7 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
         <TextTab draft={view} onAdd={addElement} onWedding={setWedding} onFill={() => void fillFromProfile()} filling={filling} />
       )}
       {activeTab === "layout" && <LayoutTab draft={view} onApply={applyLayout} />}
-      {activeTab === "music" && <LedMusicTab music={draft.content.music} onChange={(music) => patchContent({ music })} />}
+      {activeTab === "music" && <LedMusicTab kind={kind} music={draft.content.music} onChange={(music) => patchContent({ music })} />}
     </>
   );
   const leftPanel = (variant: "docked" | "overlay" | "sheet") => (

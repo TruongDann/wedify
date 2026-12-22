@@ -177,15 +177,13 @@ export const LedTextProperties: React.FC<{
       <ShadowSection shadow={card.shadow} isExpanded={expanded.includes("shadow")} onToggle={toggle} onUpdate={update} />
 
       {/* Video lặp liên tục nên chữ đứng yên, không có hiệu ứng xuất hiện */}
-      {kind === "led" && (
-        <AnimationSection
-          animation={card.animation}
-          sectionKey="animation"
-          isExpanded={expanded.includes("animation")}
-          onToggle={toggle}
-          onChange={(animation) => update({ animation })}
-        />
-      )}
+      <AnimationSection
+        animation={card.animation}
+        sectionKey="animation"
+        isExpanded={expanded.includes("animation")}
+        onToggle={toggle}
+        onChange={(animation) => update({ animation })}
+      />
 
       {/* Riêng màn hình LED, video: màu theo phông nền, chữ hoa, khung mẫu dùng trong bố cục dựng sẵn */}
       <div className="bg-white border border-line rounded-2xl overflow-hidden">

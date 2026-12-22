@@ -1,5 +1,7 @@
 import { CUSTOM_FONT_MAP } from "@/constants/customFonts";
+import { getAnimation } from "@/features/card/components/ElementFrame";
 import { loadGoogleFonts } from "@/utils/fontLoader";
+import type { LedElement } from "./ledElements";
 
 // Chụp lớp chữ của LedStage thành canvas trong suốt để ghép lên từng khung video.
 // Chữ được trình duyệt vẽ lại trong SVG (foreignObject) ở đúng độ phân giải video nên mọi hiệu ứng chữ,
@@ -86,32 +88,188 @@ const loadImage = (src: string) =>
     image.src = src;
   });
 
-/**
- * @param stage phần tử LedStage chỉ có chữ (layer="text")
- * @param base kích thước thiết kế (px), `width` × `height` là kích thước xuất
- */
-export const renderTextLayer = async (
-  stage: HTMLElement,
-  families: string[],
-  base: { width: number; height: number },
-  width: number,
-  height: number,
-): Promise<HTMLCanvasElement> => {
-  const clone = stage.cloneNode(true) as HTMLElement;
-  clone.style.width = `${base.width}px`;
-  clone.style.height = `${base.height}px`;
-  const fonts = await embedFonts(families, stage.textContent ?? "");
-  const body = new XMLSerializer().serializeToString(clone);
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${base.width} ${base.height}">` +
-    `<foreignObject x="0" y="0" width="${base.width}" height="${base.height}">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[${BASE_CSS}${fonts}]]></style>${body}</div>` +
-    `</foreignObject></svg>`;
-  const image = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-  await image.decode().catch(() => undefined);
+/** Chuyển động của một phần tử, đọc thẳng từ CSS animation của nó nên khớp với lúc trình chiếu */
+interface TextMotion {
+  probe: HTMLElement;
+  animation: Animation;
+  /** true: chạy một lần lúc trang hiện · false: lặp liên tục */
+  appear: boolean;
+  /** Hết hiệu ứng xuất hiện, hoặc độ dài một chu kỳ lặp (giây) */
+  seconds: number;
+  /** Tâm (px trên khung xuất) và góc xoay (rad) của phần tử */
+  x: number;
+  y: number;
+  angle: number;
+  /** Đổi px trong keyframes ra px của khung xuất */
+  unit: number;
+}
+
+/** Một mảnh của lớp chữ: các phần tử đứng yên liền nhau, hoặc một phần tử có chuyển động */
+export interface TextPart {
+  canvas: HTMLCanvasElement;
+  x: number;
+  y: number;
+  motion?: TextMotion;
+}
+
+const createMotion = (element: LedElement, width: number, height: number): TextMotion | undefined => {
+  const motion = getAnimation(element.animation);
+  if (!motion) return undefined;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none";
+  probe.style.animation = motion.css;
+  document.body.appendChild(probe);
+  const [animation] = probe.getAnimations();
+  if (!animation) {
+    probe.remove();
+    return undefined;
+  }
+  animation.pause();
+  const timing = animation.effect?.getComputedTiming();
+  return {
+    probe,
+    animation,
+    appear: motion.appear,
+    // Lặp kiểu alternate: đi và về mới hết một chu kỳ
+    seconds: (motion.appear ? Number(timing?.endTime ?? 0) : Number(timing?.duration ?? 0) * 2) / 1000,
+    x: (element.x / 100) * width,
+    y: (element.y / 100) * height,
+    angle: (element.rotation * Math.PI) / 180,
+    unit: Math.min(width, height) / 1080,
+  };
+};
+
+/** Cắt bỏ phần trong suốt quanh chữ để không giữ nhiều khung 4K trong bộ nhớ */
+const crop = (full: HTMLCanvasElement): TextPart | null => {
+  const step = 8;
+  const small = document.createElement("canvas");
+  small.width = Math.ceil(full.width / step);
+  small.height = Math.ceil(full.height / step);
+  const ctx = small.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return { canvas: full, x: 0, y: 0 };
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(full, 0, 0, small.width, small.height);
+  const { data } = ctx.getImageData(0, 0, small.width, small.height);
+  let left = small.width;
+  let top = small.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < small.height; y += 1) {
+    for (let x = 0; x < small.width; x += 1) {
+      if (!data[(y * small.width + x) * 4 + 3]) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  }
+  if (right < 0) return null;
+  const x = Math.max(0, (left - 2) * step);
+  const y = Math.max(0, (top - 2) * step);
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);
-  return canvas;
+  canvas.width = Math.min(full.width, (right + 3) * step) - x;
+  canvas.height = Math.min(full.height, (bottom + 3) * step) - y;
+  canvas.getContext("2d")?.drawImage(full, -x, -y);
+  return { canvas, x, y };
+};
+
+interface TextLayerInput {
+  /** Phần tử LedStage chỉ có chữ (layer="text") */
+  stage: HTMLElement;
+  /** Các phần tử của trang; màn hình cũ chưa có thì để trống */
+  elements: LedElement[];
+  /** Kích thước thiết kế (px); `width` × `height` là kích thước xuất */
+  base: { width: number; height: number };
+  width: number;
+  height: number;
+  /** Tách riêng các phần tử có hiệu ứng để vẽ chuyển động */
+  animate: boolean;
+}
+
+/** Lớp chữ của một trang, chia thành các mảnh theo thứ tự vẽ. Dùng xong phải gọi `disposeTextParts`. */
+export const renderTextParts = async ({ stage, elements, base, width, height, animate }: TextLayerInput): Promise<TextPart[]> => {
+  const families = Array.from(new Set(elements.filter((item) => item.kind === "text").map((item) => item.font)));
+  const fonts = await embedFonts(families, stage.textContent ?? "");
+
+  const draw = async (ids: Set<string> | null) => {
+    const clone = stage.cloneNode(true) as HTMLElement;
+    clone.style.width = `${base.width}px`;
+    clone.style.height = `${base.height}px`;
+    if (ids) {
+      clone.querySelectorAll<HTMLElement>("[data-led-el]").forEach((node) => {
+        if (!ids.has(node.dataset.ledEl ?? "")) node.remove();
+      });
+    }
+    const body = new XMLSerializer().serializeToString(clone);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${base.width} ${base.height}">` +
+      `<foreignObject x="0" y="0" width="${base.width}" height="${base.height}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[${BASE_CSS}${fonts}]]></style>${body}</div>` +
+      `</foreignObject></svg>`;
+    const image = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    await image.decode().catch(() => undefined);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);
+    const part = crop(canvas);
+    if (part?.canvas !== canvas) canvas.width = canvas.height = 0;
+    return part;
+  };
+
+  const moves = (element: LedElement) => animate && getAnimation(element.animation) !== null;
+  if (!elements.some(moves)) {
+    const part = await draw(null);
+    return part ? [part] : [];
+  }
+
+  // Phần tử đứng yên liền nhau gộp làm một; giữ đúng thứ tự trên dưới
+  const groups: Array<{ ids: Set<string>; moving?: LedElement }> = [];
+  for (const element of elements) {
+    const last = groups[groups.length - 1];
+    if (moves(element)) groups.push({ ids: new Set([element.id]), moving: element });
+    else if (last && !last.moving) last.ids.add(element.id);
+    else groups.push({ ids: new Set([element.id]) });
+  }
+  const parts: TextPart[] = [];
+  try {
+    for (const { ids, moving } of groups) {
+      const part = await draw(ids);
+      if (part) parts.push({ ...part, motion: moving && createMotion(moving, width, height) });
+    }
+  } catch (error) {
+    disposeTextParts(parts);
+    throw error;
+  }
+  return parts;
+};
+
+/** Vẽ một mảnh chữ ở giây `time` kể từ lúc trang hiện, nhân thêm độ mờ `alpha` */
+export const drawTextPart = (ctx: CanvasRenderingContext2D, { canvas, x, y, motion }: TextPart, time: number, alpha = 1) => {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (motion && !(motion.appear && time >= motion.seconds)) {
+    motion.animation.currentTime = Math.max(0, time) * 1000;
+    const style = getComputedStyle(motion.probe);
+    const pose = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+    const blur = Number(/blur\(([\d.]+)px\)/.exec(style.filter)?.[1] ?? 0) * motion.unit;
+    ctx.globalAlpha *= Number(style.opacity);
+    ctx.translate(motion.x, motion.y);
+    ctx.rotate(motion.angle);
+    ctx.transform(pose.a, pose.b, pose.c, pose.d, pose.e * motion.unit, pose.f * motion.unit);
+    ctx.rotate(-motion.angle);
+    ctx.translate(-motion.x, -motion.y);
+    if (blur > 0.1) ctx.filter = `blur(${blur}px)`;
+  }
+  if (ctx.globalAlpha > 0) ctx.drawImage(canvas, x, y);
+  ctx.restore();
+};
+
+export const disposeTextParts = (parts: TextPart[]) => {
+  for (const { canvas, motion } of parts) {
+    canvas.width = canvas.height = 0;
+    motion?.animation.cancel();
+    motion?.probe.remove();
+  }
 };

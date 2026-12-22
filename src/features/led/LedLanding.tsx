@@ -74,7 +74,7 @@ const COPY: Record<LedKind, LandingCopy> = {
     ],
     faq: [
       { q: "Video dài bao lâu?", a: "20 giây, làm để phát lặp lại. Khi bật chế độ lặp trên TV, video chạy liên tục mà không thấy chỗ nối." },
-      { q: "Video có nhạc không?", a: "File tải về không có tiếng, để bạn mở nhạc riêng bằng loa trong buổi lễ mà không bị chồng tiếng." },
+      { q: "Video có nhạc không?", a: "Có, nếu bạn thêm bài ở tab Âm nhạc: chọn đoạn bắt đầu và độ dài video khi tải về. Không thêm bài thì video không tiếng, hợp khi buổi lễ mở nhạc riêng bằng loa." },
       { q: "TV nào phát được?", a: "File là MP4 H.264, định dạng phần lớn TV có cổng USB đều đọc được. Nên cắm thử trước ngày lễ; nếu TV không phát được bản 4K, hãy tải bản Full HD." },
       { q: "Tải video cần trình duyệt nào?", a: "Video được dựng ngay trên máy bạn, nên dùng Chrome hoặc Edge bản mới trên máy tính." },
       { q: "Tạo video có mất phí không?", a: "Tài khoản miễn phí tạo được 3 video và tải về bình thường. Cần thêm thì nâng cấp lẻ từng video hoặc dùng gói trả phí." },
@@ -112,7 +112,7 @@ const COPY: Record<LedKind, LandingCopy> = {
     ],
     faq: [
       { q: "Cần thiết bị gì để chiếu?", a: "Một máy tính có trình duyệt nối với màn LED, TV hoặc máy chiếu. Nên mở thử trên đúng máy đó trước giờ tiệc." },
-      { q: "Có cần mạng không?", a: "Cần mạng khi mở link lần đầu và để nhận các thay đổi bạn sửa. Hãy mở sẵn link trước giờ đón khách, hoặc tải file MP4 để chiếu không cần mạng (file không kèm nhạc)." },
+      { q: "Có cần mạng không?", a: "Cần mạng khi mở link lần đầu và để nhận các thay đổi bạn sửa. Hãy mở sẵn link trước giờ đón khách, hoặc tải file MP4 để chiếu không cần mạng." },
       { q: "Màn LED của nhà hàng có kích thước lạ thì sao?", a: "Chọn khung Tuỳ chỉnh rồi nhập số điểm ảnh ngang và dọc mà bên cho thuê cung cấp." },
       { q: "Sao nhạc chưa phát khi mở link?", a: "Trình duyệt chỉ cho phát tiếng sau khi có người bấm. Bấm vào màn hình một lần là nhạc chạy." },
       { q: "Tạo màn hình có mất phí không?", a: "Tài khoản miễn phí tạo được 3 màn hình, trình chiếu và tải về bình thường. Cần thêm thì nâng cấp lẻ từng màn hình hoặc dùng gói trả phí." },

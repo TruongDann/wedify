@@ -8,7 +8,7 @@ import { MUSIC_LIBRARY } from "@/constants/music";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { Chip, ChipRow, PanelTabs, SearchBox, SectionTitle } from "@/features/editor/panels/left/ui";
 import { MAX_AUDIO_MB, uploadAudio } from "@/lib/upload";
-import { DEFAULT_LED_MUSIC, LED_TRACK_LIMIT, type LedMusic, type LedTrack } from "./led";
+import { DEFAULT_LED_MUSIC, LED_TRACK_LIMIT, type LedKind, type LedMusic, type LedTrack } from "./led";
 
 // Tab Nhạc của trình sửa màn hình LED, cùng bố cục với tab Nhạc của editor thiệp: thẻ nhạc đang chọn
 // (nghe thử, tua, âm lượng) ở trên, rồi "Thư viện nhạc" / "Nhạc của tôi". Khác thiệp ở chỗ màn hình LED
@@ -98,7 +98,7 @@ const usePreview = (volume: number) => {
   return { playing, time, loadedSrc, toggle, stop, seek };
 };
 
-export const LedMusicTab: React.FC<{ music?: LedMusic; onChange: (music: LedMusic) => void }> = ({ music, onChange }) => {
+export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: (music: LedMusic) => void }> = ({ kind, music, onChange }) => {
   const { message } = App.useApp();
   const current = music ?? DEFAULT_LED_MUSIC;
   const { tracks } = current;
@@ -353,11 +353,15 @@ export const LedMusicTab: React.FC<{ music?: LedMusic; onChange: (music: LedMusi
             <Music size={20} className="shrink-0" />
             <div>
               <div className="text-ink-2">Chưa có nhạc</div>
-              Thêm bài từ thư viện hoặc nhạc của bạn, các bài phát lần lượt khi trình chiếu.
+              {kind === "video"
+                ? "Thêm bài từ thư viện hoặc nhạc của bạn để ghép vào video khi tải về."
+                : "Thêm bài từ thư viện hoặc nhạc của bạn, các bài phát lần lượt khi trình chiếu."}
             </div>
           </div>
         )}
-        <p className="m-0 mt-2 text-xs leading-4 text-ink-3">Khi trình chiếu, bấm vào màn hình để bật nhạc. Phím M tắt tiếng, phím N chuyển bài.</p>
+        <p className="m-0 mt-2 text-xs leading-4 text-ink-3">{kind === "video"
+            ? "Khi tải video, bạn chọn được đoạn nhạc bắt đầu và độ dài video."
+            : "Khi trình chiếu, bấm vào màn hình để bật nhạc. Phím M tắt tiếng, phím N chuyển bài."}</p>
       </div>
 
       <PanelTabs

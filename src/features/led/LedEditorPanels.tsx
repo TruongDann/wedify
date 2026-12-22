@@ -254,7 +254,7 @@ export const MotionTab: React.FC<{ draft: LedScreenData; kind: LedKind; onTheme:
 };
 
 /** Hiệu ứng: hiệu ứng hạt chạy trên mọi nền; kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền */
-export const EffectTab: React.FC<LedPanelProps> = ({ draft, kind, patchContent }) => {
+export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
   const { content } = draft;
   const current = content.effect ?? "sparkle";
   const tile = (item: (typeof LED_EFFECTS)[number]) => (
@@ -263,17 +263,6 @@ export const EffectTab: React.FC<LedPanelProps> = ({ draft, kind, patchContent }
       {item.label}
     </Tile>
   );
-  // Video chỉ cho chọn các hiệu ứng nhẹ phủ trên ảnh nền
-  if (kind === "video") {
-    return (
-      <div className="px-4 pt-3 pb-8">
-        {!content.backdrop && (
-          <p className="mt-0 mb-3 text-xs leading-4 text-ink-3">Nền động đã có chuyển động riêng, các hiệu ứng này chạy khi bạn dùng ảnh nền.</p>
-        )}
-        <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => item.backdropOnly || item.value === "none").map(tile)}</div>
-      </div>
-    );
-  }
   return (
     <div className="px-4 pt-3 pb-8">
       <SectionTitle title="Chạy trên mọi nền" />

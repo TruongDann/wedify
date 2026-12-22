@@ -1,7 +1,10 @@
-import { LED_PAGE_SECONDS, LED_THEMES, isParticleEffect, type LedKind, type LedScreenData } from "./led";
+import { LED_PAGE_SECONDS, LED_THEMES, isParticleEffect, type LedKind, type LedMusic, type LedScreenData } from "./led";
 import { createLedScene, type LedCanvasEffect, type LedCanvasTheme } from "./LedBackground";
 import { createParticlePainter } from "./LedParticles";
 import { createLed3DScene, type Led3DTheme } from "./LedScene3D";
+import type { TextPart } from "./textLayer";
+import { drawTextPart } from "./textLayer";
+import { MUSIC_BITRATE, musicChunks } from "./videoMusic";
 import { backgroundKey, LED_TRANSITION_MS, layerMotion, pageCount, pageViews, type LayerMotion } from "./ledPages";
 
 // Xuất video dạm ngõ và màn hình LED thành MP4 (H.264) ngay trong trình duyệt bằng WebCodecs: vẽ từng khung
@@ -13,6 +16,8 @@ export const VIDEO_SECONDS = 20;
 export const VIDEO_FPS = 30;
 /** Độ dài đoạn hoà cuối vào đầu của bản một trang (giây) */
 const BLEND_SECONDS = 1.5;
+/** Bản một trang có hiệu ứng chữ: chữ cũ tan trong chừng này rồi chữ xuất hiện lại */
+const TEXT_OUT_SECONDS = 0.5;
 /** Cảnh bắt đầu từ giây này để không hiện khung lúc cảnh mới khởi động */
 const START_SECONDS = 6;
 
@@ -208,8 +213,12 @@ const createPainter = async (screen: LedScreenData, width: number, height: numbe
 export interface ExportVideoInput {
   screen: LedScreenData;
   /** Lớp chữ trong suốt của từng trang, đúng cỡ khung xuất */
-  texts: HTMLCanvasElement[];
+  texts: TextPart[][];
   size: VideoSize;
+  /** Phát lặp bao nhiêu vòng trong một file (nhạc dài hơn hình) */
+  loops?: number;
+  /** Nhạc kèm theo; `start` là giây bắt đầu của bài đầu tiên */
+  music?: { playlist: LedMusic; start: number };
   /** 0 – 1 */
   onProgress?: (value: number) => void;
   signal?: AbortSignal;
@@ -221,8 +230,8 @@ interface Run {
   since: number;
 }
 
-export const exportVideo = async ({ screen, texts, size, onProgress, signal }: ExportVideoInput): Promise<Blob> => {
-  const { Output, Mp4OutputFormat, BufferTarget, EncodedPacket, EncodedVideoPacketSource } = await import("mediabunny");
+export const exportVideo = async ({ screen, texts, size, loops = 1, music, onProgress, signal }: ExportVideoInput): Promise<Blob> => {
+  const { Output, Mp4OutputFormat, BufferTarget, EncodedPacket, EncodedVideoPacketSource, AudioBufferSource, Quality } = await import("mediabunny");
   const { width, height } = size;
   const dt = 1 / VIDEO_FPS;
   const views = pageViews(screen);
@@ -234,6 +243,12 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
   const lengths = many ? views.map((view) => Math.round((view.content.duration ?? LED_PAGE_SECONDS) * VIDEO_FPS)) : [VIDEO_SECONDS * VIDEO_FPS];
   const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((sum, length) => sum + length, 0));
   const total = lengths.reduce((sum, length) => sum + length, 0);
+  /** Bản một trang có chữ xuất hiện: file bắt đầu đúng lúc chữ sắp hiện, thay vì khi chữ đã đứng yên */
+  const replays = !many && texts[0].some((part) => part.motion?.appear);
+  const textOut = Math.round(TEXT_OUT_SECONDS * VIDEO_FPS);
+  const opening = replays ? total + textOut - lead : 0;
+  /** Phải giữ lại các gói hình để xếp lại thứ tự hoặc lặp thêm vòng */
+  const keep = loops > 1 || opening > 0;
   const check = () => {
     if (signal?.aborted) throw new VideoCancelled();
   };
@@ -251,12 +266,17 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
   let failure: unknown = null;
   let meta: EncodedVideoChunkMetadata | undefined;
   let writing: Promise<void> = Promise.resolve();
+  const kept: InstanceType<typeof EncodedPacket>[] = [];
   const encoder = new VideoEncoder({
     output: (chunk, info) => {
       if (info?.decoderConfig) meta = info;
       const timestamp = chunk.timestamp / 1e6 - lead * dt;
       if (timestamp < -dt / 2) return;
       const packet = EncodedPacket.fromEncodedChunk(chunk).clone({ timestamp: Math.max(0, timestamp), duration: dt });
+      if (keep) {
+        kept.push(packet);
+        return;
+      }
       const config = meta;
       writing = writing.then(() => source.add(packet, config));
       writing.catch((error) => (failure ??= error));
@@ -278,15 +298,33 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
   };
   const paintRun = (run: Run, ctx: CanvasRenderingContext2D, at: number) => run.painter.paint(ctx, START_SECONDS + (at - run.since) * dt, dt);
   /** Vẽ một lớp với độ mờ, vị trí, độ phóng của lúc chuyển cảnh (khớp transform CSS của LedSlides) */
-  const drawLayer = (layer: HTMLCanvasElement, { opacity, x, scale }: LayerMotion) => {
+  const drawLayer = (layer: HTMLCanvasElement | (() => void), { opacity, x, scale }: LayerMotion) => {
     if (opacity <= 0) return;
     const { ctx } = frame;
     ctx.save();
     ctx.globalAlpha = opacity;
     ctx.translate(width / 2 + Math.round(x * width), height / 2);
     ctx.scale(scale, scale);
-    ctx.drawImage(layer, -width / 2, -height / 2);
+    ctx.translate(-width / 2, -height / 2);
+    if (typeof layer === "function") layer();
+    else ctx.drawImage(layer, 0, 0);
     ctx.restore();
+  };
+  /** Chữ của một trang, `frames` là số khung kể từ lúc trang bắt đầu hiện */
+  const drawText = (index: number, frames: number) => texts[index].forEach((part) => drawTextPart(frame.ctx, part, frames * dt));
+  /** Chữ của bản một trang: phần tử lặp chạy trọn số chu kỳ trong một vòng, phần tử xuất hiện thì tan đi rồi hiện lại */
+  const drawOnlyText = (at: number, local: number, looped: boolean) => {
+    for (const part of texts[0]) {
+      const { motion } = part;
+      if (!motion) drawTextPart(frame.ctx, part, 0);
+      else if (motion.appear) {
+        if (looped && local < textOut) drawTextPart(frame.ctx, part, (at - textOut) * dt, 1 - local / textOut);
+        else drawTextPart(frame.ctx, part, (local - textOut) * dt);
+      } else {
+        const cycles = Math.max(1, Math.round((total * dt) / motion.seconds));
+        drawTextPart(frame.ctx, part, (at / total) * cycles * motion.seconds);
+      }
+    }
   };
 
   try {
@@ -297,11 +335,22 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
 
     encoder.configure(encoderConfig(size));
     output.addVideoTrack(source, { frameRate: VIDEO_FPS });
+    const sound = music && new AudioBufferSource({ codec: "aac", quality: new Quality({ bitrate: MUSIC_BITRATE }) });
+    if (sound) output.addAudioTrack(sound);
     await output.start();
+    if (music && sound) {
+      for await (const chunk of musicChunks(music.playlist, music.start, total * dt * loops, signal)) {
+        check();
+        await sound.add(chunk);
+      }
+      sound.close();
+    }
 
     // `at` đếm theo vòng phát: trang đầu bắt đầu ở 0, file bắt đầu ở khung `lead` (trang đầu đã vào xong) và kết thúc
     // khi vòng sau vừa vào xong trang đầu, nên khung cuối nối đúng vào khung đầu.
     let page = 0;
+    /** Khung mà trang vừa rời đi đã bắt đầu hiện */
+    let leftSince = 0;
     for (let at = 0; at < lead + total; at += 1) {
       check();
       const looped = at >= total;
@@ -312,6 +361,7 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
           // Cảnh chỉ phụ thuộc thời gian thì dùng lại, khỏi mở thêm một WebGL
           run = looped && first === previous && first.painter.stateless ? { painter: first.painter, since: at } : await startRun(next, at);
         }
+        leftSince = starts[page];
         page = next;
       }
       const local = at - (looped ? total : starts[page]);
@@ -334,14 +384,16 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
         paintRun(run, frame.ctx, at);
       }
       if (changing && many) {
-        drawLayer(texts[(page + views.length - 1) % views.length], layerMotion(transition, "leave", "text", k));
-        drawLayer(texts[page], layerMotion(transition, "enter", "text", k));
+        drawLayer(() => drawText((page + views.length - 1) % views.length, at - leftSince), layerMotion(transition, "leave", "text", k));
+        drawLayer(() => drawText(page, local), layerMotion(transition, "enter", "text", k));
+      } else if (many) {
+        drawText(page, local);
       } else {
-        frame.ctx.drawImage(texts[page], 0, 0);
+        drawOnlyText(at, local, looped);
       }
 
       const index = at - lead;
-      await encode(at, at === 0 || (index >= 0 && index % (VIDEO_FPS * 2) === 0));
+      await encode(at, at === 0 || index === opening || (index >= 0 && index % (VIDEO_FPS * 2) === 0));
       if (at % 5 === 4) {
         onProgress?.(Math.max(0, index + 1) / total);
         // Nhường luồng chính để thanh tiến độ và nút Huỷ còn phản hồi
@@ -350,6 +402,11 @@ export const exportVideo = async ({ screen, texts, size, onProgress, signal }: E
     }
     await encoder.flush();
     await writing;
+    if (keep) {
+      for (let index = 0; index < kept.length * loops; index += 1) {
+        await source.add(kept[(index + opening) % kept.length].clone({ timestamp: index * dt }), meta);
+      }
+    }
     if (failure) throw failure;
     await output.finalize();
   } catch (error) {
