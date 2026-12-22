@@ -30,6 +30,7 @@ import {
   type Invitation,
 } from "@/features/dashboard/api";
 import { useDashboardSession } from "@/features/dashboard/session";
+import { ViewLimitNotice } from "@/features/dashboard/components/ViewLimitNotice";
 import { effectiveLimits } from "@/features/dashboard/addons";
 import { InvitationThumb } from "@/features/dashboard/components/InvitationThumb";
 import { InvitationActivityDrawer } from "@/features/dashboard/components/InvitationActivityDrawer";
@@ -145,6 +146,7 @@ export default function InvitationsPage() {
       />
 
       {error && <ErrorState message={error} onRetry={reload} />}
+      <ViewLimitNotice views={totalViews} limit={effectiveLimits(me).maxViews} />
 
       <div className="mb-5 grid grid-cols-1 gap-4 rounded-2xl border border-line bg-white px-5 py-4 md:grid-cols-2">
         <UsageMeter icon={Mails} label="Số thiệp" used={items.length} limit={effectiveLimits(me).maxInvitations} />

@@ -9,6 +9,7 @@ import { widgetParticle } from "@/features/card/utils/particle";
 import { FALLING_KINDS } from "@/features/card/components/FallingEffectLayer";
 import EnvelopeView from "@/features/card/components/EnvelopeView";
 import { PropertyRow, SectionHeader } from "@/features/editor/shared";
+import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
 
 interface SectionProps {
@@ -36,6 +37,7 @@ const PREVIEW_WIDTH = 220;
 export const WidgetEnvelopeSection: React.FC<SectionProps> = ({ element, isExpanded, onToggle, onUpdate }) => {
   const envelope = widgetEnvelope(element);
   const [url, setUrl] = React.useState("");
+  const fitsQuota = useImageQuotaGuard();
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const set = (patch: Partial<EnvelopeSettings>) => onUpdate({ envelope: { ...envelope, ...patch } });
 
@@ -79,7 +81,10 @@ export const WidgetEnvelopeSection: React.FC<SectionProps> = ({ element, isExpan
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
-                  if (file) set({ image: await readImage(file) });
+                  if (!file) return;
+                  const image = await readImage(file);
+                  const others = (c: { elements: { id: string }[] }) => c.elements.filter((el) => el.id !== element.id);
+                  if (fitsQuota((c) => [others(c), c.canvasSettings, image])) set({ image });
                 }}
               />
             </label>

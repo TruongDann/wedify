@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 const PAGE_SIZE = 20;
 
 export interface NotifyInput {
+  /** Tu dat id khi thong bao chi duoc tao mot lan (tao lai se loi trung khoa) */
+  id?: string;
   userId: string;
   type: NotificationType;
   title: string;
@@ -40,6 +42,7 @@ export class NotificationsService {
   create(input: NotifyInput, db: Db = this.prisma) {
     return db.notification.create({
       data: {
+        id: input.id,
         userId: input.userId,
         type: input.type,
         title: clip(input.title, 200) ?? '',

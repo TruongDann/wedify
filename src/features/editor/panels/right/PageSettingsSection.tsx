@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
 import { COLOR_PALETTE } from "@/constants/colors";
 import {
   ViewerDisplaySection,
@@ -322,6 +323,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
   onToggle,
 }) => {
   const { canvasSettings, setCanvasSettings } = useEditorStore();
+  const fitsQuota = useImageQuotaGuard();
   const backgroundColor = canvasSettings.backgroundColor;
   const backgroundImage = canvasSettings.backgroundImage;
   const backgroundSize = canvasSettings.backgroundSize;
@@ -333,7 +335,9 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setCanvasSettings({ backgroundImage: event.target?.result as string });
+        const image = event.target?.result as string;
+        if (!fitsQuota((c) => [c.elements, { ...c.canvasSettings, backgroundImage: image }])) return;
+        setCanvasSettings({ backgroundImage: image });
         message.success("Đã tải lên ảnh nền!");
       };
       reader.readAsDataURL(file);
