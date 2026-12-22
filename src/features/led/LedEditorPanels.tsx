@@ -3,23 +3,14 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Button, ColorPicker, Input, InputNumber, Segmented, Select, Slider, Tooltip } from "antd";
 import {
-  Ban,
   BookHeart,
-  Bubbles,
   CircleDot,
-  Flower2,
-  Heart,
-  PartyPopper,
-  Rocket,
-  Snowflake,
-  Sparkle,
   ImagePlus,
   Minus,
   RectangleHorizontal,
-  Sparkles,
   Type,
 } from "lucide-react";
-import { LinkButton, SectionTitle, Tile } from "@/features/editor/panels/left/ui";
+import { EffectArt, LinkButton, SectionTitle, Tile } from "@/features/editor/panels/left/ui";
 import { SectionHeader } from "@/features/editor/shared/SectionHeader";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
 import { DeleteOutlined } from "@ant-design/icons";
@@ -39,7 +30,6 @@ import {
   monogramLetters,
   type LedAspect,
   type LedContent,
-  type LedEffect,
   type LedKind,
   type LedScreenData,
   type LedTheme,
@@ -263,34 +253,17 @@ export const MotionTab: React.FC<{ draft: LedScreenData; kind: LedKind; onTheme:
   );
 };
 
-const icon = (Icon: typeof Sparkles, muted = false) => (
-  <Icon size={22} strokeWidth={1.6} className={muted ? "text-ink-3" : "text-ink-2"} />
-);
-
-const EFFECT_ICONS: Record<LedEffect, React.ReactNode> = {
-  none: icon(Ban, true),
-  sparkle: icon(Sparkles),
-  petals: icon(Flower2),
-  bokeh: icon(CircleDot),
-  fireworks: icon(Rocket),
-  hearts: icon(Heart),
-  confetti: icon(PartyPopper),
-  snow: icon(Snowflake),
-  bubbles: icon(Bubbles),
-  fireflies: icon(Sparkle),
-};
-
 /** Hiệu ứng: hiệu ứng hạt chạy trên mọi nền; kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền */
 export const EffectTab: React.FC<LedPanelProps> = ({ draft, kind, patchContent }) => {
   const { content } = draft;
   const current = content.effect ?? "sparkle";
   const tile = (item: (typeof LED_EFFECTS)[number]) => (
     <Tile key={item.value} selected={current === item.value} className={OPTION} onClick={() => patchContent({ effect: item.value })}>
-      {EFFECT_ICONS[item.value]}
+      <EffectArt name={item.value} />
       {item.label}
     </Tile>
   );
-  // Hiệu ứng hạt (tsParticles) chạy theo đồng hồ của trình duyệt, không dựng được từng khung để xuất video
+  // Video chỉ cho chọn các hiệu ứng nhẹ phủ trên ảnh nền
   if (kind === "video") {
     return (
       <div className="px-4 pt-3 pb-8">
