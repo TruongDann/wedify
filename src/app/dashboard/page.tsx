@@ -30,6 +30,7 @@ import {
 } from "@/features/dashboard/api";
 import { displayName, useDashboardSession } from "@/features/dashboard/session";
 import { effectiveLimits } from "@/features/dashboard/addons";
+import { ViewLimitNotice } from "@/features/dashboard/components/ViewLimitNotice";
 import { InvitationThumb } from "@/features/dashboard/components/InvitationThumb";
 import { Card, CardLink, EmptyState, ErrorState, Illustration, LinkList, PageHeader, UsageMeter } from "@/features/dashboard/ui";
 
@@ -78,6 +79,7 @@ export default function DashboardOverviewPage() {
       />
 
       {error && <ErrorState message={error} onRetry={reload} />}
+      <ViewLimitNotice views={data?.viewCount ?? 0} limit={limits.maxViews} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-8">

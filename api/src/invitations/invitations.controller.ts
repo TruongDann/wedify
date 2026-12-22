@@ -48,6 +48,18 @@ export class InvitationsController {
     return this.invitationsService.getShareInfo(slug);
   }
 
+  // Han muc anh cho thiep chua luu (theo goi cua tai khoan dang dang nhap)
+  @Get('image-quota')
+  newImageQuota(@CurrentUser() user: JwtPayload) {
+    return this.invitationsService.newImageQuota(user.sub);
+  }
+
+  // Han muc anh cua mot thiep, theo goi cua chu thiep
+  @Get(':id/image-quota')
+  imageQuota(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.invitationsService.imageQuota(id, user.sub);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.invitationsService.findOne(id, user.sub);
