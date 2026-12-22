@@ -6,6 +6,7 @@ import { Upload } from "antd";
 import { createImageElement, useEditorStore } from "@/features/editor/store/editorStore";
 import { STOCK_IMAGES, stockThumb } from "@/constants/assets";
 import { SectionTitle } from "./ui";
+import { withUploadedImages } from "@/lib/embeddedImages";
 
 const MAX_UPLOAD = 15;
 const MAX_INSERT_WIDTH = 300;
@@ -45,7 +46,8 @@ export const ImageTab: React.FC = () => {
       type="button"
       title="Thêm vào thiệp"
       className={TILE}
-      onClick={() => addImage(src)}
+      // Ảnh đã tải lên lúc lưu thì thêm bằng link, không nhúng lại lần nữa
+      onClick={() => addImage(withUploadedImages(src))}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
