@@ -11,6 +11,7 @@ import { uploadPhoto } from "@/lib/upload";
 import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { EditorSidebar, bottomButton, type TabConfig } from "@/features/editor/components/EditorSidebar";
 import { ZoomControl } from "@/features/editor/components/CanvasSideToolbar";
+import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
 import { LeftPanelShell, RightPanelShell } from "@/features/editor/panels/PanelShell";
 import { loadGoogleFonts } from "@/utils/fontLoader";
 import {
@@ -520,6 +521,8 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  useKeyRepeatLimit();
 
   // Phím tắt như editor thiệp
   const keysRef = useRef<{
