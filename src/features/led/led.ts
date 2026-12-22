@@ -5,13 +5,52 @@ import type { LedElement } from "./ledElements";
 // GET /led-screens/:id/display (công khai, cho trang trình chiếu /led/[id]).
 
 export type LedAspect = "16:9" | "21:9" | "32:9" | "custom";
-export type LedTheme = "stage" | "gold" | "curtain" | "stars" | "galaxy" | "dusk" | "velvet" | "silk" | "petals";
+export type LedTheme =
+  | "stage"
+  | "gold"
+  | "curtain"
+  | "stars"
+  | "galaxy"
+  | "dusk"
+  | "velvet"
+  | "silk"
+  | "petals"
+  // Nền 3D (three.js, WebGL)
+  | "aurora"
+  | "ribbons"
+  | "cosmos";
 /** script: tên viết tay · monogram: chữ lồng · classic: chữ in có chân */
 export type LedLayout = "script" | "monogram" | "classic";
 /** Khung phía sau chữ: không / nền sáng mờ / nền tối mờ */
 export type LedPanel = "none" | "light" | "dark";
-/** Hiệu ứng động phủ lên ảnh nền */
-export type LedEffect = "none" | "sparkle" | "petals" | "bokeh";
+/**
+ * Hiệu ứng động. sparkle / petals / bokeh (canvas) chỉ phủ lên ảnh nền vì nền động đã có chuyển động riêng;
+ * các hiệu ứng hạt (tsParticles) chạy trên mọi nền.
+ */
+export type LedEffect = "none" | "sparkle" | "petals" | "bokeh" | LedParticleEffect;
+export type LedParticleEffect = "fireworks" | "hearts" | "confetti" | "snow" | "bubbles" | "fireflies";
+
+export interface LedTrack {
+  id: string;
+  name: string;
+  artist?: string;
+  /** URL file nhạc (đã tải lên hoặc trong thư viện) */
+  src: string;
+}
+
+/** all: hết danh sách thì phát lại từ đầu · one: lặp một bài */
+export type LedMusicRepeat = "all" | "one";
+
+export interface LedMusic {
+  tracks: LedTrack[];
+  repeat: LedMusicRepeat;
+  shuffle: boolean;
+  /** 0 – 100 */
+  volume: number;
+}
+
+export const LED_TRACK_LIMIT = 30;
+export const DEFAULT_LED_MUSIC: LedMusic = { tracks: [], repeat: "all", shuffle: false, volume: 80 };
 
 export interface LedContent {
   /** Màn hình cũ chưa có: coi như "script" */
@@ -45,6 +84,8 @@ export interface LedContent {
    * Màn hình cũ chưa có: vẽ khối chữ theo bố cục `layout`; trang sửa đổi sang phần tử khi mở.
    */
   texts?: LedElement[];
+  /** Nhạc phát khi trình chiếu */
+  music?: LedMusic;
 }
 
 export interface LedScreenData {
@@ -70,7 +111,7 @@ export const LED_ASPECTS: Array<{ value: LedAspect; label: string; width: number
 ];
 
 // Phong cách tham khảo từ các màn LED tiệc cưới phổ biến: sân khấu đèn chiếu + kim tuyến, dây đèn, trời sao, rèm nhung…
-export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string }> = {
+export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string; webgl?: boolean }> = {
   stage: { label: "Sân khấu bạc", description: "Đèn chiếu, kim tuyến bạc rơi, sàn hạt sáng", textColor: "#ffffff", accentColor: "#dfe7f5" },
   gold: { label: "Kim tuyến vàng", description: "Bụi vàng rơi dưới đèn sân khấu", textColor: "#fff8e7", accentColor: "#e8c879" },
   curtain: { label: "Rèm đèn", description: "Dây đèn vàng buông trên nền xanh đêm", textColor: "#ffffff", accentColor: "#f3d48b" },
@@ -80,14 +121,26 @@ export const LED_THEMES: Record<LedTheme, { label: string; description: string; 
   velvet: { label: "Rèm nhung", description: "Rèm nhung đỏ, đèn chùm, ánh vàng ấm", textColor: "#fff3dc", accentColor: "#e9c27a" },
   silk: { label: "Lụa đỏ", description: "Dải lụa vàng trên nền đỏ song hỷ", textColor: "#fff3d6", accentColor: "#f2c46b" },
   petals: { label: "Hoa rơi", description: "Nền kem sáng, cánh hoa hồng rơi nhẹ", textColor: "#7a2e3b", accentColor: "#c0566b" },
+  aurora: { label: "Cực quang 3D", description: "Dải sáng xanh tím uốn lượn như cực quang", textColor: "#ffffff", accentColor: "#b9f3e4", webgl: true },
+  ribbons: { label: "Lụa vàng 3D", description: "Dải lụa vàng bồng bềnh trên nền rượu vang", textColor: "#fff6e3", accentColor: "#f1cf86", webgl: true },
+  cosmos: { label: "Thiên hà 3D", description: "Thiên hà xoắn ốc hàng vạn ngôi sao xoay chậm", textColor: "#ffffff", accentColor: "#f6d9a8", webgl: true },
 };
 
-export const LED_EFFECTS: Array<{ value: LedEffect; label: string }> = [
-  { value: "sparkle", label: "Kim tuyến" },
-  { value: "petals", label: "Cánh hoa" },
-  { value: "bokeh", label: "Đốm sáng" },
+export const LED_EFFECTS: Array<{ value: LedEffect; label: string; backdropOnly?: boolean }> = [
   { value: "none", label: "Không" },
+  { value: "sparkle", label: "Kim tuyến", backdropOnly: true },
+  { value: "petals", label: "Cánh hoa", backdropOnly: true },
+  { value: "bokeh", label: "Đốm sáng", backdropOnly: true },
+  { value: "fireworks", label: "Pháo hoa" },
+  { value: "hearts", label: "Tim bay" },
+  { value: "confetti", label: "Giấy màu" },
+  { value: "snow", label: "Tuyết rơi" },
+  { value: "bubbles", label: "Bong bóng" },
+  { value: "fireflies", label: "Đom đóm" },
 ];
+
+export const isParticleEffect = (effect: LedEffect | undefined): effect is LedParticleEffect =>
+  !!effect && !["none", "sparkle", "petals", "bokeh"].includes(effect);
 
 export const LED_PANELS: Array<{ value: LedPanel; label: string }> = [
   { value: "none", label: "Không" },

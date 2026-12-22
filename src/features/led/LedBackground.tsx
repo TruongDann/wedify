@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import type { LedEffect, LedTheme } from "./led";
+import type { LedTheme } from "./led";
+import type { Led3DTheme } from "./LedScene3D";
+
+/** Nền vẽ bằng canvas 2D (nền 3D nằm ở LedScene3D) */
+export type LedCanvasTheme = Exclude<LedTheme, Led3DTheme>;
+/** Hiệu ứng canvas phủ lên ảnh nền (hiệu ứng hạt nằm ở LedParticles) */
+export type LedCanvasEffect = "sparkle" | "petals" | "bokeh";
 
 // Phông nền động của màn hình LED, vẽ bằng canvas 2D. Mỗi cảnh tự dựng lại hạt khi đổi kích thước;
 // đơn vị `u` = cạnh ngắn / 1080 nên cảnh trông giống nhau từ khung xem trước nhỏ tới vách LED 4K.
@@ -872,13 +878,13 @@ const bokehEffect = (): Scene => {
   };
 };
 
-const EFFECTS: Record<Exclude<LedEffect, "none">, () => Scene> = {
+const EFFECTS: Record<LedCanvasEffect, () => Scene> = {
   sparkle: sparkleEffect,
   petals: petalsScene(false),
   bokeh: bokehEffect,
 };
 
-const SCENES: Record<LedTheme, () => Scene> = {
+const SCENES: Record<LedCanvasTheme, () => Scene> = {
   stage: stageScene(STAGE_SILVER),
   gold: stageScene(STAGE_GOLD),
   curtain: curtainScene,
@@ -894,9 +900,9 @@ const SCENES: Record<LedTheme, () => Scene> = {
 const MAX_PIXELS = 3840 * 2160;
 
 interface LedBackgroundProps {
-  theme: LedTheme;
+  theme: LedCanvasTheme;
   /** Có hiệu ứng: vẽ hiệu ứng trong suốt (phủ lên ảnh nền) thay cho nền động `theme` */
-  effect?: Exclude<LedEffect, "none">;
+  effect?: LedCanvasEffect;
   /** Vẽ một khung hình tĩnh (thumbnail, danh sách) thay vì chạy liên tục */
   paused?: boolean;
   className?: string;

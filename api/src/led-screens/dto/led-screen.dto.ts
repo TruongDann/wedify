@@ -18,13 +18,17 @@ import {
 } from 'class-validator';
 
 export const LED_ASPECTS = ['16:9', '21:9', '32:9', 'custom'] as const;
-export const LED_THEMES = ['stage', 'gold', 'curtain', 'stars', 'galaxy', 'dusk', 'velvet', 'silk', 'petals'] as const;
+/** 9 nền vẽ canvas 2D + 3 nền 3D (three.js): cực quang, dải lụa, vũ trụ */
+export const LED_THEMES = ['stage', 'gold', 'curtain', 'stars', 'galaxy', 'dusk', 'velvet', 'silk', 'petals', 'aurora', 'ribbons', 'cosmos'] as const;
 /** script: tên viết tay · monogram: chữ lồng hai chữ cái đầu · classic: chữ in có chân, giãn rộng */
 export const LED_LAYOUTS = ['script', 'monogram', 'classic'] as const;
 /** Khung phía sau chữ để dễ đọc trên ảnh nhiều chi tiết */
 export const LED_PANELS = ['none', 'light', 'dark'] as const;
 /** Hiệu ứng động phủ lên ảnh nền */
-export const LED_EFFECTS = ['none', 'sparkle', 'petals', 'bokeh'] as const;
+export const LED_EFFECTS = ['none', 'sparkle', 'petals', 'bokeh', 'fireworks', 'hearts', 'confetti', 'snow', 'bubbles', 'fireflies'] as const;
+export const LED_MUSIC_REPEATS = ['all', 'one'] as const;
+/** Nhạc: file đã tải lên hoặc nhạc trong thư viện (URL http/https) */
+const AUDIO_URL = /^https?:\/\/\S{1,500}$/;
 /** Ảnh nền: rỗng (dùng nền động), ảnh có sẵn của Wedify hoặc ảnh người dùng tải lên (URL http/https) */
 const BACKDROP_URL = /^(|\/assets\/images\/led\/[a-z0-9-]+\.(webp|jpg|png)|https?:\/\/\S+)$/;
 
@@ -268,6 +272,52 @@ export class LedElementDto {
   animation?: LedAnimationDto;
 }
 
+/** Một bài trong danh sách phát */
+export class LedTrackDto {
+  @ApiProperty({ example: 't-1a2b3c' })
+  @Matches(/^[\w-]{1,40}$/, { message: 'Mã bài nhạc không hợp lệ' })
+  id!: string;
+
+  @ApiProperty({ example: 'Beautiful In White' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120, { message: 'Tên bài tối đa 120 ký tự' })
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Westlife' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  artist?: string;
+
+  @ApiProperty({ example: 'http://localhost:4000/api/v1/uploads/audios/x.mp3' })
+  @Matches(AUDIO_URL, { message: 'Đường dẫn nhạc không hợp lệ' })
+  src!: string;
+}
+
+export class LedMusicDto {
+  @ApiProperty({ type: [LedTrackDto] })
+  @IsArray()
+  @ArrayMaxSize(30, { message: 'Danh sách phát tối đa 30 bài' })
+  @ValidateNested({ each: true })
+  @Type(() => LedTrackDto)
+  tracks!: LedTrackDto[];
+
+  @ApiProperty({ enum: LED_MUSIC_REPEATS, description: 'all: lặp cả danh sách · one: lặp một bài' })
+  @IsIn(LED_MUSIC_REPEATS)
+  repeat!: (typeof LED_MUSIC_REPEATS)[number];
+
+  @ApiProperty()
+  @IsBoolean()
+  shuffle!: boolean;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  volume!: number;
+}
+
 /** Chữ trên màn hình. Mọi dòng có thể để trống để ẩn. */
 export class LedContentDto {
   @ApiPropertyOptional({ enum: LED_LAYOUTS, default: 'script' })
@@ -384,6 +434,12 @@ export class LedContentDto {
   @ValidateNested({ each: true })
   @Type(() => LedElementDto)
   texts?: LedElementDto[];
+
+  @ApiPropertyOptional({ type: LedMusicDto, description: 'Danh sách nhạc phát khi trình chiếu' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LedMusicDto)
+  music?: LedMusicDto;
 }
 
 export class SaveLedScreenDto {

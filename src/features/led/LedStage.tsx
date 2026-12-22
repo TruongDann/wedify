@@ -2,9 +2,11 @@
 
 import React, { useEffect } from "react";
 import { loadGoogleFonts } from "@/utils/fontLoader";
-import { LED_FONTS, monogramLetters, type LedContent, type LedScreenData } from "./led";
+import { LED_FONTS, LED_THEMES, isParticleEffect, monogramLetters, type LedContent, type LedScreenData } from "./led";
 import { elementColor, type LedElement } from "./ledElements";
-import { LedBackground } from "./LedBackground";
+import { LedBackground, type LedCanvasEffect, type LedCanvasTheme } from "./LedBackground";
+import { LedParticles } from "./LedParticles";
+import { LedScene3D, type Led3DTheme } from "./LedScene3D";
 import { LedTextInk } from "./LedTextInk";
 import { getAnimation } from "@/features/card/components/ElementFrame";
 import "@/features/card/components/card.css";
@@ -396,11 +398,17 @@ export const LedStage: React.FC<LedStageProps> = ({
             className="absolute inset-0 size-full object-cover"
             style={{ objectPosition: `${content.backdropX ?? 50}% ${content.backdropY ?? 50}%` }}
           />
-          {effect !== "none" && <LedBackground theme={screen.theme} effect={effect} paused={paused} />}
+          {effect !== "none" && !isParticleEffect(effect) && (
+            <LedBackground theme="stage" effect={effect as LedCanvasEffect} paused={paused} />
+          )}
         </>
+      ) : LED_THEMES[screen.theme]?.webgl ? (
+        <LedScene3D theme={screen.theme as Led3DTheme} paused={paused} />
       ) : (
-        <LedBackground theme={screen.theme} paused={paused} />
+        <LedBackground theme={screen.theme as LedCanvasTheme} paused={paused} />
       )}
+      {/* Hiệu ứng hạt chạy trên mọi nền (ảnh nền, nền động, nền 3D) */}
+      {isParticleEffect(effect) && <LedParticles effect={effect} accent={content.accentColor} paused={paused} />}
 
       {elements ? (
         elements.map((element) => (

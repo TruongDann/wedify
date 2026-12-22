@@ -9,7 +9,11 @@ export const uploadPhoto = (file: File): Promise<string> => uploadTo("photos", f
 export const MAX_VIDEO_MB = 30;
 export const uploadVideo = (file: File): Promise<string> => uploadTo("videos", file, "Không thể tải video lên");
 
-const uploadTo = async (path: "photos" | "videos", file: File, fallbackError: string): Promise<string> => {
+/** Nhạc nền màn hình LED (MP3 / M4A / OGG / WAV, tối đa 20MB). */
+export const MAX_AUDIO_MB = 20;
+export const uploadAudio = (file: File): Promise<string> => uploadTo("audios", file, "Không thể tải nhạc lên");
+
+const uploadTo = async (path: "photos" | "videos" | "audios", file: File, fallbackError: string): Promise<string> => {
   const send = (token: string | null) => {
     const body = new FormData();
     body.append("file", file);

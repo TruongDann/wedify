@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { App, Skeleton } from "antd";
-import { Film, Image as ImageIcon, LayoutTemplate, SlidersHorizontal, Type, WandSparkles } from "lucide-react";
+import { Film, Image as ImageIcon, LayoutTemplate, Music, SlidersHorizontal, Type, WandSparkles } from "lucide-react";
 import { errorText, useDashboardQuery } from "@/features/dashboard/api";
 import { ErrorState } from "@/features/dashboard/ui";
 import { fetchWeddingProfile } from "@/features/wedding-profile/profile";
@@ -28,6 +28,7 @@ import {
   type LedElement,
 } from "@/features/led/ledElements";
 import { LedStage } from "@/features/led/LedStage";
+import { LedMusicTab } from "@/features/led/LedMusicTab";
 import { LedCanvasEditor, type LedChangeMode } from "@/features/led/LedCanvasEditor";
 import { LedEditorHeader, type LedSaveStatus } from "@/features/led/LedEditorHeader";
 import {
@@ -48,22 +49,24 @@ const formatProfileDate = (value: string) => {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : "";
 };
 
-type LedTab = "backdrop" | "motion" | "effect" | "text" | "layout";
+type LedTab = "backdrop" | "motion" | "effect" | "text" | "layout" | "music";
 
 const TABS: TabConfig<LedTab>[] = [
   { key: "backdrop", icon: ImageIcon, label: "Ảnh nền", tooltip: "Ảnh phía sau chữ" },
   { key: "motion", icon: Film, label: "Nền động", tooltip: "Phông nền chuyển động có sẵn" },
-  { key: "effect", icon: WandSparkles, label: "Hiệu ứng", tooltip: "Kim tuyến, cánh hoa, đốm sáng" },
+  { key: "effect", icon: WandSparkles, label: "Hiệu ứng", tooltip: "Pháo hoa, tim bay, giấy màu, tuyết…" },
   { key: "text", icon: Type, label: "Văn bản", tooltip: "Tên, ngày và lời chào" },
   { key: "layout", icon: LayoutTemplate, label: "Bố cục", tooltip: "Kiểu sắp chữ" },
+  { key: "music", icon: Music, label: "Âm nhạc", tooltip: "Danh sách nhạc phát khi trình chiếu" },
 ];
 
 const PANEL_META: Record<LedTab, { title: string; description?: string }> = {
   backdrop: { title: "Ảnh nền", description: "Bấm vào ảnh để đặt phía sau chữ." },
-  motion: { title: "Nền động", description: "Phông nền chuyển động, màu chữ đổi theo nền." },
-  effect: { title: "Hiệu ứng", description: "Chọn hiệu ứng chạy trên ảnh nền." },
+  motion: { title: "Nền động", description: "Phông nền chuyển động và nền 3D, màu chữ đổi theo nền." },
+  effect: { title: "Hiệu ứng", description: "Hiệu ứng chạy phía trước nền, sau chữ." },
   text: { title: "Văn bản", description: "Bấm để thêm chữ vào màn hình." },
   layout: { title: "Bố cục", description: "Bố cục dựng sẵn cho toàn bộ chữ." },
+  music: { title: "Âm nhạc" },
 };
 
 /** Gõ liên tục (kéo thanh trượt, gõ chữ) trong khoảng này chỉ tính là một bước hoàn tác */
@@ -595,6 +598,7 @@ export default function LedScreenEditorPage() {
         <TextTab draft={draft} onAdd={addElement} onWedding={setWedding} onFill={() => void fillFromProfile()} filling={filling} />
       )}
       {activeTab === "layout" && <LayoutTab draft={draft} onApply={applyLayout} />}
+      {activeTab === "music" && <LedMusicTab music={draft.content.music} onChange={(music) => patchContent({ music })} />}
     </>
   );
   const leftPanel = (variant: "docked" | "overlay" | "sheet") => (

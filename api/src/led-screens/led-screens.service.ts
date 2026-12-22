@@ -115,6 +115,21 @@ const toData = (dto: SaveLedScreenDto) => ({
     accentColor: dto.content.accentColor.toLowerCase(),
     fontScale: Math.round(dto.content.fontScale * 100) / 100,
     ...(dto.content.texts ? { texts: dto.content.texts.map(toElement) } : {}),
+    ...(dto.content.music
+      ? {
+          music: {
+            tracks: dto.content.music.tracks.map((track) => ({
+              id: track.id,
+              name: track.name.trim(),
+              ...(track.artist?.trim() ? { artist: track.artist.trim() } : {}),
+              src: track.src,
+            })),
+            repeat: dto.content.music.repeat,
+            shuffle: dto.content.music.shuffle,
+            volume: dto.content.music.volume,
+          },
+        }
+      : {}),
   } satisfies LedContentDto as unknown as Prisma.InputJsonObject,
 });
 

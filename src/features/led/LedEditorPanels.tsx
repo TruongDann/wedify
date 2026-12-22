@@ -5,8 +5,14 @@ import { Button, ColorPicker, Input, InputNumber, Segmented, Select, Slider, Too
 import {
   Ban,
   BookHeart,
+  Bubbles,
   CircleDot,
   Flower2,
+  Heart,
+  PartyPopper,
+  Rocket,
+  Snowflake,
+  Sparkle,
   ImagePlus,
   Minus,
   RectangleHorizontal,
@@ -141,12 +147,12 @@ export const BackdropTab: React.FC<{
   );
 };
 
-/** Nền động: phông nền chuyển động có sẵn, không cần ảnh */
+/** Nền động: phông nền chuyển động có sẵn, không cần ảnh; nền 3D vẽ bằng WebGL */
 export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedTheme) => void }> = ({ draft, onTheme }) => {
   const { content } = draft;
-  return (
-    <div className="grid grid-cols-2 gap-2 px-4 pt-3 pb-8">
-      {LED_THEME_KEYS.map((key) => {
+  const tiles = (keys: LedTheme[]) => (
+    <div className="grid grid-cols-2 gap-2">
+      {keys.map((key) => {
         const theme = LED_THEMES[key];
         return (
           <div key={key}>
@@ -157,7 +163,7 @@ export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedThe
                   width: 16,
                   height: 9,
                   theme: key,
-                  content: { ...content, backdrop: "", texts: [], textColor: theme.textColor, accentColor: theme.accentColor },
+                  content: { ...content, backdrop: "", effect: "none", texts: [], textColor: theme.textColor, accentColor: theme.accentColor },
                 }}
                 className="w-full rounded-[9px]"
               />
@@ -168,32 +174,56 @@ export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedThe
       })}
     </div>
   );
+  return (
+    <div className="px-4 pt-3 pb-8">
+      <SectionTitle title="Nền 3D" />
+      <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Chuyển động có chiều sâu, đẹp nhất trên màn lớn. Máy yếu nên thử trước khi chiếu.</p>
+      {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].webgl))}
+      <div className="mt-5">
+        <SectionTitle title="Nền động" />
+        {tiles(LED_THEME_KEYS.filter((key) => !LED_THEMES[key].webgl))}
+      </div>
+    </div>
+  );
 };
+
+const icon = (Icon: typeof Sparkles, muted = false) => (
+  <Icon size={22} strokeWidth={1.6} className={muted ? "text-ink-3" : "text-ink-2"} />
+);
 
 const EFFECT_ICONS: Record<LedEffect, React.ReactNode> = {
-  sparkle: <Sparkles size={22} strokeWidth={1.6} className="text-ink-2" />,
-  petals: <Flower2 size={22} strokeWidth={1.6} className="text-ink-2" />,
-  bokeh: <CircleDot size={22} strokeWidth={1.6} className="text-ink-2" />,
-  none: <Ban size={22} strokeWidth={1.6} className="text-ink-3" />,
+  none: icon(Ban, true),
+  sparkle: icon(Sparkles),
+  petals: icon(Flower2),
+  bokeh: icon(CircleDot),
+  fireworks: icon(Rocket),
+  hearts: icon(Heart),
+  confetti: icon(PartyPopper),
+  snow: icon(Snowflake),
+  bubbles: icon(Bubbles),
+  fireflies: icon(Sparkle),
 };
 
-/** Hiệu ứng chạy trên ảnh nền */
+/** Hiệu ứng: hiệu ứng hạt chạy trên mọi nền; kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền */
 export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
   const { content } = draft;
   const current = content.effect ?? "sparkle";
+  const tile = (item: (typeof LED_EFFECTS)[number]) => (
+    <Tile key={item.value} selected={current === item.value} className={OPTION} onClick={() => patchContent({ effect: item.value })}>
+      {EFFECT_ICONS[item.value]}
+      {item.label}
+    </Tile>
+  );
   return (
     <div className="px-4 pt-3 pb-8">
-      <SectionTitle title="Hiệu ứng trên ảnh nền" />
-      {!content.backdrop && (
-        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Nền động đã có chuyển động riêng. Hiệu ứng này chạy khi bạn dùng ảnh nền.</p>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {LED_EFFECTS.map((item) => (
-          <Tile key={item.value} selected={current === item.value} className={OPTION} onClick={() => patchContent({ effect: item.value })}>
-            {EFFECT_ICONS[item.value]}
-            {item.label}
-          </Tile>
-        ))}
+      <SectionTitle title="Chạy trên mọi nền" />
+      <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => !item.backdropOnly).map(tile)}</div>
+      <div className="mt-5">
+        <SectionTitle title="Trên ảnh nền" />
+        {!content.backdrop && (
+          <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Nền động đã có chuyển động riêng, ba hiệu ứng này chạy khi bạn dùng ảnh nền.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => item.backdropOnly).map(tile)}</div>
       </div>
     </div>
   );

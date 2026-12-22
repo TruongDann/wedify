@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize, Minimize } from "lucide-react";
 import { fetchLedDisplay, type LedScreen } from "./led";
 import { LedStage } from "./LedStage";
+import { LedMusicPlayer } from "./LedMusicPlayer";
 
 /** Hỏi lại nội dung định kỳ: chủ thiệp sửa ở dashboard thì màn đang chiếu tự cập nhật. */
 const REFRESH_MS = 20_000;
@@ -107,6 +108,8 @@ export function LedDisplay({ id }: { id: string }) {
       ) : (
         <p className="m-0 px-6 text-center text-sm text-white/70">{error ?? "Đang tải màn hình…"}</p>
       )}
+
+      {screen && <LedMusicPlayer music={screen.content.music} idle={idle} />}
 
       {screen && error && (
         <p className="absolute bottom-4 left-1/2 m-0 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-xs text-white/80">
