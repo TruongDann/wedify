@@ -1,4 +1,8 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+
+// Popup của antd vẽ lại không dứt khi kéo thanh trượt, giữ phím: lý do ở src/vendor/rc-portal.tsx
+const PORTAL_FIX = "./src/vendor/rc-portal.tsx";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
@@ -6,6 +10,12 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+  },
+  turbopack: { resolveAlias: { "@rc-component/portal": PORTAL_FIX } },
+  // Bản Docker build bằng webpack
+  webpack: (config) => {
+    config.resolve.alias["@rc-component/portal$"] = path.resolve(process.cwd(), PORTAL_FIX);
+    return config;
   },
   // Self-hosted Docker build (deploy/web.Dockerfile) needs a standalone server; Vercel builds are unaffected.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
