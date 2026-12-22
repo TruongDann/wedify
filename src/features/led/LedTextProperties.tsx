@@ -31,6 +31,23 @@ import {
 
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 
+/** Màu sáng (chữ sáng trên nền tối)? Đọc #rgb, #rrggbb, rgb(); không đọc được thì coi là sáng */
+const isLight = (color: string) => {
+  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})/i)?.[1];
+  const rgb = hex
+    ? (hex.length === 3 ? hex.split("").map((c) => c + c) : hex.match(/../g)!).map((part) => parseInt(part, 16))
+    : color.match(/\d+(\.\d+)?/g)?.slice(0, 3).map(Number);
+  if (!rgb || rgb.length < 3) return true;
+  return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.55;
+};
+
+/**
+ * Màu hiệu ứng mặc định khi chưa chọn: thiệp dùng đen, nhưng trên phông LED tối bóng đen không thấy gì.
+ * Chữ sáng → màu nhấn của màn hình; neon luôn phát sáng bằng màu nhấn.
+ */
+const effectColorFor = (type: TextElement["textEffect"]["type"], element: LedElement, draft: LedScreenData) =>
+  type === "neon" || isLight(elementColor(element, draft.content)) ? draft.content.accentColor : "#000000";
+
 /** Chiều cao thật của phần tử (px màn hình), đo trên khung đang sửa */
 const useElementHeight = (id: string, screenHeight: number) => {
   const [height, setHeight] = useState(0);
@@ -76,7 +93,7 @@ const toCardText = (element: LedElement, draft: LedScreenData, height: number): 
     shadow: element.dropShadow ?? { ...LED_DEFAULT_DROP_SHADOW, enabled: element.shadow },
     hyperlink: "",
     animation: element.animation ?? { enabled: false, continuous: false, type: "none" },
-    textEffect: element.effect ?? LED_DEFAULT_EFFECT,
+    textEffect: element.effect ?? { ...LED_DEFAULT_EFFECT, color: effectColorFor("none", element, draft) },
   } as TextElement;
 };
 
@@ -99,7 +116,16 @@ const fromCardText = (updates: Partial<TextElement>, element: LedElement, draft:
   if (updates.border) changes.border = updates.border;
   if (updates.borderRadius) changes.radius = updates.borderRadius;
   if (updates.shadow) Object.assign(changes, { dropShadow: updates.shadow, shadow: updates.shadow.enabled });
-  if (updates.textEffect) changes.effect = updates.textEffect;
+  if (updates.textEffect) {
+    const effect = { ...updates.textEffect };
+    const before = element.effect;
+    // Đổi kiểu mà màu vẫn là màu tự chọn của kiểu trước (hoặc đen mặc định của bản trước) → lấy màu tự chọn của kiểu mới
+    const autoColor = !before || before.color === LED_DEFAULT_EFFECT.color || before.color === effectColorFor(before.type, element, draft);
+    if (effect.type !== before?.type && autoColor) {
+      effect.color = effectColorFor(effect.type, element, draft);
+    }
+    changes.effect = effect;
+  }
   if (updates.animation) changes.animation = updates.animation;
   if (updates.rotation !== undefined) changes.rotation = Math.round(updates.rotation);
   return changes;

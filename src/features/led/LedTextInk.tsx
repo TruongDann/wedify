@@ -29,8 +29,8 @@ export const LED_DEFAULT_EFFECT: TextElement["textEffect"] = {
 /** Đổ bóng khi bật lần đầu (màn hình lớn nên bóng rộng hơn thiệp) */
 export const LED_DEFAULT_DROP_SHADOW: TextElement["shadow"] = { enabled: false, x: 0, y: 4, blur: 16, color: "rgba(0,0,0,0.3)" };
 
-/** Cỡ chữ thường gặp trên thiệp: hiệu ứng tính theo px của thiệp được phóng theo tỉ lệ này */
-const CARD_FONT = 30;
+/** Độ lệch tối đa (em) của bóng, vọng, nhiễu khi kéo "Offset" lên 100 */
+const MAX_OFFSET = { shadow: 0.2, echo: 0.16, glitch: 0.08 };
 
 const offsetOf = (offset: number, direction: number) => {
   const radians = (direction * Math.PI) / 180;
@@ -60,8 +60,9 @@ export const LedTextInk: React.FC<{
   /** px màn hình → cqh */
   const u = (px: number) => `${Math.round(((px * 100) / screenHeight) * 1000) / 1000}cqh`;
   const fontPx = (element.size * screenHeight) / 100;
-  /** px hiệu ứng của thiệp → px màn hình, theo cỡ chữ */
-  const fx = (px: number) => (px * fontPx) / CARD_FONT;
+  // Hiệu ứng tính theo em (theo cỡ chữ) và đậm hơn thiệp: thiệp đặt lệch / nhòe cỡ 1 px,
+  // nhìn từ xa trên màn LED sẽ không thấy gì. em → px màn hình:
+  const em = (value: number) => value * fontPx;
 
   const padding = element.padding ?? LED_DEFAULT_PADDING;
   const border = element.border ?? LED_DEFAULT_BORDER;
@@ -120,19 +121,19 @@ export const LedTextInk: React.FC<{
   const renderText = () => {
     switch (effect.type) {
       case "shadow": {
-        const o = offsetOf(effect.offset / 50, effect.direction);
-        return layer("main", { textShadow: shadowCss(fx(o.x), fx(o.y), fx(effect.blur / 20), withAlpha(effect.color, effectOpacity)) });
+        const o = offsetOf(em((effect.offset / 100) * MAX_OFFSET.shadow), effect.direction);
+        return layer("main", { textShadow: shadowCss(o.x, o.y, em((effect.blur / 100) * 0.5), withAlpha(effect.color, effectOpacity)) });
       }
       case "lift": {
         const intensity = effect.intensity / 100;
-        return layer("main", { textShadow: shadowCss(0, 0, fx(1 + intensity * 5), withAlpha("rgba(0,0,0,0.6)", 0.3 + intensity * 0.7)) });
+        return layer("main", { textShadow: shadowCss(0, em(0.03), em(0.05 + intensity * 0.35), withAlpha(effect.color, 0.3 + intensity * 0.7)) });
       }
       case "hollow":
         return layer("main", { fill: "transparent", stroke: { width: (0.5 + effect.intensity / 40) * strokeScale, color } });
       case "splice": {
-        const o = offsetOf(effect.offset / 50, effect.direction);
+        const o = offsetOf(em((effect.offset / 100) * MAX_OFFSET.shadow), effect.direction);
         return [
-          layer("back", { x: fx(o.x), y: fx(o.y), fill: effect.color, opacity: effectOpacity }),
+          layer("back", { x: o.x, y: o.y, fill: effect.color, opacity: effectOpacity }),
           layer("main", { fill: "transparent", stroke: { width: (0.5 + effect.intensity / 40) * strokeScale, color } }),
         ];
       }
@@ -142,27 +143,31 @@ export const LedTextInk: React.FC<{
           layer("main", {}),
         ];
       case "echo": {
-        const o = offsetOf(effect.offset / 50, effect.direction);
+        const o = offsetOf(em((effect.offset / 100) * MAX_OFFSET.echo), effect.direction);
         return [
-          ...[2, 1].map((i) => layer(`echo-${i}`, { x: fx(o.x * i), y: fx(o.y * i), opacity: effectOpacity * (0.4 / i) })),
+          ...[3, 2, 1].map((i) => layer(`echo-${i}`, { x: o.x * i, y: o.y * i, opacity: effectOpacity * (0.6 / i) })),
           layer("main", {}),
         ];
       }
       case "glitch": {
-        const o = offsetOf(effect.offset / 50, effect.direction);
+        const o = offsetOf(em((effect.offset / 100) * MAX_OFFSET.glitch), effect.direction);
         return [
-          layer("red", { x: fx(-o.x), y: fx(-o.y), fill: "rgba(255,0,0,0.7)", opacity: effectOpacity }),
-          layer("blue", { x: fx(o.x), y: fx(o.y), fill: "rgba(0,0,255,0.7)", opacity: effectOpacity }),
+          layer("red", { x: -o.x, y: -o.y, fill: "rgba(255,40,80,0.85)", opacity: effectOpacity }),
+          layer("blue", { x: o.x, y: o.y, fill: "rgba(40,200,255,0.85)", opacity: effectOpacity }),
           layer("main", {}),
         ];
       }
       case "neon": {
-        const v = Math.round((effect.intensity / 100) * 255);
+        // Chữ giữ màu, quầng sáng màu hiệu ứng; "Intensity" = độ rực, "Blur" = độ loang
+        const glow = 0.08 + (effect.blur / 100) * 0.3;
+        const strength = 0.4 + (effect.intensity / 100) * 0.6;
         return [
-          ...[4, 3, 2, 1].map((i) =>
-            layer(`glow-${i}`, { fill: effect.color, opacity: effectOpacity * (0.2 / i), textShadow: shadowCss(0, 0, fx(effect.blur * i + 5), effect.color) }),
+          ...[3, 2, 1].map((i) =>
+            layer(`glow-${i}`, { fill: effect.color, opacity: effectOpacity * strength * (0.5 / i), textShadow: shadowCss(0, 0, em(glow * i * 1.5), effect.color) }),
           ),
-          layer("main", { fill: `rgb(${v},${v},${v})`, textShadow: shadowCss(0, 0, fx(effect.blur + 10), effect.color) }),
+          layer("main", {
+            textShadow: [0.5, 1, 2].map((k) => shadowCss(0, 0, em(glow * k), withAlpha(effect.color, effectOpacity * strength))).join(", "),
+          }),
         ];
       }
       case "curve": {
