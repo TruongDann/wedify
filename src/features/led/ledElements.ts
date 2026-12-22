@@ -1,4 +1,5 @@
 import type { ElementAnimation, TextElement } from "@/types/editor";
+import { lunarText } from "@/utils/lunarDate";
 import { LED_FONTS, monogramLetters, type LedContent } from "./led";
 
 // Phần tử trên màn hình LED, giống phần tử trong editor thiệp nhưng đo theo % khung để
@@ -10,7 +11,7 @@ export type LedElementKind = "text" | "line" | "panel";
 /** Khung quanh chữ: không / nền sáng mờ / nền tối mờ / vòng tròn (chữ lồng) */
 export type LedTextBox = "none" | "light" | "dark" | "ring";
 /** Phần tử gắn với thông tin cưới: đổi tên, ngày ở một chỗ là cập nhật theo */
-export type LedTextField = "eyebrow" | "names" | "monogram" | "date" | "footer";
+export type LedTextField = "eyebrow" | "names" | "monogram" | "date" | "lunar" | "footer";
 export type LedTextAlign = "left" | "center" | "right";
 
 export interface LedElement {
@@ -133,6 +134,8 @@ export const fieldText = (field: LedTextField, content: LedContent): string | nu
       return monogramLetters(content).filter(Boolean).join(" ");
     case "date":
       return content.date;
+    case "lunar":
+      return lunarText(content.date) ?? "";
     default:
       return null;
   }
@@ -171,13 +174,17 @@ export interface LayoutInput {
   /** Tỉ lệ ngang / dọc của khung */
   ratio: number;
   measure?: MeasureText;
+  /** Thêm dòng ngày âm lịch dưới ngày cưới */
+  lunar?: boolean;
 }
 
 /**
  * Xếp các dòng chồng lên nhau quanh tâm vùng chữ (textX, textY), rộng textWidth, nhân fontScale.
  * Dòng nào dài hơn vùng chữ thì thu nhỏ cho vừa một dòng (không đè lên dòng dưới).
  */
-const stack = ({ content, ratio, measure }: LayoutInput, items: StackItem[]): LedElement[] => {
+const stack = ({ content, ratio, measure, lunar }: LayoutInput, rows: StackItem[]): LedElement[] => {
+  const lunarRow = lunar && content.date && lunarText(content.date) ? [{ element: lunarEl(content), gap: 1.8 }] : [];
+  const items = rows.flatMap((row) => (row.element.field === "date" ? [row, ...lunarRow] : [row]));
   const scale = (content.fontScale || 1) * Math.min(1, ratio / (16 / 9));
   const width = content.textWidth ?? 88;
   const cx = content.textX ?? 50;
@@ -210,6 +217,8 @@ const classicNamesEl = (content: LedContent, size = 9.96) =>
   makeText({ text: namesText(content), font: LED_FONTS.serif, size, lineHeight: 1.1, spacing: 0.16, upper: true, tone: "main", field: "names" });
 const dateEl = (content: LedContent, size = 6.4) =>
   makeText({ text: content.date, font: LED_FONTS.date, size, spacing: 0.16, tone: "main", field: "date" });
+const lunarEl = (content: LedContent) =>
+  makeText({ text: lunarText(content.date) ?? "", font: LED_FONTS.serif, size: 4.4, italic: true, spacing: 0.04, opacity: 0.9, tone: "main", field: "lunar" });
 const footerEl = (content: LedContent, text = content.footer) =>
   makeText({ text, font: LED_FONTS.label, size: 3.6, spacing: 0.12, opacity: 0.85, tone: "main", field: "footer" });
 const divider = () => makeLine({ width: 14, size: 0.25 });
@@ -341,6 +350,32 @@ export const LED_LAYOUT_TEMPLATES: LedLayoutTemplate[] = [
   },
 ];
 
+/** Dòng trên, dòng dưới đang có trên khung, để giữ lại khi đổi bố cục hoặc đổi mẫu */
+export const currentLines = (content: LedContent) => {
+  const texts = content.texts ?? [];
+  const eyebrow = texts.find((element) => element.field === "eyebrow")?.text;
+  return {
+    // "Save the date", "to our wedding" là chữ riêng của bố cục, không phải chữ người dùng nhập
+    eyebrow: eyebrow === undefined || ["Save the date", "to our wedding"].includes(eyebrow) ? content.eyebrow : eyebrow,
+    footer: texts.find((element) => element.field === "footer")?.text ?? content.footer,
+  };
+};
+
+/** Đổi tỉ lệ khung: thu phóng cả khối chữ quanh tâm như lúc dựng bố cục, để màn dọc không tràn chữ */
+export const refitElements = (texts: LedElement[], from: number, to: number): LedElement[] => {
+  const fit = (ratio: number) => Math.min(1, ratio / (16 / 9));
+  const k = fit(to) / fit(from);
+  const kx = (k * from) / to;
+  return texts.map((element) => ({
+    ...element,
+    x: round(50 + (element.x - 50) * kx),
+    y: round(50 + (element.y - 50) * k),
+    width: round(Math.max(1, Math.min(100, element.width * kx))),
+    // Đường kẻ giữ độ dày như lúc dựng bố cục; API chỉ nhận cỡ từ 0.1
+    size: element.kind === "line" ? element.size : round(Math.max(0.1, element.size * k), 3),
+  }));
+};
+
 /**
  * Màn hình tạo trước khi có hộp văn bản: dựng lại các dòng chữ từ bố cục cũ, giữ màu và vị trí.
  * Khung sau chữ cũ (panel) thành một khung mờ phía sau.
@@ -369,6 +404,17 @@ export const legacyElements = (content: LedContent, ratio: number, measure?: Mea
 export const LED_TEXT_PRESETS: Array<{ key: string; label: string; make: (content: LedContent) => LedElement }> = [
   { key: "names", label: "Tên cô dâu chú rể", make: (content) => ({ ...scriptNamesEl(content, 14), text: namesText(content) || "Tên cô dâu chú rể" }) },
   { key: "date", label: "Ngày cưới", make: (content) => ({ ...dateEl(content, 6.4), text: content.date || "20.12.2026" }) },
+  { key: "lunar", label: "Ngày âm lịch", make: (content) => ({ ...lunarEl(content), size: 5, text: lunarText(content.date) ?? "Tức ngày 12 tháng 11 năm Bính Ngọ" }) },
+  {
+    key: "groom-family",
+    label: "Nhà trai",
+    make: () => makeText({ text: "NHÀ TRAI\nÔng Nguyễn Văn A\nBà Trần Thị B", font: LED_FONTS.serif, size: 4.2, lineHeight: 1.5, x: 28, y: 78, width: 36, tone: "main" }),
+  },
+  {
+    key: "bride-family",
+    label: "Nhà gái",
+    make: () => makeText({ text: "NHÀ GÁI\nÔng Lê Văn C\nBà Phạm Thị D", font: LED_FONTS.serif, size: 4.2, lineHeight: 1.5, x: 72, y: 78, width: 36, tone: "main" }),
+  },
   { key: "eyebrow", label: "Lễ thành hôn", make: (content) => ({ ...eyebrowEl(content, "Lễ thành hôn"), field: undefined }) },
   { key: "save", label: "Save the date", make: (content) => ({ ...eyebrowEl(content, "Save the date"), field: undefined, size: 5 }) },
   { key: "welcome", label: "Welcome", make: () => makeText({ text: "Welcome", font: LED_FONTS.names, size: 16, tone: "main" }) },

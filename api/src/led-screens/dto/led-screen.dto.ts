@@ -17,9 +17,30 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export const LED_ASPECTS = ['16:9', '21:9', '32:9', 'custom'] as const;
-/** 9 nền vẽ canvas 2D + 3 nền 3D (three.js): cực quang, dải lụa, vũ trụ */
-export const LED_THEMES = ['stage', 'gold', 'curtain', 'stars', 'galaxy', 'dusk', 'velvet', 'silk', 'petals', 'aurora', 'ribbons', 'cosmos'] as const;
+/** led: màn hình LED tiệc cưới · video: video dạm ngõ 16:9 (xuất MP4 ở trình duyệt) */
+export const LED_KINDS = ['led', 'video'] as const;
+export type LedKind = (typeof LED_KINDS)[number];
+
+export const LED_ASPECTS = ['16:9', '21:9', '32:9', '4:3', '9:16', '3:4', 'custom'] as const;
+/** 9 nền vẽ canvas 2D + 4 cảnh truyền thống + 3 nền 3D (three.js): cực quang, dải lụa, vũ trụ */
+export const LED_THEMES = [
+  'stage',
+  'gold',
+  'curtain',
+  'stars',
+  'galaxy',
+  'dusk',
+  'velvet',
+  'silk',
+  'petals',
+  'songhy',
+  'lotus',
+  'peach',
+  'lantern',
+  'aurora',
+  'ribbons',
+  'cosmos',
+] as const;
 /** script: tên viết tay · monogram: chữ lồng hai chữ cái đầu · classic: chữ in có chân, giãn rộng */
 export const LED_LAYOUTS = ['script', 'monogram', 'classic'] as const;
 /** Khung phía sau chữ để dễ đọc trên ảnh nhiều chi tiết */
@@ -36,8 +57,9 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export const LED_ELEMENT_KINDS = ['text', 'line', 'panel'] as const;
 export const LED_TEXT_BOXES = ['none', 'light', 'dark', 'ring'] as const;
-export const LED_TEXT_FIELDS = ['eyebrow', 'names', 'monogram', 'date', 'footer'] as const;
+export const LED_TEXT_FIELDS = ['eyebrow', 'names', 'monogram', 'date', 'lunar', 'footer'] as const;
 export const LED_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+export const LED_TRANSITIONS = ['fade', 'slide', 'zoom', 'none'] as const;
 export const LED_TONES = ['main', 'accent'] as const;
 /** Màu CSS từ bảng màu của editor: #rgb(a) / #rrggbb(aa), rgb()/rgba(), transparent */
 const CSS_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|transparent)$/;
@@ -318,6 +340,60 @@ export class LedMusicDto {
   volume!: number;
 }
 
+/** Một trang thêm của màn hình LED chuyển cảnh (trang đầu là theme + content của chính màn hình) */
+export class LedPageDto {
+  @ApiProperty({ example: 'p-1' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  id!: string;
+
+  @ApiProperty({ enum: LED_THEMES })
+  @IsIn(LED_THEMES, { message: 'Phông nền không hợp lệ' })
+  theme!: (typeof LED_THEMES)[number];
+
+  @ApiPropertyOptional({ description: 'Ảnh nền; trống thì dùng nền động theo theme' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  @Matches(BACKDROP_URL, { message: 'Ảnh nền không hợp lệ' })
+  backdrop?: string;
+
+  @IsOptional() @IsNumber() @Min(0) @Max(100) backdropX?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) backdropY?: number;
+
+  @ApiPropertyOptional({ enum: LED_EFFECTS, default: 'sparkle' })
+  @IsOptional()
+  @IsIn(LED_EFFECTS, { message: 'Hiệu ứng không hợp lệ' })
+  effect?: (typeof LED_EFFECTS)[number];
+
+  @IsOptional() @IsNumber() @Min(0) @Max(100) textX?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) textY?: number;
+  @IsOptional() @IsNumber() @Min(20) @Max(100) textWidth?: number;
+  @IsOptional() @IsNumber() @Min(0.6) @Max(1.6) fontScale?: number;
+
+  @ApiProperty({ example: '#ffffff' })
+  @Matches(HEX, { message: 'Màu chữ không hợp lệ' })
+  textColor!: string;
+
+  @ApiProperty({ example: '#f5d27a' })
+  @Matches(HEX, { message: 'Màu nhấn không hợp lệ' })
+  accentColor!: string;
+
+  @ApiProperty({ example: 8, minimum: 3, maximum: 30, description: 'Số giây hiện trang' })
+  @IsNumber()
+  @Min(3, { message: 'Mỗi trang hiện ít nhất 3 giây' })
+  @Max(30, { message: 'Mỗi trang hiện tối đa 30 giây' })
+  duration!: number;
+
+  @ApiProperty({ type: [LedElementDto] })
+  @IsArray()
+  @ArrayMaxSize(40, { message: 'Tối đa 40 phần tử trên một trang' })
+  @ValidateNested({ each: true })
+  @Type(() => LedElementDto)
+  texts!: LedElementDto[];
+}
+
 /** Chữ trên màn hình. Mọi dòng có thể để trống để ẩn. */
 export class LedContentDto {
   @ApiPropertyOptional({ enum: LED_LAYOUTS, default: 'script' })
@@ -440,6 +516,26 @@ export class LedContentDto {
   @ValidateNested()
   @Type(() => LedMusicDto)
   music?: LedMusicDto;
+
+  @ApiPropertyOptional({ example: 8, minimum: 3, maximum: 30, description: 'Số giây hiện trang đầu khi có nhiều trang' })
+  @IsOptional()
+  @IsNumber()
+  @Min(3, { message: 'Mỗi trang hiện ít nhất 3 giây' })
+  @Max(30, { message: 'Mỗi trang hiện tối đa 30 giây' })
+  duration?: number;
+
+  @ApiPropertyOptional({ enum: LED_TRANSITIONS, default: 'fade' })
+  @IsOptional()
+  @IsIn(LED_TRANSITIONS, { message: 'Kiểu chuyển cảnh không hợp lệ' })
+  transition?: (typeof LED_TRANSITIONS)[number];
+
+  @ApiPropertyOptional({ type: [LedPageDto], description: 'Các trang sau trang đầu; chỉ có ở màn hình LED' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7, { message: 'Tối đa 8 trang trên một màn hình' })
+  @ValidateNested({ each: true })
+  @Type(() => LedPageDto)
+  pages?: LedPageDto[];
 }
 
 export class SaveLedScreenDto {
@@ -475,7 +571,19 @@ export class SaveLedScreenDto {
   content!: LedContentDto;
 }
 
+export class LedScreensQueryDto {
+  @ApiPropertyOptional({ enum: LED_KINDS, default: 'led' })
+  @IsOptional()
+  @IsIn(LED_KINDS, { message: 'Loại không hợp lệ' })
+  kind?: LedKind;
+}
+
 export class CreateLedScreenDto {
+  @ApiPropertyOptional({ enum: LED_KINDS, default: 'led' })
+  @IsOptional()
+  @IsIn(LED_KINDS, { message: 'Loại không hợp lệ' })
+  kind?: LedKind;
+
   @ApiPropertyOptional({ type: SaveLedScreenDto, description: 'Bỏ trống để tạo từ hồ sơ cưới với giá trị mặc định' })
   @IsOptional()
   @ValidateNested()

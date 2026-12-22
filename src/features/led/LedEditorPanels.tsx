@@ -32,17 +32,22 @@ import {
   LED_EFFECTS,
   LED_FONTS,
   LED_JOINERS,
+  LED_PAGE_SECONDS,
   LED_THEME_KEYS,
   LED_THEMES,
+  LED_TRANSITIONS,
   monogramLetters,
   type LedAspect,
   type LedContent,
   type LedEffect,
+  type LedKind,
   type LedScreenData,
   type LedTheme,
+  type LedTransition,
 } from "./led";
 import {
   createMeasure,
+  currentLines,
   elementColor,
   LED_LAYOUT_TEMPLATES,
   LED_TEXT_PRESETS,
@@ -52,11 +57,15 @@ import {
   type LedElement,
   type LedTextBox,
 } from "./ledElements";
+import { LED_TEMPLATE_GROUPS, previewTemplate, templatesOf, type LedPreviewInfo, type LedTemplate, type LedTemplateGroup } from "./ledTemplates";
+import { lunarText } from "@/utils/lunarDate";
 import { LedStage } from "./LedStage";
 
 /** Những gì mọi panel cần: bản nháp và cách sửa nó */
 export interface LedPanelProps {
   draft: LedScreenData;
+  /** Màn hình LED hay video dạm ngõ: video cố định 16:9 và chỉ dùng hiệu ứng xuất được ra file */
+  kind: LedKind;
   patch: (changes: Partial<LedScreenData>) => void;
   patchContent: (changes: Partial<LedContent>) => void;
 }
@@ -78,6 +87,65 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
     {hint && <span className="mt-1 block text-xs leading-4 text-ink-3">{hint}</span>}
   </label>
 );
+
+/** Ảnh nhỏ của một mẫu với tên, ngày đang dùng. memo: kéo phần tử trên khung không phải vẽ lại cả danh sách. */
+const TemplatePreview = React.memo<{ template: LedTemplate } & LedPreviewInfo>(function TemplatePreview({ template, ...info }) {
+  const screen = previewTemplate(template, info);
+  return <LedStage paused screen={{ ...screen, content: { ...screen.content, effect: "none" } }} className="w-full rounded-[9px]" />;
+});
+
+/** Mẫu này đang dùng: cùng nền với khung hiện tại */
+const usesTemplate = ({ theme, content }: LedScreenData, template: LedTemplate) =>
+  template.backdrop ? LED_BACKDROPS.some((item) => item.key === template.backdrop && item.src === content.backdrop) : !content.backdrop && theme === template.theme;
+
+/** Mẫu hoàn chỉnh, lọc theo phong cách */
+export const TemplateTab: React.FC<{ draft: LedScreenData; kind: LedKind; onApply: (template: LedTemplate) => void }> = ({ draft, kind, onApply }) => {
+  const [group, setGroup] = useState<LedTemplateGroup | "all">("all");
+  const templates = templatesOf(kind);
+  const { content } = draft;
+  const { eyebrow, footer } = currentLines(content);
+  const groups = (Object.keys(LED_TEMPLATE_GROUPS) as LedTemplateGroup[]).filter((key) => templates.some((item) => item.group === key));
+  return (
+    <div className="px-4 pt-3 pb-8">
+      <div role="group" aria-label="Lọc mẫu" className="mb-4 flex flex-wrap gap-1.5">
+        {(["all", ...groups] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={group === key}
+            onClick={() => setGroup(key)}
+            className={`h-8 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+              group === key ? "border-primary bg-primary-soft text-link" : "border-line bg-white text-ink-2 hover:border-line-strong"
+            }`}
+          >
+            {key === "all" ? "Tất cả" : LED_TEMPLATE_GROUPS[key]}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-x-2 gap-y-3">
+        {templates
+          .filter((item) => group === "all" || item.group === group)
+          .map((template) => (
+            <div key={template.key}>
+              <Tile title={template.hint} selected={usesTemplate(draft, template)} onClick={() => onApply(template)} className="block w-full">
+                <TemplatePreview
+                  template={template}
+                  groom={content.groom}
+                  bride={content.bride}
+                  joiner={content.joiner}
+                  date={content.date}
+                  monogram={content.monogram}
+                  eyebrow={eyebrow}
+                  footer={footer}
+                />
+              </Tile>
+              <span className="mt-1 block truncate text-xs text-ink-2">{template.label}</span>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+};
 
 /** Ảnh nền: tải ảnh riêng hoặc chọn trong thư viện */
 export const BackdropTab: React.FC<{
@@ -148,7 +216,7 @@ export const BackdropTab: React.FC<{
 };
 
 /** Nền động: phông nền chuyển động có sẵn, không cần ảnh; nền 3D vẽ bằng WebGL */
-export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedTheme) => void }> = ({ draft, onTheme }) => {
+export const MotionTab: React.FC<{ draft: LedScreenData; kind: LedKind; onTheme: (theme: LedTheme) => void }> = ({ draft, kind, onTheme }) => {
   const { content } = draft;
   const tiles = (keys: LedTheme[]) => (
     <div className="grid grid-cols-2 gap-2">
@@ -175,14 +243,22 @@ export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedThe
     </div>
   );
   return (
-    <div className="px-4 pt-3 pb-8">
-      <SectionTitle title="Nền 3D" />
-      <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Chuyển động có chiều sâu, đẹp nhất trên màn lớn. Máy yếu nên thử trước khi chiếu.</p>
-      {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].webgl))}
-      <div className="mt-5">
+    <div className="flex flex-col gap-5 px-4 pt-3 pb-8">
+      <section>
+        <SectionTitle title="Truyền thống" />
+        {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].traditional))}
+      </section>
+      <section>
+        <SectionTitle title="Nền 3D" />
+        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">
+          {kind === "video" ? "Chuyển động có chiều sâu, đẹp nhất trên màn lớn." : "Chuyển động có chiều sâu, đẹp nhất trên màn lớn. Máy yếu nên thử trước khi chiếu."}
+        </p>
+        {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].webgl))}
+      </section>
+      <section>
         <SectionTitle title="Nền động" />
-        {tiles(LED_THEME_KEYS.filter((key) => !LED_THEMES[key].webgl))}
-      </div>
+        {tiles(LED_THEME_KEYS.filter((key) => !LED_THEMES[key].webgl && !LED_THEMES[key].traditional))}
+      </section>
     </div>
   );
 };
@@ -205,7 +281,7 @@ const EFFECT_ICONS: Record<LedEffect, React.ReactNode> = {
 };
 
 /** Hiệu ứng: hiệu ứng hạt chạy trên mọi nền; kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền */
-export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
+export const EffectTab: React.FC<LedPanelProps> = ({ draft, kind, patchContent }) => {
   const { content } = draft;
   const current = content.effect ?? "sparkle";
   const tile = (item: (typeof LED_EFFECTS)[number]) => (
@@ -214,6 +290,17 @@ export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
       {item.label}
     </Tile>
   );
+  // Hiệu ứng hạt (tsParticles) chạy theo đồng hồ của trình duyệt, không dựng được từng khung để xuất video
+  if (kind === "video") {
+    return (
+      <div className="px-4 pt-3 pb-8">
+        {!content.backdrop && (
+          <p className="mt-0 mb-3 text-xs leading-4 text-ink-3">Nền động đã có chuyển động riêng, các hiệu ứng này chạy khi bạn dùng ảnh nền.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => item.backdropOnly || item.value === "none").map(tile)}</div>
+      </div>
+    );
+  }
   return (
     <div className="px-4 pt-3 pb-8">
       <SectionTitle title="Chạy trên mọi nền" />
@@ -241,6 +328,9 @@ export const TextTab: React.FC<{
   filling: boolean;
 }> = ({ draft, onAdd, onWedding, onFill, filling }) => {
   const { content } = draft;
+  const lunar = lunarText(content.date);
+  const hasLunar = Boolean(content.texts?.some((element) => element.field === "lunar"));
+  const lunarPreset = LED_TEXT_PRESETS.find((preset) => preset.key === "lunar");
   const add = (props: Partial<LedElement> & Pick<LedElement, "text" | "size">) =>
     onAdd(makeText({ font: LED_FONTS.label, tone: "main", ...props }));
 
@@ -260,7 +350,7 @@ export const TextTab: React.FC<{
             </LinkButton>
           }
         />
-        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Sửa ở đây là dòng tên, chữ lồng và ngày trên màn hình đổi theo.</p>
+        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Sửa ở đây là dòng tên, chữ lồng, ngày và ngày âm lịch trên khung đổi theo.</p>
         <div className="space-y-3">
           <Field label="Chú rể">
             <Input value={content.groom} maxLength={60} onChange={(event) => onWedding({ groom: event.target.value })} />
@@ -269,7 +359,7 @@ export const TextTab: React.FC<{
             <Input value={content.bride} maxLength={60} onChange={(event) => onWedding({ bride: event.target.value })} />
           </Field>
           <div className="grid grid-cols-[1fr_88px] gap-2">
-            <Field label="Ngày">
+            <Field label="Ngày dương">
               <Input value={content.date} maxLength={60} onChange={(event) => onWedding({ date: event.target.value })} placeholder="VD: 20.12.2026" />
             </Field>
             <Field label="Nối tên">
@@ -281,6 +371,12 @@ export const TextTab: React.FC<{
               />
             </Field>
           </div>
+          {lunar && (
+            <div className="flex items-center justify-between gap-2 text-xs leading-4 text-ink-3">
+              <span className="min-w-0">{lunar}</span>
+              {!hasLunar && lunarPreset && <LinkButton onClick={() => onAdd(lunarPreset.make(content))}>Thêm</LinkButton>}
+            </div>
+          )}
         </div>
       </section>
 
@@ -374,7 +470,7 @@ export const LayoutTab: React.FC<{ draft: LedScreenData; onApply: (key: string) 
 
   return (
     <div className="px-4 pt-3 pb-8">
-      <p className="mb-3 text-xs leading-4 text-ink-3">Bấm để thay toàn bộ chữ trên màn hình bằng bố cục này. Bấm Ctrl+Z nếu muốn quay lại.</p>
+      <p className="mb-3 text-xs leading-4 text-ink-3">Bấm để thay toàn bộ chữ trên khung bằng bố cục này. Bấm Ctrl+Z nếu muốn quay lại.</p>
       <div className="space-y-3">
         {previews.map(({ template, texts }) => (
           <div key={template.key}>
@@ -439,7 +535,7 @@ const SliderProp: React.FC<{
 }> = ({ label, value, min, max, step = 1, format = (v) => `${Math.round(v)}%`, onChange }) => (
   <PropertyRow label={label}>
     <Slider className="flex-1" min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{ open: false }} />
-    <span className="w-11 shrink-0 text-right text-xs text-ink-3 tabular-nums">{format(value)}</span>
+    <span className="min-w-11 shrink-0 text-right text-xs text-ink-3 tabular-nums">{format(value)}</span>
   </PropertyRow>
 );
 
@@ -455,29 +551,55 @@ const ColorRow: React.FC<{ label: string; value: string; onChange: (hex: string)
 );
 
 /** Không chọn gì: thiết lập chung của màn hình */
-export const LedScreenSettings: React.FC<LedPanelProps> = ({ draft, patch, patchContent }) => {
+export const LedScreenSettings: React.FC<
+  LedPanelProps & {
+    /** Đổi khung hình (thu phóng chữ của mọi trang) */
+    onResize: (changes: Pick<LedScreenData, "aspect" | "width" | "height">) => void;
+    /** Vị trí trang đang sửa, khi màn hình có nhiều trang */
+    page?: { index: number; count: number };
+  }
+> = ({ draft, kind, patch, patchContent, onResize, page }) => {
   const expanded = useExpanded();
   const { content } = draft;
   const setAspect = (aspect: LedAspect) => {
     const preset = LED_ASPECTS.find((item) => item.value === aspect);
-    patch(aspect === "custom" || !preset ? { aspect } : { aspect, width: preset.width, height: preset.height });
+    if (aspect === "custom" || !preset) {
+      patch({ aspect });
+      return;
+    }
+    onResize({ aspect, width: preset.width, height: preset.height });
   };
 
   return (
     <div className="p-4 flex flex-col gap-3">
-      <PropSection title="Thông tin màn hình" sectionKey="info" expanded={expanded}>
+      <PropSection title={kind === "video" ? "Thông tin video" : "Thông tin màn hình"} sectionKey="info" expanded={expanded}>
         <PropertyRow label="Tên">
-          <Input value={draft.title} maxLength={120} onChange={(event) => patch({ title: event.target.value })} placeholder="VD: Màn LED sảnh tiệc" />
+          <Input value={draft.title} maxLength={120} onChange={(event) => patch({ title: event.target.value })} placeholder={kind === "video" ? "VD: Video lễ dạm ngõ" : "VD: Màn LED sảnh tiệc"} />
         </PropertyRow>
       </PropSection>
 
-      <PropSection title="Màu chủ đạo" sectionKey="colors" expanded={expanded}>
+      {page && page.count > 1 && (
+        <PropSection title="Chuyển cảnh" sectionKey="pages" expanded={expanded}>
+          <SliderProp
+            label={`Hiện trang ${page.index + 1}`}
+            min={3}
+            max={30}
+            value={content.duration ?? LED_PAGE_SECONDS}
+            format={(value) => `${value} giây`}
+            onChange={(duration) => patchContent({ duration })}
+          />
+          <span className="mb-1.5 block text-sm font-medium text-ink-2">Kiểu chuyển (mọi trang)</span>
+          <Segmented<LedTransition> block options={LED_TRANSITIONS} value={content.transition ?? "fade"} onChange={(transition) => patchContent({ transition })} />
+        </PropSection>
+      )}
+
+      <PropSection title={page && page.count > 1 ? `Màu chủ đạo trang ${page.index + 1}` : "Màu chủ đạo"} sectionKey="colors" expanded={expanded}>
         <Hint>Các dòng chữ đang dùng màu chủ đạo sẽ đổi theo. Đổi phông nền cũng đổi màu này cho hợp.</Hint>
         <ColorRow label="Màu chữ" value={content.textColor} onChange={(textColor) => patchContent({ textColor })} />
         <ColorRow label="Màu nhấn" value={content.accentColor} onChange={(accentColor) => patchContent({ accentColor })} />
       </PropSection>
 
-      <PropSection title="Khung hình" sectionKey="frame" expanded={expanded}>
+      {kind === "led" && <PropSection title="Khung hình" sectionKey="frame" expanded={expanded}>
         <div className="space-y-2">
           {LED_ASPECTS.map((item) => {
             const active = draft.aspect === item.value;
@@ -514,11 +636,11 @@ export const LedScreenSettings: React.FC<LedPanelProps> = ({ draft, patch, patch
             </PropertyRow>
           </div>
         )}
-      </PropSection>
+      </PropSection>}
 
       {content.backdrop && (
         <PropSection title="Ảnh nền" sectionKey="backdrop" expanded={expanded}>
-          <Hint>Chọn phần ảnh hiện ra khi khung rộng hơn ảnh (21:9, 32:9).</Hint>
+          <Hint>{kind === "video" ? "Chọn phần ảnh hiện ra khi ảnh không đúng tỉ lệ 16:9." : "Chọn phần ảnh hiện ra khi khung rộng hơn ảnh (21:9, 32:9)."}</Hint>
           <SliderProp label="Ngang" min={0} max={100} value={content.backdropX ?? 50} onChange={(backdropX) => patchContent({ backdropX })} />
           <SliderProp label="Dọc" min={0} max={100} value={content.backdropY ?? 50} onChange={(backdropY) => patchContent({ backdropY })} />
         </PropSection>
@@ -537,11 +659,12 @@ export const ELEMENT_TITLES: Record<LedElement["kind"], string> = {
 export const LedElementSettings: React.FC<{
   element: LedElement;
   draft: LedScreenData;
+  kind: LedKind;
   onChange: (changes: Partial<LedElement>) => void;
   onDelete: () => void;
-}> = ({ element, draft, onChange, onDelete }) => {
+}> = ({ element, draft, kind, onChange, onDelete }) => {
   const expanded = useExpanded();
-  if (element.kind === "text") return <LedTextProperties element={element} draft={draft} onChange={onChange} onDelete={onDelete} />;
+  if (element.kind === "text") return <LedTextProperties element={element} draft={draft} kind={kind} onChange={onChange} onDelete={onDelete} />;
   const { content } = draft;
   const color = elementColor(element, content);
   const px = (size: number) => Math.max(1, Math.round((size * draft.height) / 100));
@@ -557,11 +680,11 @@ export const LedElementSettings: React.FC<{
       onChange={(hex) => onChange({ color: hex, tone: undefined })}
       extra={
         element.tone ? (
-          <Tooltip title="Đang theo màu chủ đạo của màn hình, đổi phông nền là đổi theo">
+          <Tooltip title="Đang theo màu chủ đạo, đổi phông nền là đổi theo">
             <span className="whitespace-nowrap text-xs text-ink-3">Màu chung</span>
           </Tooltip>
         ) : (
-          <Tooltip title="Dùng lại màu chủ đạo của màn hình">
+          <Tooltip title="Dùng lại màu chủ đạo">
             <LinkButton className="whitespace-nowrap" onClick={() => onChange({ tone: "main" })}>
               Màu chung
             </LinkButton>

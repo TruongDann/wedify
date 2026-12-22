@@ -100,7 +100,7 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-interface SceneHandle {
+export interface SceneHandle {
   render(time: number): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -229,6 +229,10 @@ const cosmosScene = (THREE: typeof Three, renderer: Three.WebGLRenderer): SceneH
   };
 };
 
+/** Cảnh 3D trên một renderer có sẵn (màn trình chiếu, xuất video) */
+export const createLed3DScene = (THREE: typeof Three, renderer: Three.WebGLRenderer, theme: Led3DTheme): SceneHandle =>
+  theme === "cosmos" ? cosmosScene(THREE, renderer) : quadScene(THREE, renderer, theme === "aurora" ? AURORA : RIBBONS);
+
 const FALLBACK: Record<Led3DTheme, string> = {
   aurora: "linear-gradient(180deg, #05112a 0%, #0b2a3a 55%, #12302a 100%)",
   ribbons: "radial-gradient(circle at 50% 55%, #4d0b1d 0%, #12020a 75%)",
@@ -260,7 +264,7 @@ export const LedScene3D: React.FC<{ theme: Led3DTheme; paused?: boolean; classNa
       const canvas = renderer.domElement;
       canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
       host.appendChild(canvas);
-      const handle = theme === "cosmos" ? cosmosScene(THREE, renderer) : quadScene(THREE, renderer, theme === "aurora" ? AURORA : RIBBONS);
+      const handle = createLed3DScene(THREE, renderer, theme);
 
       const fit = () => {
         const rect = host.getBoundingClientRect();

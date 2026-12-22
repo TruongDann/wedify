@@ -14,7 +14,7 @@ import {
 import { TextEffectSection } from "@/features/editor/panels/right/TextEffectSection";
 import { AnimationSection, PropertyRow, SectionHeader } from "@/features/editor/shared";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
-import type { LedScreenData } from "./led";
+import type { LedKind, LedScreenData } from "./led";
 import { elementColor, type LedElement, type LedTextBox } from "./ledElements";
 import {
   LED_DEFAULT_BORDER,
@@ -136,9 +136,10 @@ const ALL_SECTIONS = ["textEffect", "style", "padding", "border", "shadow", "ani
 export const LedTextProperties: React.FC<{
   element: LedElement;
   draft: LedScreenData;
+  kind: LedKind;
   onChange: (changes: Partial<LedElement>) => void;
   onDelete: () => void;
-}> = ({ element, draft, onChange, onDelete }) => {
+}> = ({ element, draft, kind, onChange, onDelete }) => {
   const [expanded, setExpanded] = useState<string[]>(ALL_SECTIONS);
   const [paddingLinked, setPaddingLinked] = useState(false);
   const [borderRadiusLinked, setBorderRadiusLinked] = useState(true);
@@ -175,17 +176,20 @@ export const LedTextProperties: React.FC<{
 
       <ShadowSection shadow={card.shadow} isExpanded={expanded.includes("shadow")} onToggle={toggle} onUpdate={update} />
 
-      <AnimationSection
-        animation={card.animation}
-        sectionKey="animation"
-        isExpanded={expanded.includes("animation")}
-        onToggle={toggle}
-        onChange={(animation) => update({ animation })}
-      />
+      {/* Video lặp liên tục nên chữ đứng yên, không có hiệu ứng xuất hiện */}
+      {kind === "led" && (
+        <AnimationSection
+          animation={card.animation}
+          sectionKey="animation"
+          isExpanded={expanded.includes("animation")}
+          onToggle={toggle}
+          onChange={(animation) => update({ animation })}
+        />
+      )}
 
-      {/* Riêng màn hình LED: màu theo phông nền, chữ hoa, khung mẫu dùng trong bố cục dựng sẵn */}
+      {/* Riêng màn hình LED, video: màu theo phông nền, chữ hoa, khung mẫu dùng trong bố cục dựng sẵn */}
       <div className="bg-white border border-line rounded-2xl overflow-hidden">
-        <SectionHeader title="Tuỳ chọn màn hình LED" sectionKey="led" isExpanded={expanded.includes("led")} onToggle={toggle} />
+        <SectionHeader title={kind === "video" ? "Tuỳ chọn video" : "Tuỳ chọn màn hình LED"} sectionKey="led" isExpanded={expanded.includes("led")} onToggle={toggle} />
         <Collapsible open={expanded.includes("led")}>
           <div className="px-4 pt-3 pb-4">
             <PropertyRow label="Màu chung">

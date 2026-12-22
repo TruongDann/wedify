@@ -9,7 +9,7 @@ import { DashboardTopbar } from "@/features/dashboard/components/DashboardTopbar
 import { DashboardBottomNav } from "@/features/dashboard/components/DashboardBottomNav";
 
 /** Trang dạng editor toàn màn hình: vẫn kiểm tra đăng nhập nhưng không có thanh bên / thanh trên của dashboard. */
-const FULLSCREEN_ROUTES = [/^\/dashboard\/led\/[^/]+$/];
+const FULLSCREEN_ROUTES = [/^\/dashboard\/(led|videos)\/[^/]+$/];
 
 /** Khung chung cho mọi trang /dashboard/**: thanh bên + thanh trên + vùng nội dung (xem DASHBOARD.md). */
 export default function DashboardLayout({ children }: { children: ReactNode }) {

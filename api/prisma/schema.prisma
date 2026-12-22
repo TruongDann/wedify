@@ -228,6 +228,8 @@ enum AddonKind {
   IMAGES // + anh moi thiep (cong vao maxImages)
   INVITATIONS // + so thiep (cong vao maxInvitations)
   MONTHS // + thang: gia han goi tra phi dang dung va thoi gian luu cac thiep da dang
+  VIDEO_UPGRADE // nang cap le mot video dam ngo (khong tinh vao han muc goi)
+  LED_UPGRADE // nang cap le mot man hinh LED
 }
 
 model Addon {
@@ -261,6 +263,9 @@ model AddonPurchase {
   paymentCode   String?       @unique
   paidAt        DateTime?
   createdAt     DateTime      @default(now())
+  // Chi co o VIDEO_UPGRADE / LED_UPGRADE: ban duoc nang cap (da xoa ban do thi null)
+  ledScreenId   String?
+  ledScreen     LedScreen?    @relation(fields: [ledScreenId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
   @@map("addon_purchases")
@@ -843,18 +848,23 @@ model SupportMessage {
 // content: { layout, monogram, eyebrow, groom, bride, joiner, date, footer, textColor, accentColor, fontScale,
 //            backdrop (anh nen), backdropX/Y, effect, textX/Y, textWidth, panel }
 model LedScreen {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String   @db.VarChar(120)
-  aspect    String   @default("16:9") @db.VarChar(10) // 16:9 | 21:9 | 32:9 | custom
-  width     Int      @default(1920)
-  height    Int      @default(1080)
-  theme     String   @default("stars") @db.VarChar(20) // stage | gold | curtain | stars | galaxy | dusk | velvet | silk | petals
-  content   Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String    @default("led") @db.VarChar(10) // led (man hinh LED) | video (video dam ngo, xuat MP4 o trinh duyet)
+  title      String    @db.VarChar(120)
+  aspect     String    @default("16:9") @db.VarChar(10) // xem LED_ASPECTS trong led-screen.dto.ts
+  width      Int       @default(1920)
+  height     Int       @default(1080)
+  theme      String    @default("stars") @db.VarChar(20) // xem LED_THEMES trong led-screen.dto.ts
+  content    Json
+  // Da tra phi nang cap le: khong tinh vao han muc cua goi
+  upgradedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
-  @@index([userId, updatedAt])
+  addonPurchases AddonPurchase[]
+
+  @@index([userId, kind, updatedAt])
   @@map("led_screens")
 }

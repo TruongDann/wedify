@@ -254,7 +254,8 @@ export const useLoginRedirect = () => {
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
-    () => router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`),
+    // Giữ cả phần ?… (vd. mẫu đã chọn ở trang giới thiệu)
+    () => router.replace(`/login?next=${encodeURIComponent((pathname || "/dashboard") + window.location.search)}`),
     [router, pathname],
   );
 };

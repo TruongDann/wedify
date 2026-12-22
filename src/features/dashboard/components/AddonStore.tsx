@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import { Button, Skeleton } from "antd";
 import { Check } from "lucide-react";
 import { api, formatDate, formatNumber, formatVnd, useDashboardQuery } from "@/features/dashboard/api";
@@ -11,7 +12,7 @@ import { EmptyState, ErrorState, Illustration } from "@/features/dashboard/ui";
 
 /** Dòng "đang có" dưới mô tả mỗi nhóm */
 function currentText(kind: AddonKind, limits: ReturnType<typeof effectiveLimits>, planExpiresAt?: string | null) {
-  const value = { VIEWS: limits.maxViews, IMAGES: limits.maxImages, INVITATIONS: limits.maxInvitations }[kind as Exclude<AddonKind, "MONTHS">];
+  const value = { VIEWS: limits.maxViews, IMAGES: limits.maxImages, INVITATIONS: limits.maxInvitations }[kind as "VIEWS" | "IMAGES" | "INVITATIONS"];
   if (kind === "MONTHS") return planExpiresAt ? `Gói hết hạn ${formatDate(planExpiresAt)}` : "Đang dùng gói Free";
   if (value === undefined) return null;
   return value > 0 ? `Đang có ${formatNumber(value)} ${ADDON_GROUP[kind].unit}` : `Đang không giới hạn ${ADDON_GROUP[kind].unit}`;
@@ -120,7 +121,15 @@ export function AddonStore({ onPurchased }: { onPurchased?: () => void }) {
       </div>
 
       <p className="mt-4 mb-0 text-[13px] leading-5 text-ink-3">
-        Hạn mức mua thêm cộng vào hạn mức của gói và giữ nguyên khi bạn đổi hoặc gia hạn gói.
+        Hạn mức mua thêm cộng vào hạn mức của gói và giữ nguyên khi bạn đổi hoặc gia hạn gói. Muốn nâng cấp lẻ một{" "}
+        <Link href="/dashboard/videos" className="text-link! hover:underline">
+          video dạm ngõ
+        </Link>{" "}
+        hoặc{" "}
+        <Link href="/dashboard/led" className="text-link! hover:underline">
+          màn hình LED
+        </Link>
+        , mở trang danh sách, bấm nút ba chấm ở bản đó rồi chọn Nâng cấp lẻ.
       </p>
 
       <AddonCheckoutModal addon={buying} onClose={() => setBuying(null)} onPaid={handlePaid} />

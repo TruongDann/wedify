@@ -4,7 +4,9 @@ import type { LedElement } from "./ledElements";
 // Màn hình LED (#20): GET/POST /led-screens, GET/PUT/DELETE /led-screens/:id,
 // GET /led-screens/:id/display (công khai, cho trang trình chiếu /led/[id]).
 
-export type LedAspect = "16:9" | "21:9" | "32:9" | "custom";
+/** led: màn hình LED tiệc cưới · video: video dạm ngõ 16:9, xuất MP4 (cùng dữ liệu, cùng trình sửa) */
+export type LedKind = "led" | "video";
+export type LedAspect = "16:9" | "21:9" | "32:9" | "4:3" | "9:16" | "3:4" | "custom";
 export type LedTheme =
   | "stage"
   | "gold"
@@ -15,6 +17,11 @@ export type LedTheme =
   | "velvet"
   | "silk"
   | "petals"
+  // Cảnh truyền thống (dạm ngõ, đám hỏi)
+  | "songhy"
+  | "lotus"
+  | "peach"
+  | "lantern"
   // Nền 3D (three.js, WebGL)
   | "aurora"
   | "ribbons"
@@ -86,7 +93,36 @@ export interface LedContent {
   texts?: LedElement[];
   /** Nhạc phát khi trình chiếu */
   music?: LedMusic;
+  /** Số giây hiện trang đầu (chỉ dùng khi có nhiều trang) */
+  duration?: number;
+  /** Kiểu chuyển giữa các trang; trống là "fade" */
+  transition?: LedTransition;
+  /** Các trang sau trang đầu (chỉ có ở màn hình LED). Đọc và sửa qua `ledPages.ts` */
+  pages?: LedPage[];
 }
+
+export type LedTransition = "fade" | "slide" | "zoom" | "none";
+
+export const LED_TRANSITIONS: Array<{ value: LedTransition; label: string }> = [
+  { value: "fade", label: "Mờ dần" },
+  { value: "slide", label: "Trượt" },
+  { value: "zoom", label: "Phóng" },
+  { value: "none", label: "Không" },
+];
+
+/** Một trang thêm của màn hình LED: nền, màu, hiệu ứng, chữ riêng */
+export interface LedPage
+  extends Pick<LedContent, "backdrop" | "backdropX" | "backdropY" | "effect" | "textX" | "textY" | "textWidth" | "fontScale" | "textColor" | "accentColor"> {
+  id: string;
+  theme: LedTheme;
+  /** Số giây hiện trang */
+  duration: number;
+  texts: LedElement[];
+}
+
+/** Tính cả trang đầu (API: LedPageDto) */
+export const LED_PAGE_LIMIT = 8;
+export const LED_PAGE_SECONDS = 8;
 
 export interface LedScreenData {
   title: string;
@@ -99,6 +135,9 @@ export interface LedScreenData {
 
 export interface LedScreen extends LedScreenData {
   id: string;
+  kind: LedKind;
+  /** Đã trả phí nâng cấp lẻ: không tính vào hạn mức của gói */
+  upgradedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -107,11 +146,14 @@ export const LED_ASPECTS: Array<{ value: LedAspect; label: string; width: number
   { value: "16:9", label: "16:9", width: 1920, height: 1080, hint: "TV, máy chiếu, màn LED thông thường" },
   { value: "21:9", label: "21:9", width: 2560, height: 1080, hint: "Màn LED sân khấu rộng" },
   { value: "32:9", label: "32:9", width: 3840, height: 1080, hint: "Vách LED dài phía sau sân khấu" },
+  { value: "4:3", label: "4:3", width: 1600, height: 1200, hint: "Máy chiếu, màn chiếu đời cũ" },
+  { value: "9:16", label: "9:16", width: 1080, height: 1920, hint: "Cột LED đứng hai bên sân khấu, standee" },
+  { value: "3:4", label: "3:4", width: 1080, height: 1440, hint: "Màn đứng thấp ở cửa đón khách" },
   { value: "custom", label: "Tuỳ chỉnh", width: 1920, height: 1080, hint: "Nhập đúng độ phân giải màn hình" },
 ];
 
 // Phong cách tham khảo từ các màn LED tiệc cưới phổ biến: sân khấu đèn chiếu + kim tuyến, dây đèn, trời sao, rèm nhung…
-export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string; webgl?: boolean }> = {
+export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string; webgl?: boolean; traditional?: boolean }> = {
   stage: { label: "Sân khấu bạc", description: "Đèn chiếu, kim tuyến bạc rơi, sàn hạt sáng", textColor: "#ffffff", accentColor: "#dfe7f5" },
   gold: { label: "Kim tuyến vàng", description: "Bụi vàng rơi dưới đèn sân khấu", textColor: "#fff8e7", accentColor: "#e8c879" },
   curtain: { label: "Rèm đèn", description: "Dây đèn vàng buông trên nền xanh đêm", textColor: "#ffffff", accentColor: "#f3d48b" },
@@ -121,6 +163,10 @@ export const LED_THEMES: Record<LedTheme, { label: string; description: string; 
   velvet: { label: "Rèm nhung", description: "Rèm nhung đỏ, đèn chùm, ánh vàng ấm", textColor: "#fff3dc", accentColor: "#e9c27a" },
   silk: { label: "Lụa đỏ", description: "Dải lụa vàng trên nền đỏ song hỷ", textColor: "#fff3d6", accentColor: "#f2c46b" },
   petals: { label: "Hoa rơi", description: "Nền kem sáng, cánh hoa hồng rơi nhẹ", textColor: "#7a2e3b", accentColor: "#c0566b" },
+  songhy: { label: "Song hỷ", description: "Nền đỏ son, khung hồi văn vàng, bùa hỷ đung đưa", textColor: "#fff3d6", accentColor: "#f2c46b", traditional: true },
+  lotus: { label: "Đầm sen", description: "Sen hồng dưới trăng, mặt nước lăn tăn", textColor: "#fff6ea", accentColor: "#f7c6d3", traditional: true },
+  peach: { label: "Hoa đào", description: "Cành đào nở, cánh hoa bay theo gió", textColor: "#8a2438", accentColor: "#b06a1c", traditional: true },
+  lantern: { label: "Đèn lồng", description: "Phố đêm đèn lồng, hoa đăng trôi lên", textColor: "#fff1d8", accentColor: "#ffc46b", traditional: true },
   aurora: { label: "Cực quang 3D", description: "Dải sáng xanh tím uốn lượn như cực quang", textColor: "#ffffff", accentColor: "#b9f3e4", webgl: true },
   ribbons: { label: "Lụa vàng 3D", description: "Dải lụa vàng bồng bềnh trên nền rượu vang", textColor: "#fff6e3", accentColor: "#f1cf86", webgl: true },
   cosmos: { label: "Thiên hà 3D", description: "Thiên hà xoắn ốc hàng vạn ngôi sao xoay chậm", textColor: "#ffffff", accentColor: "#f6d9a8", webgl: true },
@@ -261,15 +307,29 @@ export const toLedData = (screen: LedScreenData): LedScreenData => ({
   content: { ...screen.content },
 });
 
+/** Tên gọi theo loại, dùng trong thông báo và nhãn nút */
+export const LED_KIND_NOUN: Record<LedKind, string> = { led: "màn hình", video: "video" };
+
+export const ledEditorPath = (kind: LedKind, id?: string) => `/dashboard/${kind === "video" ? "videos" : "led"}${id ? `/${id}` : ""}`;
+
 const api = userAuth.apiFetch;
 
-export const fetchLedScreens = () => api<LedScreen[]>("/led-screens");
+export const fetchLedScreens = (kind: LedKind = "led") => api<LedScreen[]>(`/led-screens?kind=${kind}`);
 
 export const fetchLedScreen = (id: string) => api<LedScreen>(`/led-screens/${encodeURIComponent(id)}`);
 
-/** Không truyền screen: API tạo màn hình mặc định từ hồ sơ cưới. */
-export const createLedScreen = (screen?: LedScreenData) =>
-  api<LedScreen>("/led-screens", { method: "POST", body: JSON.stringify(screen ? { screen } : {}) });
+export interface LedQuota {
+  used: number;
+  limit: number;
+  /** Đang dùng gói Free (hoặc gói đã hết hạn) */
+  free: boolean;
+}
+
+export const fetchLedQuota = (kind: LedKind) => api<LedQuota>(`/led-screens/quota?kind=${kind}`);
+
+/** Không truyền screen: API tạo màn hình (hoặc video) mặc định từ hồ sơ cưới. */
+export const createLedScreen = (kind: LedKind = "led", screen?: LedScreenData) =>
+  api<LedScreen>("/led-screens", { method: "POST", body: JSON.stringify({ kind, ...(screen ? { screen } : {}) }) });
 
 export const saveLedScreen = (id: string, screen: LedScreenData) =>
   api<LedScreen>(`/led-screens/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(screen) });

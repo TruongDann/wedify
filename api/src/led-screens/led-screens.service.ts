@@ -1,19 +1,52 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { PlanTier, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateLedScreenDto, LedContentDto, LedElementDto, SaveLedScreenDto } from './dto/led-screen.dto';
+import { CreateLedScreenDto, LedContentDto, LedElementDto, LedKind, LedPageDto, SaveLedScreenDto } from './dto/led-screen.dto';
 
-/** Số màn hình tối đa mỗi tài khoản (tránh tạo hàng loạt). */
-const MAX_SCREENS = 20;
+/** Số màn hình / số video tối đa mỗi tài khoản, đếm riêng từng loại */
+const FREE_SCREENS = 3;
+const PAID_SCREENS = 20;
+
+/** Khác nhau giữa hai loại: tên gọi trong thông báo và nội dung khi tạo mới */
+const KINDS: Record<LedKind, { noun: string; title: string; theme: SaveLedScreenDto['theme']; eyebrow: string; footer: string; textColor: string; accentColor: string }> = {
+  led: {
+    noun: 'màn hình',
+    title: 'Màn hình',
+    theme: 'gold',
+    eyebrow: 'Lễ thành hôn',
+    footer: 'Cảm ơn quý khách đã đến chung vui',
+    textColor: '#fff8e7',
+    accentColor: '#e8c879',
+  },
+  video: {
+    noun: 'video',
+    title: 'Video dạm ngõ',
+    theme: 'songhy',
+    eyebrow: 'Lễ dạm ngõ',
+    footer: '',
+    textColor: '#fff3d6',
+    accentColor: '#f2c46b',
+  },
+};
+
+const kindOf = (value: string | undefined): LedKind => (value === 'video' ? 'video' : 'led');
+
+/** Video luôn 16:9 Full HD, một trang; bản 4K do trình duyệt phóng lúc xuất. */
+const fitKind = (kind: LedKind, dto: SaveLedScreenDto): SaveLedScreenDto =>
+  kind === 'video'
+    ? { ...dto, aspect: '16:9', width: 1920, height: 1080, content: { ...dto.content, pages: undefined, duration: undefined, transition: undefined } }
+    : dto;
 
 const select = {
   id: true,
+  kind: true,
   title: true,
   aspect: true,
   width: true,
   height: true,
   theme: true,
   content: true,
+  upgradedAt: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.LedScreenSelect;
@@ -88,6 +121,23 @@ const toElement = (el: LedElementDto): LedElementDto => ({
     : {}),
 });
 
+const toPage = (page: LedPageDto): LedPageDto => ({
+  id: page.id,
+  theme: page.theme,
+  backdrop: page.backdrop ?? '',
+  backdropX: round1(page.backdropX ?? 50),
+  backdropY: round1(page.backdropY ?? 50),
+  effect: page.effect ?? 'sparkle',
+  textX: round1(page.textX ?? 50),
+  textY: round1(page.textY ?? 50),
+  textWidth: round1(page.textWidth ?? 88),
+  fontScale: round2(page.fontScale ?? 1),
+  textColor: page.textColor.toLowerCase(),
+  accentColor: page.accentColor.toLowerCase(),
+  duration: round1(page.duration),
+  texts: page.texts.map(toElement),
+});
+
 const toData = (dto: SaveLedScreenDto) => ({
   title: dto.title.trim(),
   aspect: dto.aspect,
@@ -115,6 +165,9 @@ const toData = (dto: SaveLedScreenDto) => ({
     accentColor: dto.content.accentColor.toLowerCase(),
     fontScale: Math.round(dto.content.fontScale * 100) / 100,
     ...(dto.content.texts ? { texts: dto.content.texts.map(toElement) } : {}),
+    ...(dto.content.duration ? { duration: round1(dto.content.duration) } : {}),
+    ...(dto.content.transition ? { transition: dto.content.transition } : {}),
+    ...(dto.content.pages?.length ? { pages: dto.content.pages.map(toPage) } : {}),
     ...(dto.content.music
       ? {
           music: {
@@ -137,8 +190,20 @@ const toData = (dto: SaveLedScreenDto) => ({
 export class LedScreensService {
   constructor(private prisma: PrismaService) {}
 
-  findMine(userId: string) {
-    return this.prisma.ledScreen.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' }, select });
+  findMine(userId: string, kind: LedKind = 'led') {
+    return this.prisma.ledScreen.findMany({ where: { userId, kind }, orderBy: { updatedAt: 'desc' }, select });
+  }
+
+  /** Đã dùng bao nhiêu trên giới hạn của gói (không tính bản đã nâng cấp lẻ). Gói trả phí hết hạn thì tính như gói Free. */
+  async quota(userId: string, kind: LedKind = 'led') {
+    const [used, user] = await Promise.all([
+      this.prisma.ledScreen.count({ where: { userId, kind, upgradedAt: null } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { planExpiresAt: true, plan: { select: { tier: true } } } }),
+    ]);
+    const tier = user?.plan?.tier ?? PlanTier.FREE;
+    const expired = !!user?.planExpiresAt && user.planExpiresAt < new Date();
+    const free = tier === PlanTier.FREE || expired;
+    return { used, limit: free ? FREE_SCREENS : PAID_SCREENS, free };
   }
 
   async findOne(userId: string, id: string) {
@@ -147,46 +212,52 @@ export class LedScreensService {
     return screen;
   }
 
-  /** Không gửi screen: tạo màn hình 16:9 nền "kim tuyến vàng", tên và ngày lấy từ hồ sơ cưới. */
+  /** Không gửi screen: tạo khung 16:9 với nền mặc định của loại đó, tên và ngày lấy từ hồ sơ cưới. */
   async create(userId: string, dto: CreateLedScreenDto) {
-    const count = await this.prisma.ledScreen.count({ where: { userId } });
-    if (count >= MAX_SCREENS) {
-      throw new BadRequestException(`Mỗi tài khoản tạo tối đa ${MAX_SCREENS} màn hình, hãy xoá bớt màn hình cũ`);
+    const kind = dto.kind ?? 'led';
+    const preset = KINDS[kind];
+    const { used: count, limit, free } = await this.quota(userId, kind);
+    if (count >= limit) {
+      throw new BadRequestException(
+        free
+          ? `Gói Free tạo tối đa ${limit} ${preset.noun}. Nâng cấp một ${preset.noun} đang có, nâng cấp gói hoặc xoá bớt để tạo tiếp.`
+          : `Mỗi tài khoản tạo tối đa ${limit} ${preset.noun}. Nâng cấp một ${preset.noun} đang có hoặc xoá bớt để tạo tiếp.`,
+      );
     }
     let data: ReturnType<typeof toData>;
     if (dto.screen) {
-      data = toData(dto.screen);
+      data = toData(fitKind(kind, dto.screen));
     } else {
       const profile = await this.prisma.weddingProfile.findUnique({
         where: { userId },
         select: { brideName: true, groomName: true, weddingDate: true },
       });
       data = toData({
-        title: `Màn hình ${count + 1}`,
+        title: `${preset.title} ${count + 1}`,
         aspect: '16:9',
         width: 1920,
         height: 1080,
-        theme: 'gold',
+        theme: preset.theme,
         content: {
           layout: 'script',
-          eyebrow: 'Lễ thành hôn',
+          eyebrow: preset.eyebrow,
           groom: profile?.groomName || 'Chú rể',
           bride: profile?.brideName || 'Cô dâu',
           joiner: '&',
           date: formatProfileDate(profile?.weddingDate ?? ''),
-          footer: 'Cảm ơn quý khách đã đến chung vui',
-          textColor: '#fff8e7',
-          accentColor: '#e8c879',
+          footer: preset.footer,
+          textColor: preset.textColor,
+          accentColor: preset.accentColor,
           fontScale: 1,
         },
       });
     }
-    return this.prisma.ledScreen.create({ data: { userId, ...data }, select });
+    return this.prisma.ledScreen.create({ data: { userId, kind, ...data }, select });
   }
 
   async update(userId: string, id: string, dto: SaveLedScreenDto) {
-    const result = await this.prisma.ledScreen.updateMany({ where: { id, userId }, data: toData(dto) });
-    if (result.count === 0) throw new NotFoundException('Không tìm thấy màn hình');
+    const current = await this.findOne(userId, id);
+    await this.prisma.ledScreen.updateMany({ where: { id, userId }, data: toData(fitKind(kindOf(current.kind), dto)) });
     return this.findOne(userId, id);
   }
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { App, Button, Modal, Skeleton } from "antd";
 import { CircleCheck, FlaskConical, Loader2, QrCode } from "lucide-react";
 import { api, errorText, formatVnd } from "@/features/dashboard/api";
-import { ADDON_GROUP, addonLabel, type Addon, type AddonCheckout } from "@/features/dashboard/addons";
+import { ADDON_GROUP, addonLabel, isUpgrade, type Addon, type AddonCheckout } from "@/features/dashboard/addons";
 import { InfoRow } from "@/features/dashboard/components/CheckoutModal";
 import { Callout, ErrorState } from "@/features/dashboard/ui";
 import { legalHref } from "@/features/legal/links";
@@ -14,14 +14,18 @@ const POLL_MS = 4000;
 interface AddonCheckoutModalProps {
   /** Add-on muốn mua; null = đóng */
   addon: Addon | null;
+  /** Nâng cấp lẻ: video / màn hình LED được nâng cấp */
+  target?: { id: string; title: string } | null;
   onClose: () => void;
   /** Thanh toán xong (đã cộng hạn mức) */
   onPaid: (order: AddonCheckout) => void;
 }
 
 /** Kết quả sau khi mua, theo loại Add-on */
-const paidText = (order: AddonCheckout) =>
-  order.kind === "MONTHS"
+const paidText = (order: AddonCheckout, targetTitle?: string) =>
+  isUpgrade(order.kind)
+    ? `${targetTitle ? `"${targetTitle}"` : "Bản này"} không còn tính vào hạn mức ${ADDON_GROUP[order.kind].unit} của gói.`
+    : order.kind === "MONTHS"
     ? `Gói trả phí đang dùng và các thiệp đã đăng được cộng thêm ${order.amount} tháng.`
     : `Đã cộng ${addonLabel(order)} vào tài khoản, dùng được ngay.`;
 
@@ -29,7 +33,7 @@ const paidText = (order: AddonCheckout) =>
  * Thanh toán Add-on bằng chuyển khoản, cùng luồng với mua gói: tạo đơn → QR VietQR + nội dung chuyển khoản
  * → hỏi trạng thái mỗi vài giây tới khi ngân hàng xác nhận.
  */
-export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModalProps) {
+export function AddonCheckoutModal({ addon, target, onClose, onPaid }: AddonCheckoutModalProps) {
   const { message, modal } = App.useApp();
   const [order, setOrder] = useState<AddonCheckout | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,8 +43,8 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
 
   // Tạo đơn; state chỉ đổi trong callback của promise, sau khi API trả về
   const requestOrder = useCallback(
-    (target: Addon) =>
-      api<AddonCheckout>("/addons/checkout", { method: "POST", body: JSON.stringify({ addonId: target.id }) })
+    (item: Addon, ledScreenId?: string) =>
+      api<AddonCheckout>("/addons/checkout", { method: "POST", body: JSON.stringify({ addonId: item.id, ledScreenId }) })
         .then(
           (created) => setOrder(created),
           (err) => setError(errorText(err, "Không tạo được đơn thanh toán, hãy thử lại.")),
@@ -49,11 +53,12 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
     [],
   );
 
-  const create = (target: Addon) => {
+  const targetId = target?.id;
+  const create = (item: Addon) => {
     setCreating(true);
     setError(null);
     setOrder(null);
-    void requestOrder(target);
+    void requestOrder(item, targetId);
   };
 
   // Đổi Add-on (hoặc đóng hộp): xoá đơn cũ ngay khi render, effect bên dưới tạo đơn mới
@@ -66,8 +71,8 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
   }
 
   useEffect(() => {
-    if (addon) void requestOrder(addon);
-  }, [addon, requestOrder]);
+    if (addon) void requestOrder(addon, targetId);
+  }, [addon, targetId, requestOrder]);
 
   const paid = order?.paymentStatus === "PAID";
   const pending = order?.paymentStatus === "PENDING";
@@ -106,7 +111,7 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
     if (!order) return;
     modal.confirm({
       title: "Huỷ đơn thanh toán?",
-      content: "Nếu bạn đã chuyển khoản, đừng huỷ: hệ thống sẽ tự cộng hạn mức khi nhận được tiền.",
+      content: "Nếu bạn đã chuyển khoản, đừng huỷ: hệ thống sẽ tự xác nhận khi nhận được tiền.",
       okText: "Huỷ đơn",
       okButtonProps: { danger: true },
       cancelText: "Quay lại",
@@ -126,7 +131,14 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
   };
 
   const item = order ?? addon;
-  const title = paid ? "Thanh toán thành công" : item ? `Mua thêm ${addonLabel(item)}` : "Mua thêm";
+  const upgrade = Boolean(item && isUpgrade(item.kind));
+  const title = paid
+    ? "Thanh toán thành công"
+    : !item
+      ? "Mua thêm"
+      : upgrade
+        ? `Nâng cấp ${ADDON_GROUP[item.kind].unit}${target ? ` "${target.title}"` : ""}`
+        : `Mua thêm ${addonLabel(item)}`;
 
   return (
     <Modal title={title} open={Boolean(addon)} onCancel={onClose} footer={null} centered width={720} destroyOnHidden>
@@ -142,8 +154,8 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
           <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-link">
             <CircleCheck size={30} />
           </span>
-          <h3 className="mt-4 mb-1 text-lg font-semibold text-ink">Đã mua {addonLabel(order)}</h3>
-          <p className="m-0 max-w-md text-sm text-ink-2">{paidText(order)}</p>
+          <h3 className="mt-4 mb-1 text-lg font-semibold text-ink">{upgrade ? `Đã nâng cấp ${ADDON_GROUP[order.kind].unit}` : `Đã mua ${addonLabel(order)}`}</h3>
+          <p className="m-0 max-w-md text-sm text-ink-2">{paidText(order, target?.title)}</p>
           <Button type="primary" shape="round" className="mt-6!" onClick={onClose}>
             Xong
           </Button>
@@ -172,7 +184,7 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
                 <div className="text-[13px] text-ink-3">Số tiền cần thanh toán</div>
                 <div className="mt-0.5 text-[26px] font-semibold leading-8 text-ink tabular-nums">{formatVnd(order.price)}</div>
                 <div className="mt-0.5 text-[13px] text-ink-2">
-                  {ADDON_GROUP[order.kind].title} · {addonLabel(order)}
+                  {upgrade ? addonLabel(order) : `${ADDON_GROUP[order.kind].title} · ${addonLabel(order)}`}
                 </div>
               </div>
 
@@ -192,7 +204,7 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
 
           <div className="mt-4">
             <Callout>
-              Ghi đúng nội dung <span className="font-semibold">{order.paymentCode}</span> để hạn mức được cộng tự động.
+              Ghi đúng nội dung <span className="font-semibold">{order.paymentCode}</span> để {upgrade ? "bản này được nâng cấp" : "hạn mức được cộng"} tự động.
               Đơn giữ trong 24 giờ.
             </Callout>
             <p className="mt-2 mb-0 text-xs leading-5 text-ink-3">
@@ -225,7 +237,7 @@ export function AddonCheckoutModal({ addon, onClose, onPaid }: AddonCheckoutModa
                 type="primary"
                 shape="round"
                 onClick={() => {
-                  message.info("Hạn mức sẽ tự cộng khi Wedify nhận được tiền. Theo dõi ở tab Lịch sử của trang Gói dịch vụ.");
+                  message.info("Đơn tự xác nhận khi Wedify nhận được tiền. Theo dõi ở tab Lịch sử của trang Gói dịch vụ.");
                   onClose();
                 }}
               >

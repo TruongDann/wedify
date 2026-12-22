@@ -47,7 +47,7 @@ quản lý phiên đăng nhập, xoá tài khoản, trang quản trị.
 | 16 | Thiệp thực tế (showcase thiệp khách đồng ý công khai) | Không có | Thấp |
 | 17 | Trang pháp lý (điều khoản, bảo mật, thanh toán, hoàn tiền, khiếu nại, thông tin doanh nghiệp) | Không có — **cần trước khi thu tiền thật** | Cao |
 | 18 | Ẩn "Made with …" là một công tắc trong cài đặt hiển thị | **Đã làm 2026-12-18**: công tắc "Ẩn logo Wedify" (Cài đặt thiệp → Hiển thị, `canvasSettings.viewer.hideBranding`), khoá khi gói chưa có `hasWatermarkRemoval`; `GET /invitations/by-slug/:slug` trả `hideBranding` đã kiểm tra gói còn hạn của chủ thiệp | Thấp |
-| 19 | Video dạm ngõ (video 16:9, 20 giây, lặp trên TV; 3 bản miễn phí) | Menu "Sắp có" | Sản phẩm mới |
+| 19 | Video dạm ngõ (video 16:9, 20 giây, lặp trên TV; 3 bản miễn phí) | Đã có (đợt đầu, xem giai đoạn 4) | Sản phẩm mới |
 | 20 | Màn hình LED tiệc cưới (phông nền động có tên, khớp tỉ lệ màn LED) | Đã có (đợt đầu, xem giai đoạn 4) | Sản phẩm mới |
 | 21 | Website đặc biệt (trang tương tác: sinh nhật thổi nến, thư xin lỗi, trò chơi tỏ tình…) | Menu "Sắp có" | Sản phẩm mới |
 | 22 | Chương trình đối tác cho studio (quản lý thiệp nhiều khách, branding riêng, bàn giao) | Chỉ có API affiliate (giới thiệu) | Sản phẩm mới |
@@ -138,6 +138,12 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 
 > Tiến độ 2026-12-21: xong **Màn hình LED** (#20), đợt đầu. Bảng `led_screens` (tiêu đề, tỉ lệ 16:9 / 21:9 / 32:9 / tuỳ chỉnh, độ phân giải 320–15360 × 120–8640px, phông nền, nội dung JSON), API `GET/POST /led-screens`, `GET/PUT/DELETE /led-screens/:id`, `GET /led-screens/:id/display` công khai (không trả `userId`); tối đa 20 màn hình mỗi tài khoản; màn hình mới lấy sẵn tên và ngày từ hồ sơ cưới. Dashboard `/dashboard/led` (lưới thumbnail, nhân bản, sao chép link, xoá) và `/dashboard/led/[id]` (xem trước trực tiếp đúng tỉ lệ, 9 phông nền vẽ bằng canvas 2D theo các màn LED tiệc cưới phổ biến trên Pinterest: Sân khấu bạc và Kim tuyến vàng (đèn chiếu, kim tuyến rơi, sàn hạt sáng), Rèm đèn, Trời sao, Ngân hà, Hoàng hôn, Rèm nhung (rèm đỏ, diềm, đèn chùm), Lụa đỏ, Hoa rơi; 3 bố cục chữ: viết tay, chữ lồng (hai chữ cái đầu trong vòng tròn, tự lấy từ tên gọi hoặc tự đặt), chữ in có chân; dòng trên / tên / ngày / dòng dưới, màu chữ, màu nhấn, cỡ chữ). Màn hình mới mặc định nền Kim tuyến vàng. Trang trình chiếu `/led/[id]` không cần đăng nhập: nền đen từ lần vẽ đầu, giữ tỉ lệ, phím F / nhấp đúp để toàn màn hình, ẩn nút và con trỏ khi đứng yên, giữ màn hình sáng (Wake Lock), tự cập nhật sau 20 giây khi chủ thiệp sửa. Chữ dùng đơn vị container nên khung xem trước và vách LED 4K giống hệt nhau; canvas giới hạn ~4K điểm ảnh để máy yếu vẫn mượt. Đợt 2 (cùng ngày): phông nền ảnh phía sau chữ. Thư viện 12 ảnh vẽ minh hoạ pastel (cổng hoa hồng, cột trắng trên mây, vòm vườn, mây hồng, bục hồng, ban công mây, đồng hoa hoàng hôn, lối vòm sương, nhà kính hoa cúc, vườn đào bên hồ, sân khấu mây vàng, rừng cột đá) tạo bằng ChatGPT, 1920×1080 WebP ở `public/assets/images/led/` kèm ảnh nhỏ 480×270 ở `thumbs/`; mỗi ảnh có sẵn vị trí, độ rộng, cỡ chữ và màu chữ đậm đặt vào khoảng trống của ảnh (lòng vòm, khoảng trời). Người dùng tải ảnh nền của mình (`/uploads/photos`, tối đa 10MB). Vị trí chữ: kéo khối chữ trên khung xem trước (hít về giữa), thanh trượt ngang / dọc / độ rộng, nút "Về giữa"; khung sau chữ (không / nền sáng / nền tối, mờ kính); hiệu ứng động phủ lên ảnh (kim tuyến, cánh hoa, đốm sáng, không); thanh trượt điểm lấy nét ảnh khi màn LED rộng hơn ảnh. Các trường mới nằm trong `content` JSON nên không cần migration; nội dung cũ tự nhận mặc định. Chưa có: giới hạn theo gói, ảnh minh hoạ `led-screen` cho trạng thái trống, video nền, nhạc nền, trình chiếu nhiều cảnh luân phiên.
 
+> Tiến độ 2026-12-22: xong **Video dạm ngõ** (#19), đợt đầu. Thêm cột `led_screens.kind` (`led` / `video`), dùng chung API và trình sửa với Màn hình LED; dashboard `/dashboard/videos`, tối đa 20 video mỗi tài khoản. Bốn cảnh truyền thống vẽ bằng canvas, dùng được cho cả LED: Song hỷ, Đầm sen, Hoa đào, Đèn lồng. Xuất MP4 H.264 20 giây, 30 hình/giây, Full HD hoặc 4K ngay trong trình duyệt bằng WebCodecs (thay cho `MediaRecorder` để không rớt khung và lặp liền mạch). Chưa làm: giới hạn 3 bản miễn phí theo gói, nhạc trong video, cảnh long phụng, render ở server cho trình duyệt không có WebCodecs.
+>
+> Tiến độ 2026-12-22 (đợt 2 của #19 và #20): hạn mức 3 video và 3 màn hình cho gói Free, 20 mỗi loại cho gói trả phí (`GET /led-screens/quota?kind=`, chặn khi tạo; bản đã có vẫn dùng được). Trình sửa có tab **Mẫu** (`ledTemplates.ts`: nền + màu + bố cục, giữ tên và ngày), dòng ngày âm lịch tự tính (`src/utils/lunarDate.ts`, múi giờ GMT+7), chữ mẫu nhà trai / nhà gái; màn hình LED thêm tỉ lệ 4:3, 9:16, 3:4. Hai trang giới thiệu công khai `/video-dam-ngo` và `/man-hinh-led-dam-cuoi` (`LedLanding`), "Dùng mẫu" mở dashboard với `?template=`. Ảnh `video-engagement`, `led-screen` đã có.
+
+> Tiến độ 2026-12-22 (đợt 3 của #19 và #20): màn hình LED có **nhiều trang tự chuyển cảnh** (tối đa 8, mỗi trang nền / màu / hiệu ứng / chữ riêng, 3 – 30 giây, chuyển kiểu mờ dần / trượt / phóng / không; trang đầu là chính màn hình, các trang sau ở `content.pages`, đọc và sửa qua `ledPages.ts`). **Tải MP4 cho LED**: đúng độ phân giải màn hình (cạnh dài tối đa 3840 px), đủ các trang và chuyển cảnh, có cả hiệu ứng hạt tsParticles. **Nâng cấp lẻ** từng video / màn hình: Add-on `VIDEO_UPGRADE`, `LED_UPGRADE` (29.000đ, sửa giá ở bảng `addons`), bản đã nâng cấp (`led_screens.upgradedAt`) không tính vào hạn mức gói. Chưa làm: nhạc và hiệu ứng xuất hiện của chữ trong file MP4.
+
 ---
 
 ## 4. Thứ tự đề xuất
@@ -184,8 +190,8 @@ Mọi prompt bắt đầu bằng phần phong cách chung để đồng bộ v�
 | `addon-photos` | Xấp ảnh polaroid với dấu cộng | Add-on ảnh |
 | `addon-time` | Đồng hồ cát có trái tim | Add-on thời hạn |
 | `addon-credits` | Ngôi sao lấp lánh / chip AI có tia sáng | Add-on credit, trang Credit AI |
-| `video-engagement` | TV nhỏ chiếu hoa sen và chữ hỷ | Video dạm ngõ – trống, thẻ menu |
-| `led-screen` | Màn hình sân khấu với sao rơi | Màn hình LED – trống |
+| `video-engagement` | TV nhỏ chiếu hoa sen và chữ hỷ | Video dạm ngõ – trống, trang giới thiệu, trang chủ (đã có) |
+| `led-screen` | Màn hình sân khấu với sao rơi | Màn hình LED – trống, trang giới thiệu, trang chủ (đã có) |
 | `special-website` | Trình duyệt mở có bánh sinh nhật / trái tim | Website đặc biệt – trống |
 | `partner-studio` | Máy ảnh + cặp hồ sơ | Đối tác |
 

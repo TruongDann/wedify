@@ -164,6 +164,22 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           cta: "Quản lý khách",
           href: isLoggedIn ? "/dashboard/invitations" : "/register",
         },
+        {
+          title: "Video dạm ngõ",
+          description: "Video nền song hỷ, đầm sen, hoa đào có tên hai bạn, tải về chiếu trên TV.",
+          img: `${IMG}/dashboard/video-engagement.webp`,
+          bg: "bg-primary-soft",
+          cta: "Xem mẫu video",
+          href: "/video-dam-ngo",
+        },
+        {
+          title: "Màn hình LED",
+          description: "Tên cô dâu chú rể trên màn sân khấu với pháo hoa, tim bay và danh sách nhạc.",
+          img: `${IMG}/dashboard/led-screen.webp`,
+          bg: "bg-lavender/30",
+          cta: "Xem mẫu màn hình",
+          href: "/man-hinh-led-dam-cuoi",
+        },
       ].map((card) => (
         <div key={card.title} className={`flex items-center gap-4 overflow-hidden rounded-[28px] p-7 ${card.bg}`}>
           <div className="min-w-0 flex-1">
@@ -207,7 +223,12 @@ export const HomeHosting: React.FC = () => (
 
 /* ------------------------------------------------------------------ Câu hỏi thường gặp */
 
-const FAQ = [
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
+const FAQ: FaqItem[] = [
   {
     q: "Wedify là gì?",
     a: "Wedify là công cụ tạo thiệp cưới online: chọn mẫu hoặc tự thiết kế, gửi link cho khách, nhận xác nhận tham dự, lời chúc và quà mừng ở một nơi.",
@@ -230,7 +251,7 @@ const FAQ = [
   },
 ];
 
-export const HomeFaq: React.FC = () => (
+export const HomeFaq: React.FC<{ items?: FaqItem[] }> = ({ items = FAQ }) => (
   <section id="faq" className={`scroll-mt-28 ${container} ${sectionY}`}>
     <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr]">
       <div>
@@ -252,7 +273,7 @@ export const HomeFaq: React.FC = () => (
         defaultActiveKey="0"
         expandIconPlacement="end"
         className="bg-transparent!"
-        items={FAQ.map((item, i) => ({
+        items={items.map((item, i) => ({
           key: String(i),
           label: <span className="text-[15px] font-semibold text-ink">{item.q}</span>,
           children: <p className="m-0 text-sm leading-6 text-ink-2">{item.a}</p>,
@@ -303,6 +324,8 @@ const FOOTER_COLUMNS = [
     links: [
       { label: "Mẫu thiệp online", href: "/templates" },
       { label: "Trình thiết kế thiệp", href: "/editor" },
+      { label: "Video dạm ngõ", href: "/video-dam-ngo" },
+      { label: "Màn hình LED đám cưới", href: "/man-hinh-led-dam-cuoi" },
       { label: "Thiệp của tôi", href: "/dashboard/invitations" },
       { label: "Xác nhận tham dự (RSVP)", href: "/dashboard/rsvp" },
       { label: "Sổ lời chúc", href: "/dashboard/wishes" },

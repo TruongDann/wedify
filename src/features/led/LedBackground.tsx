@@ -3,6 +3,8 @@
 import React, { useEffect, useRef } from "react";
 import type { LedTheme } from "./led";
 import type { Led3DTheme } from "./LedScene3D";
+import { TAU, glowSprite, rand, random, seededScene, type Scene } from "./sceneKit";
+import { lanternScene, lotusScene, peachScene, songhyScene } from "./ledTraditionalScenes";
 
 /** Nền vẽ bằng canvas 2D (nền 3D nằm ở LedScene3D) */
 export type LedCanvasTheme = Exclude<LedTheme, Led3DTheme>;
@@ -11,14 +13,6 @@ export type LedCanvasEffect = "sparkle" | "petals" | "bokeh";
 
 // Phông nền động của màn hình LED, vẽ bằng canvas 2D. Mỗi cảnh tự dựng lại hạt khi đổi kích thước;
 // đơn vị `u` = cạnh ngắn / 1080 nên cảnh trông giống nhau từ khung xem trước nhỏ tới vách LED 4K.
-
-interface Scene {
-  resize(width: number, height: number): void;
-  draw(ctx: CanvasRenderingContext2D, time: number, dt: number): void;
-}
-
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const TAU = Math.PI * 2;
 
 /** Trời đêm: sao nhấp nháy + sao băng thỉnh thoảng vụt qua. */
 const starsScene = (): Scene => {
@@ -35,10 +29,10 @@ const starsScene = (): Scene => {
       u = Math.min(w, h) / 1080;
       const count = Math.min(700, Math.round((w * h) / (2600 * u * u)));
       stars = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(0.6, 2.2) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
         speed: rand(0.6, 2.2),
       }));
       meteors = [];
@@ -117,14 +111,14 @@ const galaxyScene = (): Scene => {
       const maxR = Math.hypot(w, h) * 0.55;
       const count = Math.min(900, Math.round((w * h) / (2200 * u * u)));
       dust = Array.from({ length: count }, () => {
-        const arm = Math.floor(Math.random() * 3);
-        const r = Math.pow(Math.random(), 1.4) * maxR;
+        const arm = Math.floor(random() * 3);
+        const r = Math.pow(random(), 1.4) * maxR;
         return {
           r,
           a: arm * (TAU / 3) + r / (380 * u) + rand(-0.35, 0.35),
           size: rand(0.5, 1.9) * u,
           speed: 0.02 + 18 / (r / u + 120),
-          tint: Math.random() < 0.7 ? "255,255,255" : Math.random() < 0.5 ? "214,190,255" : "180,215,255",
+          tint: random() < 0.7 ? "255,255,255" : random() < 0.5 ? "214,190,255" : "180,215,255",
         };
       });
     },
@@ -176,11 +170,11 @@ const silkScene = (): Scene => {
       u = Math.min(w, h) / 1080;
       const count = Math.min(160, Math.round((w * h) / (16000 * u * u)));
       glitter = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(0.8, 2.4) * u,
         vy: rand(10, 35) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
       }));
     },
     draw(ctx, t, dt) {
@@ -222,7 +216,7 @@ const silkScene = (): Scene => {
         g.y -= g.vy * dt;
         if (g.y < -5) {
           g.y = h + 5;
-          g.x = Math.random() * w;
+          g.x = random() * w;
         }
         ctx.fillStyle = `rgba(255,214,140,${0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2 + g.phase))})`;
         ctx.beginPath();
@@ -256,17 +250,17 @@ const petalsScene = (withBackground = true) => (): Scene => {
   }> = [];
   let bokeh: Array<{ x: number; y: number; r: number; phase: number }> = [];
   const makePetal = (y: number) => ({
-    x0: Math.random() * w,
+    x0: random() * w,
     y,
     size: rand(10, 22) * u,
-    rot: Math.random() * TAU,
+    rot: random() * TAU,
     spin: rand(-1.2, 1.2),
     flip: rand(0.8, 2.2),
     vy: rand(40, 90) * u,
     sway: rand(20, 60) * u,
     swayK: rand(0.4, 1.1),
-    phase: Math.random() * TAU,
-    color: colors[Math.floor(Math.random() * colors.length)],
+    phase: random() * TAU,
+    color: colors[Math.floor(random() * colors.length)],
   });
   return {
     resize(width, height) {
@@ -274,12 +268,12 @@ const petalsScene = (withBackground = true) => (): Scene => {
       h = height;
       u = Math.min(w, h) / 1080;
       const count = Math.min(140, Math.round((w * h) / (26000 * u * u)));
-      petals = Array.from({ length: count }, () => makePetal(Math.random() * h));
+      petals = Array.from({ length: count }, () => makePetal(random() * h));
       bokeh = Array.from({ length: 10 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(80, 220) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
       }));
     },
     draw(ctx, t, dt) {
@@ -320,21 +314,6 @@ const petalsScene = (withBackground = true) => (): Scene => {
   };
 };
 
-/** Đốm sáng mềm vẽ sẵn một lần rồi drawImage cho từng hạt: nhanh hơn nhiều so với tạo gradient mỗi hạt mỗi khung. */
-const glowSprite = (rgb: string, size = 64) => {
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, `rgba(${rgb},1)`);
-  g.addColorStop(0.22, `rgba(${rgb},0.6)`);
-  g.addColorStop(1, `rgba(${rgb},0)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  return canvas;
-};
-
 interface StagePalette {
   top: string;
   bottom: string;
@@ -363,23 +342,23 @@ const stageScene = (pal: StagePalette) => (): Scene => {
       sprite ??= glowSprite(pal.dust);
       const dustCount = Math.min(520, Math.round((w * h) / (4200 * u * u)));
       dust = Array.from({ length: dustCount }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         vy: rand(16, 60) * u,
         vx: rand(-5, 5) * u,
         r: rand(0.6, 2.1) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
         tw: rand(1, 3.2),
       }));
       const floorCount = Math.min(800, Math.round(w / (2 * u)));
       floor = Array.from({ length: floorCount }, () => {
-        const a = Math.random() * TAU;
-        const d = Math.sqrt(Math.random());
+        const a = random() * TAU;
+        const d = Math.sqrt(random());
         return {
           x: w / 2 + Math.cos(a) * d * w * 0.5,
           y: h * 0.94 + Math.sin(a) * d * h * 0.07,
           r: rand(0.5, 1.9) * u,
-          phase: Math.random() * TAU,
+          phase: random() * TAU,
           base: 1 - d * 0.7,
         };
       });
@@ -441,7 +420,7 @@ const stageScene = (pal: StagePalette) => (): Scene => {
           p.x += p.vx * dt;
           if (p.y > h * 0.96) {
             p.y = -5;
-            p.x = Math.random() * w;
+            p.x = random() * w;
           }
           ctx.globalAlpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * p.tw + p.phase));
           ctx.drawImage(sprite, p.x - p.r * 2.5, p.y - p.r * 2.5, p.r * 5, p.r * 5);
@@ -475,15 +454,15 @@ const curtainScene = (): Scene => {
         const len = Math.min(h * 0.85, h * rand(0.08, 0.4) * (0.5 + 1.1 * edge * edge));
         const bulbs: Array<{ d: number; r: number; phase: number }> = [];
         for (let d = rand(6, 20) * u; d < len; d += rand(18, 30) * u) {
-          bulbs.push({ d, r: rand(1.1, 2.5) * u, phase: Math.random() * TAU });
+          bulbs.push({ d, r: rand(1.1, 2.5) * u, phase: random() * TAU });
         }
-        return { x, len, phase: Math.random() * TAU, bulbs };
+        return { x, len, phase: random() * TAU, bulbs };
       });
       bokeh = Array.from({ length: 14 }, () => ({
-        x: Math.random() * w,
+        x: random() * w,
         y: h * rand(0.6, 1),
         r: rand(30, 95) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
         vx: rand(-8, 8) * u,
       }));
     },
@@ -565,24 +544,24 @@ const duskScene = (): Scene => {
       cloudImg ??= makeCloud();
       sprite ??= glowSprite("255,200,150");
       clouds = Array.from({ length: 8 }, () => ({
-        x: Math.random() * w,
+        x: random() * w,
         y: h * rand(0.08, 0.62),
         cw: Math.max(w, h) * rand(0.3, 0.6),
         speed: rand(5, 14) * u,
         alpha: rand(0.3, 0.65),
       }));
       orbs = Array.from({ length: 40 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(2, 5) * u,
         vy: rand(8, 22) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
       }));
       stars = Array.from({ length: 110 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h * 0.38,
+        x: random() * w,
+        y: random() * h * 0.38,
         r: rand(0.5, 1.5) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
       }));
     },
     draw(ctx, t, dt) {
@@ -620,7 +599,7 @@ const duskScene = (): Scene => {
           o.y -= o.vy * dt;
           if (o.y < -10) {
             o.y = h + 10;
-            o.x = Math.random() * w;
+            o.x = random() * w;
           }
           ctx.globalAlpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.2 + o.phase));
           ctx.drawImage(sprite, o.x + Math.sin(t * 0.6 + o.phase) * 10 * u - o.r * 3, o.y - o.r * 3, o.r * 6, o.r * 6);
@@ -725,11 +704,11 @@ const velvetScene = (): Scene => {
       u = Math.min(w, h) / 1080;
       sprite ??= glowSprite("255,214,150");
       sparks = Array.from({ length: Math.min(160, Math.round((w * h) / (14000 * u * u))) }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(0.8, 2.2) * u,
         vy: rand(6, 22) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
       }));
       const ratio = w / h;
       // Đèn chùm dạt ra hai bên, chừa khoảng giữa cho chữ
@@ -752,7 +731,7 @@ const velvetScene = (): Scene => {
           p.y -= p.vy * dt;
           if (p.y < -5) {
             p.y = h + 5;
-            p.x = Math.random() * w;
+            p.x = random() * w;
           }
           ctx.globalAlpha = 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + p.phase));
           ctx.drawImage(sprite, p.x - p.r * 3, p.y - p.r * 3, p.r * 6, p.r * 6);
@@ -810,11 +789,11 @@ const sparkleEffect = (): Scene => {
       u = Math.min(w, h) / 1080;
       sprite ??= glowSprite("255,236,190");
       dots = Array.from({ length: Math.min(260, Math.round((w * h) / (9000 * u * u))) }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         vy: rand(10, 40) * u,
         r: rand(0.8, 2.6) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
         tw: rand(1.2, 3),
       }));
     },
@@ -826,7 +805,7 @@ const sparkleEffect = (): Scene => {
         d.y += d.vy * dt;
         if (d.y > h + 5) {
           d.y = -5;
-          d.x = Math.random() * w;
+          d.x = random() * w;
         }
         ctx.globalAlpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * d.tw + d.phase));
         ctx.drawImage(sprite, d.x - d.r * 3, d.y - d.r * 3, d.r * 6, d.r * 6);
@@ -851,11 +830,11 @@ const bokehEffect = (): Scene => {
       u = Math.min(w, h) / 1080;
       sprite ??= glowSprite("255,246,235");
       orbs = Array.from({ length: 34 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
+        x: random() * w,
+        y: random() * h,
         r: rand(8, 46) * u,
         vy: rand(6, 18) * u,
-        phase: Math.random() * TAU,
+        phase: random() * TAU,
         alpha: rand(0.12, 0.35),
       }));
     },
@@ -867,7 +846,7 @@ const bokehEffect = (): Scene => {
         o.y -= o.vy * dt;
         if (o.y < -o.r) {
           o.y = h + o.r;
-          o.x = Math.random() * w;
+          o.x = random() * w;
         }
         ctx.globalAlpha = o.alpha * (0.6 + 0.4 * Math.sin(t * 0.7 + o.phase));
         ctx.drawImage(sprite, o.x + Math.sin(t * 0.4 + o.phase) * 14 * u - o.r, o.y - o.r, o.r * 2, o.r * 2);
@@ -894,7 +873,15 @@ const SCENES: Record<LedCanvasTheme, () => Scene> = {
   galaxy: galaxyScene,
   silk: silkScene,
   petals: petalsScene(true),
+  songhy: songhyScene,
+  lotus: lotusScene,
+  peach: peachScene,
+  lantern: lanternScene,
 };
+
+/** Cảnh vẽ lặp lại được từ một seed (xuất video): nền động, hoặc hiệu ứng trong suốt phủ lên ảnh nền */
+export const createLedScene = (source: { theme: LedCanvasTheme } | { effect: LedCanvasEffect }, seed: number): Scene =>
+  seededScene("effect" in source ? EFFECTS[source.effect] : SCENES[source.theme], seed);
 
 /** Giới hạn số điểm ảnh của canvas (~4K) để vách LED lớn vẫn chạy mượt. */
 const MAX_PIXELS = 3840 * 2160;
