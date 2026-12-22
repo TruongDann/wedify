@@ -100,6 +100,10 @@ Khoảng cách: lề trong panel `px-4`; khoảng giữa các khối `gap-2` / `
 Dùng lại cái có sẵn trước khi tự viết.
 
 **Ant Design** (đã theme sẵn): `Button`, `Input`, `Select`, `Slider`, `Switch`, `Segmented`, `Tooltip`, `Dropdown`, `Modal`, `ColorPicker`, `InputNumber`.
+
+Popup của antd dùng `src/vendor/rc-portal.tsx` thay cho `@rc-component/portal` (alias trong `next.config.ts`): bản gốc vẽ lại
+không dứt khi kéo thanh trượt và làm sập trang. Đặt `<App>` ngoài trang sửa, không đặt trong component vẽ lại theo từng lần chỉnh.
+
 - Nút chính: `<Button type="primary">`; nút phụ: `<Button>`; nút chữ: `type="text"`. Cao mặc định 36px (`controlHeight`).
 - Thông báo: `const { message } = App.useApp()` (trang nằm trong `<App>`), hoặc `message.useMessage()` + `contextHolder` ở trang chưa có `<App>`. Không dùng `window.alert`.
 
