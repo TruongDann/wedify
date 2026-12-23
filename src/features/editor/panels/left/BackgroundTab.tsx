@@ -5,6 +5,7 @@ import { ImagePlus, Pipette, X } from "lucide-react";
 import { Popover, Upload } from "antd";
 import { HexColorPicker, HexColorInput } from "react-colorful";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
 import { COLOR_PALETTE, GRADIENT_PALETTE } from "@/constants/colors";
 import { STOCK_IMAGES, stockThumb } from "@/constants/assets";
 import { PanelTabs, SectionTitle, Tile } from "./ui";
@@ -32,6 +33,7 @@ export const BackgroundTab: React.FC = () => {
   const [bgSubTab, setBgSubTab] = useState<"color" | "image" | "video">("color");
 
   const bgColor = canvasSettings.backgroundColor || "#FFFFFF";
+  const fitsQuota = useImageQuotaGuard();
   const bgImage = canvasSettings.backgroundImage;
   const isGradient = bgColor.startsWith("linear-gradient");
   const pickerColor =
@@ -44,7 +46,9 @@ export const BackgroundTab: React.FC = () => {
   const handleBackgroundUpload = (file: File) => {
     const reader = new FileReader();
     reader.onload = (e) => {
-      setCanvasSettings({ backgroundImage: e.target?.result as string });
+      const backgroundImage = e.target?.result as string;
+      if (!fitsQuota((c) => [c.elements, { ...c.canvasSettings, backgroundImage }])) return;
+      setCanvasSettings({ backgroundImage });
     };
     reader.readAsDataURL(file);
     return false;

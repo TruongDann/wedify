@@ -23,6 +23,7 @@ import {
 import { SlidersHorizontal } from "lucide-react";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
 import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
+import { loadImageQuota, useImageQuotaGuard, useLoadImageQuota } from "@/features/editor/hooks/useImageQuota";
 import { useIsClient } from "@/hooks/useIsClient";
 import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
@@ -119,6 +120,7 @@ const EditorPage: React.FC = () => {
   }, [setViewOption]);
 
   const { status: saveStatus, flush } = useDraftAutosave();
+  const fitsImageQuota = useImageQuotaGuard();
 
   // Người dùng đã tự thu phóng thì thôi tự canh vừa khung
   const userZoomedRef = useRef(false);
@@ -210,6 +212,7 @@ const EditorPage: React.FC = () => {
     const id = readSavedInvitationId();
     if (id) setInvitationId(id);
   }
+  useLoadImageQuota(invitationId);
   useEffect(() => {
     const id = readSavedInvitationId();
     if (!id) return;
@@ -388,6 +391,7 @@ const EditorPage: React.FC = () => {
       const reader = new FileReader();
       reader.onload = () => {
         const src = reader.result as string;
+        if (!fitsImageQuota((content) => [content, src])) return;
         const img = new Image();
         img.onload = () => {
           const { canvasSettings: canvas } = useEditorStore.getState();
@@ -416,7 +420,7 @@ const EditorPage: React.FC = () => {
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("paste", handlePaste);
     };
-  }, []);
+  }, [fitsImageQuota]);
 
   // Panel trái/phải trượt gọn lại khi xem trước
   const panelSlide =
@@ -482,7 +486,10 @@ const EditorPage: React.FC = () => {
         invitationId={invitationId}
         existingProfile={existingProfile}
         initialEventDate={existingEventDate}
-        onSaved={(id) => setInvitationId(id)}
+        onSaved={(id) => {
+          setInvitationId(id);
+          void loadImageQuota(id);
+        }}
       />
 
       {/* Body */}
