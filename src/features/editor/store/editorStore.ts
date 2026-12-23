@@ -118,7 +118,7 @@ interface EditorStore {
 // =============================================================================
 // Default Values
 // =============================================================================
-const defaultCanvasSettings: CanvasSettings = {
+export const defaultCanvasSettings: CanvasSettings = {
   width: 600,
   height: 800,
   backgroundColor: "#ffffff",
