@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
 import { uploadEmbeddedMedia, withUploadedMedia } from "@/lib/embeddedMedia";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import type { SavedContent } from "@/features/editor/hooks/useDraftAutosave";
 import type { InvitationProfile } from "@/types/editor";
 
 interface PublishModalProps {
@@ -17,7 +18,8 @@ interface PublishModalProps {
   /** Hồ sơ thiệp đã có (tên, quà mừng, ảnh mở thiệp...) — giữ nguyên khi lưu từ editor. */
   existingProfile: InvitationProfile | null;
   initialEventDate?: string;
-  onSaved: (id: string) => void;
+  /** `content`: nội dung thiệp như máy chủ vừa lưu */
+  onSaved: (id: string, content: SavedContent) => void;
 }
 
 const tomorrow = () => {
@@ -88,15 +90,18 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
       const payload = buildPayload();
       let id = invitationId;
       let slug: string | undefined;
+      let savedContent: SavedContent;
       if (id) {
-        const updated = await userAuth.apiFetch<{ slug?: string }>(`/invitations/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+        const updated = await userAuth.apiFetch<{ slug?: string; contentJson?: SavedContent }>(`/invitations/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
         slug = updated.slug;
+        savedContent = updated.contentJson;
       } else {
-        const created = await userAuth.apiFetch<{ id: string; slug?: string }>("/invitations", { method: "POST", body: JSON.stringify(payload) });
+        const created = await userAuth.apiFetch<{ id: string; slug?: string; contentJson?: SavedContent }>("/invitations", { method: "POST", body: JSON.stringify(payload) });
         id = created.id;
         slug = created.slug;
+        savedContent = created.contentJson;
       }
-      onSaved(id);
+      onSaved(id, savedContent);
 
       if (publish) {
         const published = await userAuth.apiFetch<{ slug?: string }>(`/invitations/${id}/publish`, { method: "POST" });

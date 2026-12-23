@@ -3,6 +3,8 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
 interface PreviewStageProps {
+  /** Thiệp đã lưu đang mở; trống = thiệp mới */
+  cardId?: string | null;
   /** Mức thu phóng của người dùng, nhân thêm vào tỉ lệ vừa khung. */
   zoom: number;
   /** Nút thu phóng, đặt sát cạnh phải khung điện thoại. */
@@ -22,7 +24,8 @@ const STAGE_PADDING = 64;
  * Thiệp chạy thật (trang /preview) trong khung điện thoại.
  * 100% = khung vừa khít chiều cao vùng xem.
  */
-export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl, fullBleed = false }) => {
+export const PreviewStage: React.FC<PreviewStageProps> = ({ cardId, zoom, zoomControl, fullBleed = false }) => {
+  const src = cardId ? `/preview?card=${encodeURIComponent(cardId)}` : "/preview";
   const stageRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
 
@@ -41,7 +44,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl, f
   if (fullBleed) {
     return (
       <div className="editor-stage-in absolute inset-0 bg-renderer-gray">
-        <iframe src="/preview" title="Xem trước thiệp" allow="autoplay" className="block h-full w-full border-0" />
+        <iframe src={src} title="Xem trước thiệp" allow="autoplay" className="block h-full w-full border-0" />
       </div>
     );
   }
@@ -66,7 +69,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl, f
           >
             <div className="h-full w-full overflow-hidden rounded-[38px] bg-renderer-gray">
               <iframe
-                src="/preview"
+                src={src}
                 title="Xem trước thiệp"
                 allow="autoplay"
                 className="block h-full w-full border-0"

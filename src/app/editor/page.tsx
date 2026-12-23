@@ -21,8 +21,8 @@ import {
   type TabKey,
 } from "@/features/editor/components";
 import { SlidersHorizontal } from "lucide-react";
-import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
-import { withoutLostMusic } from "@/lib/embeddedMedia";
+import { useDraftAutosave, type SavedContent } from "@/features/editor/hooks/useDraftAutosave";
+import { OpenCardOverlay } from "@/features/editor/components/OpenCardOverlay";
 import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
 import { loadImageQuota, useImageQuotaGuard, useLoadImageQuota } from "@/features/editor/hooks/useImageQuota";
 import { useIsClient } from "@/hooks/useIsClient";
@@ -32,7 +32,7 @@ import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats"
 import { userAuth } from "@/lib/auth";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import ElementToolbar from "@/features/editor/components/ElementToolbar";
-import type { CanvasSettings, EditorElement, InvitationProfile } from "@/types/editor";
+import type { EditorElement, InvitationProfile } from "@/types/editor";
 
 /** Khóa localStorage nhớ thước kẻ / lưới */
 const VIEW_OPTIONS_KEY = "wedify:editor-view";
@@ -47,11 +47,8 @@ const EditorCanvas = dynamic(() => import("@/features/editor/components/EditorCa
   ),
 });
 
-/** id thiệp đã lưu trên URL (/editor?id=...), chỉ dùng khi đã đăng nhập. */
-const readSavedInvitationId = () => {
-  const id = new URLSearchParams(window.location.search).get("id");
-  return id && userAuth.getAccess() ? id : null;
-};
+/** id thiệp đã lưu trên URL (/editor?id=...) */
+const readSavedInvitationId = () => new URLSearchParams(window.location.search).get("id") || null;
 
 const EditorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("text");
@@ -120,7 +117,32 @@ const EditorPage: React.FC = () => {
     });
   }, [setViewOption]);
 
-  const { status: saveStatus, flush } = useDraftAutosave();
+  // Lưu / xuất bản lên tài khoản (API)
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [invitationId, setInvitationId] = useState<string | null>(null);
+  const [existingProfile, setExistingProfile] = useState<InvitationProfile | null>(null);
+  const [existingEventDate, setExistingEventDate] = useState<string | undefined>();
+
+  // Thiệp đã lưu đang mở qua /editor?id=...; undefined = chưa đọc URL (lần render trước khi hydrate)
+  const isClient = useIsClient();
+  const [openedId, setOpenedId] = useState<string | null | undefined>(undefined);
+  if (isClient && openedId === undefined) {
+    const id = readSavedInvitationId();
+    setOpenedId(id);
+    setInvitationId(id);
+  }
+  useLoadImageQuota(invitationId);
+  const fetchCard = useCallback(async (id: string) => {
+    const invitation = await userAuth.apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: SavedContent }>(
+      `/invitations/${encodeURIComponent(id)}`,
+    );
+    if (invitation.title) setCardTitle(invitation.title);
+    if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
+    setExistingProfile(invitation.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : null);
+    return invitation.contentJson;
+  }, []);
+  const { status: saveStatus, flush, openError, retry, markSaved } = useDraftAutosave(openedId, fetchCard);
+  const openingCard = Boolean(openedId) && saveStatus === "loading";
   const fitsImageQuota = useImageQuotaGuard();
 
   // Người dùng đã tự thu phóng thì thôi tự canh vừa khung
@@ -197,47 +219,6 @@ const EditorPage: React.FC = () => {
     observer.observe(scroller);
     return () => observer.disconnect();
   }, [canvasWidth, rulersOn, toolbarReserve]);
-
-  // Lưu / xuất bản lên tài khoản (API)
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [invitationId, setInvitationId] = useState<string | null>(null);
-  const [existingProfile, setExistingProfile] = useState<InvitationProfile | null>(null);
-  const [existingEventDate, setExistingEventDate] = useState<string | undefined>();
-
-  // Mở thiệp đã lưu: /editor?id=... (chỉ khi đã đăng nhập). Ghi nhận id ngay lần render đầu sau khi hydrate,
-  // effect bên dưới chỉ tải nội dung thiệp.
-  const isClient = useIsClient();
-  const [urlIdChecked, setUrlIdChecked] = useState(false);
-  if (isClient && !urlIdChecked) {
-    setUrlIdChecked(true);
-    const id = readSavedInvitationId();
-    if (id) setInvitationId(id);
-  }
-  useLoadImageQuota(invitationId);
-  useEffect(() => {
-    const id = readSavedInvitationId();
-    if (!id) return;
-    userAuth
-      .apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: { elements?: EditorElement[]; canvasSettings?: Partial<CanvasSettings> } }>(`/invitations/${id}`)
-      .then((invitation) => {
-        if (invitation.title) setCardTitle(invitation.title);
-        if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
-        setExistingProfile(invitation.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : null);
-        const content = invitation.contentJson;
-        if (Array.isArray(content?.elements) && content.elements.length > 0) {
-          useEditorStore.setState({
-            elements: content.elements,
-            canvasSettings: { ...useEditorStore.getState().canvasSettings, ...withoutLostMusic(content.canvasSettings ?? {}), isMusicPlaying: false },
-            selectedElementId: null,
-            selectedElementIds: [],
-            history: [],
-            historyIndex: -1,
-          });
-          useEditorStore.getState().saveHistory();
-        }
-      })
-      .catch(() => undefined);
-  }, []);
 
   // Mở editor từ thư viện mẫu: /editor?template=... — nạp sau khi bản nháp đã khôi phục để không bị ghi đè,
   // rồi bỏ tham số khỏi URL để tải lại trang không nạp mẫu lần nữa.
@@ -469,7 +450,9 @@ const EditorPage: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col h-dvh overflow-hidden bg-white text-ink">
+    <>
+    {openingCard && <OpenCardOverlay error={openError} onRetry={retry} />}
+    <div inert={openingCard} className="flex flex-col h-dvh overflow-hidden bg-white text-ink">
       {/* Header */}
       <EditorHeader
         previewMode={previewMode}
@@ -487,8 +470,9 @@ const EditorPage: React.FC = () => {
         invitationId={invitationId}
         existingProfile={existingProfile}
         initialEventDate={existingEventDate}
-        onSaved={(id) => {
+        onSaved={(id, content) => {
           setInvitationId(id);
+          if (id === openedId) markSaved(content);
           void loadImageQuota(id);
         }}
       />
@@ -549,7 +533,7 @@ const EditorPage: React.FC = () => {
           <div className="relative flex-1 min-h-0">
           {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung. Điện thoại: thiệp chiếm trọn màn hình */}
           {previewMode ? (
-            <PreviewStage zoom={previewZoom} zoomControl={previewZoomControl} fullBleed={isMobile} />
+            <PreviewStage cardId={openedId} zoom={previewZoom} zoomControl={previewZoomControl} fullBleed={isMobile} />
           ) : (
             <>
               {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
@@ -653,6 +637,7 @@ const EditorPage: React.FC = () => {
         )}
       </div>
     </div>
+    </>
   );
 };
 

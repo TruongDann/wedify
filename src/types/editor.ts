@@ -524,6 +524,8 @@ export interface CardDocument {
   canvasSettings: CanvasSettings;
   elements: EditorElement[];
   savedAt: string;
+  /** Bản nháp của thiệp đã lưu: dấu của nội dung trên máy chủ mà bản nháp này sửa tiếp từ đó */
+  base?: string;
 }
 
 export interface HistoryState {
