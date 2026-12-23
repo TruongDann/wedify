@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
-import { CreateLedScreenDto, SaveLedScreenDto } from './dto/led-screen.dto';
+import { CreateLedScreenDto, LedScreensQueryDto, SaveLedScreenDto } from './dto/led-screen.dto';
 import { LedScreensService } from './led-screens.service';
 
 const uuid = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
@@ -15,8 +15,14 @@ export class LedScreensController {
   constructor(private service: LedScreensService) {}
 
   @Get()
-  findMine(@CurrentUser() user: JwtPayload) {
-    return this.service.findMine(user.sub);
+  findMine(@CurrentUser() user: JwtPayload, @Query() query: LedScreensQueryDto) {
+    return this.service.findMine(user.sub, query.kind);
+  }
+
+  // Phai dung truoc @Get(':id')
+  @Get('quota')
+  quota(@CurrentUser() user: JwtPayload, @Query() query: LedScreensQueryDto) {
+    return this.service.quota(user.sub, query.kind);
   }
 
   @Post()

@@ -3,13 +3,23 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Drawer } from "antd";
-import { Mail, Menu, Search, Sparkles } from "lucide-react";
+import { Drawer, Dropdown } from "antd";
+import { ChevronDown, Mail, Menu, Search, Sparkles } from "lucide-react";
+
+/** Menu con của "Sản phẩm" trên thanh ngang; trong menu điện thoại hiện thẳng từng dòng */
+const PRODUCT_LINKS = [
+  { href: "/templates", label: "Thiệp cưới online" },
+  { href: "/video-dam-ngo", label: "Video dạm ngõ" },
+  { href: "/man-hinh-led-dam-cuoi", label: "Màn hình LED đám cưới" },
+  { href: "/#products", label: "Tất cả sản phẩm" },
+];
+
+const PRODUCTS_HREF = "/#products";
 
 const NAV_LINKS = [
   { href: "/templates", label: "Mẫu thiệp" },
   { href: "/editor", label: "Trình thiết kế" },
-  { href: "/#products", label: "Sản phẩm" },
+  { href: PRODUCTS_HREF, label: "Sản phẩm" },
   { href: "/pricing", label: "Bảng giá" },
   { href: "/guides", label: "Hướng dẫn" },
 ];
@@ -103,15 +113,29 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) 
         </Link>
 
         <nav aria-label="Điều hướng chính" className="hidden flex-1 items-center justify-center gap-0.5 lg:flex">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] font-medium text-ink-2! transition-colors hover:bg-primary-soft hover:text-link!"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const item = (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] font-medium text-ink-2! transition-colors hover:bg-primary-soft hover:text-link!"
+              >
+                {link.label}
+                {link.href === PRODUCTS_HREF && <ChevronDown size={15} aria-hidden />}
+              </Link>
+            );
+            return link.href === PRODUCTS_HREF ? (
+              <Dropdown
+                key={link.href}
+                placement="bottom"
+                menu={{ items: PRODUCT_LINKS.map((product) => ({ key: product.href, label: <Link href={product.href}>{product.label}</Link> })) }}
+              >
+                {item}
+              </Dropdown>
+            ) : (
+              item
+            );
+          })}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
@@ -164,7 +188,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) 
           className="mb-4"
         />
         <nav className="flex flex-col gap-1">
-          {NAV_LINKS.map((link) => (
+          {NAV_LINKS.flatMap((link) => (link.href === PRODUCTS_HREF ? PRODUCT_LINKS.slice(1) : [link])).map((link) => (
             <Link
               key={link.href}
               href={link.href}

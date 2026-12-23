@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import type { Container, Engine, ISourceOptions } from "@tsparticles/engine";
 import type { LedParticleEffect } from "./led";
+import { sequence } from "./sceneKit";
 
 // Hiệu ứng hạt của màn hình LED (tsParticles): pháo hoa, tim bay, giấy màu, tuyết, bong bóng, đom đóm.
 // Thư viện chỉ tải khi màn hình có dùng hiệu ứng hạt. Cỡ và tốc độ tính theo `u` = chiều cao / 1080,
@@ -148,13 +149,82 @@ const optionsFor = (effect: LedParticleEffect, accent: string, { u, n }: Scale):
 type BurstContainer = Container;
 
 /** Một chùm pháo hoa một màu ở vị trí ngẫu nhiên (nửa trên khung) */
-const burst = (container: BurstContainer, accent: string) => {
+const burst = (container: BurstContainer, accent: string, random: () => number = Math.random) => {
   const colors = [accent, ...FESTIVE];
-  const color = colors[Math.floor(Math.random() * colors.length)];
+  const color = colors[Math.floor(random() * colors.length)];
   const { width, height } = container.canvas.size;
-  const position = { x: width * (0.12 + Math.random() * 0.76), y: height * (0.12 + Math.random() * 0.42) };
-  const count = 90 + Math.round(Math.random() * 50);
+  const position = { x: width * (0.12 + random() * 0.76), y: height * (0.12 + random() * 0.42) };
+  const count = 90 + Math.round(random() * 50);
   for (let i = 0; i < count; i += 1) container.particles.addParticle(position, { color: { value: color } });
+};
+
+const widthScale = (width: number, height: number): Scale => {
+  const widthFactor = Math.min(3, Math.max(0.5, width / height / (16 / 9)));
+  return { u: height / 1080, n: (count) => Math.round(count * widthFactor) };
+};
+
+/** Mỗi khung hạt một id riêng: tsParticles nạp trùng id thì huỷ khung đang có (phần tử không có id bị coi là id rỗng) */
+let containerCount = 0;
+const nextContainerId = () => `led-particles-${(containerCount += 1)}`;
+
+/**
+ * Hạt cho file MP4: không chạy theo đồng hồ trình duyệt mà nhích từng bước `dt`, số ngẫu nhiên theo seed.
+ * Hai bản cùng seed, cùng số bước vẽ ra giống hệt nhau (xem videoExport).
+ */
+export const createParticlePainter = async (effect: LedParticleEffect, accent: string, width: number, height: number, seed: number) => {
+  const [engine, { setRandom }] = await Promise.all([loadEngine(), import("@tsparticles/engine")]);
+  const next = sequence(seed);
+  // Nguồn ngẫu nhiên của tsParticles là chung cho cả trang: chỉ đổi trong lúc chạy đồng bộ rồi trả lại
+  const seeded = (work: () => void) => {
+    setRandom(next);
+    try {
+      work();
+    } finally {
+      setRandom();
+    }
+  };
+  const host = document.createElement("div");
+  host.style.cssText = `position:fixed;top:0;left:-20000px;width:${width}px;height:${height}px;pointer-events:none`;
+  document.body.appendChild(host);
+  const options = optionsFor(effect, accent, widthScale(width, height));
+  const particles = options.particles as { number: { value: number } };
+  const count = particles.number.value;
+  const container = (await engine.load({
+    id: nextContainerId(),
+    element: host,
+    // Bắt đầu với 0 hạt rồi tự thêm bên dưới để vị trí ban đầu theo seed
+    options: { ...options, particles: { ...particles, number: { value: 0 } }, autoPlay: false, detectRetina: false, pauseOnOutsideViewport: false } as ISourceOptions,
+  })) as BurstContainer | undefined;
+  const canvas = container?.canvas.element;
+  if (!container || !canvas) {
+    host.remove();
+    throw new Error("Không dựng được hiệu ứng, hãy thử lại hoặc chọn hiệu ứng khác");
+  }
+  seeded(() => {
+    for (let i = 0; i < count; i += 1) container.particles.addParticle();
+  });
+  let untilBurst = 0;
+  const step = (dt: number) =>
+    seeded(() => {
+      if (effect === "fireworks") {
+        untilBurst -= dt;
+        if (untilBurst <= 0) {
+          burst(container, accent, next);
+          untilBurst += 0.65 + next() * 0.9;
+        }
+      }
+      container.particles.draw({ value: dt * 1000, factor: dt * 60 });
+    });
+  // Pháo hoa bắt đầu từ trời trống: chạy trước vài giây để khung đầu đã có chùm đang nở
+  if (effect === "fireworks") for (let i = 0; i < 75; i += 1) step(1 / 30);
+  return {
+    canvas,
+    step,
+    dispose() {
+      container.destroy();
+      host.remove();
+    },
+  };
 };
 
 interface LedParticlesProps {
@@ -190,10 +260,8 @@ export const LedParticles: React.FC<LedParticlesProps> = ({ effect, accent, paus
       clearTimers();
       container?.destroy();
       loadedHeight = rect.height;
-      const u = rect.height / 1080;
-      const widthFactor = Math.min(3, Math.max(0.5, rect.width / rect.height / (16 / 9)));
-      const scale: Scale = { u, n: (count) => Math.round(count * widthFactor) };
-      container = (await engine.load({ element: host, options: optionsFor(effect, accent, scale) })) as BurstContainer | undefined;
+      const scale = widthScale(rect.width, rect.height);
+      container = (await engine.load({ id: nextContainerId(), element: host, options: optionsFor(effect, accent, scale) })) as BurstContainer | undefined;
       if (disposed) {
         container?.destroy();
         return;

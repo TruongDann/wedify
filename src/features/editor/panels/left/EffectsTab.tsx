@@ -3,7 +3,6 @@
 import React from "react";
 import { ColorPicker, Input, Modal, Slider } from "antd";
 import {
-  Ban,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -20,7 +19,7 @@ import { FALLING_KINDS } from "@/features/card/components/FallingEffectLayer";
 import { DEFAULT_INTRO, IntroOverlay, normalizeIntroStyle } from "@/features/card/components/IntroOverlay";
 import { GATE_INTROS } from "@/features/card/components/GateIntro";
 import { PropertyRow } from "@/features/editor/shared";
-import { SectionTitle, Tile } from "./ui";
+import { EffectArt, SectionTitle, Tile } from "./ui";
 
 type TabKey = "animation" | "falling" | "intro";
 
@@ -111,8 +110,6 @@ const applyAnimationPreset = (
 
 const DEFAULT_FALLING: FallingEffect = { kind: "petals", density: 30, speed: 1 };
 
-const NONE_ICON = <Ban size={22} className="text-ink-3" />;
-
 export const EffectsTab: React.FC = () => {
   const [activeTab, setActiveTab] = React.useState<TabKey | null>(null);
   const [previewIntro, setPreviewIntro] = React.useState(false);
@@ -191,7 +188,7 @@ export const EffectsTab: React.FC = () => {
                     saveHistory();
                   }}
                 >
-                  <span className="text-xl leading-none text-ink-2">{effect.icon}</span>
+                  <EffectArt name={effect.art} />
                   {effect.name}
                 </Tile>
               ))}
@@ -204,7 +201,7 @@ export const EffectsTab: React.FC = () => {
             <SectionTitle title="Kiểu rơi" />
             <div className="grid grid-cols-3 gap-2 mb-5">
               <Tile selected={!falling} className={OPTION} onClick={() => setFalling(null)}>
-                {NONE_ICON}
+                <EffectArt name="none" />
                 Không
               </Tile>
               {FALLING_KINDS.map((k) => (
@@ -214,15 +211,7 @@ export const EffectsTab: React.FC = () => {
                   className={OPTION}
                   onClick={() => setFalling({ kind: k.kind, color: undefined })}
                 >
-                  <span
-                    className="w-5 h-5 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
-                    style={{
-                      background:
-                        k.kind === "confetti"
-                          ? "conic-gradient(#f5c542,#e8506e,#7ec8e3,#a3d977,#f5c542)"
-                          : k.color,
-                    }}
-                  />
+                  <EffectArt name={k.kind} />
                   {k.label}
                 </Tile>
               ))}
@@ -254,7 +243,7 @@ export const EffectsTab: React.FC = () => {
             <SectionTitle title="Kiểu mở màn" />
             <div className="grid grid-cols-3 gap-2 mb-5">
               <Tile selected={!intro} className={`${OPTION} aspect-9/16`} onClick={() => setIntro(null)}>
-                {NONE_ICON}
+                <EffectArt name="none" />
                 Không
               </Tile>
               {GATE_INTROS.map((gate) => (

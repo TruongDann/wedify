@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize, Minimize } from "lucide-react";
 import { fetchLedDisplay, type LedScreen } from "./led";
-import { LedStage } from "./LedStage";
+import { LedSlides } from "./LedSlides";
 import { LedMusicPlayer } from "./LedMusicPlayer";
 
 /** Hỏi lại nội dung định kỳ: chủ thiệp sửa ở dashboard thì màn đang chiếu tự cập nhật. */
@@ -104,7 +104,7 @@ export function LedDisplay({ id }: { id: string }) {
       onDoubleClick={toggleFullscreen}
     >
       {screen ? (
-        <LedStage screen={screen} style={{ width: `min(100cqw, ${(screen.width / screen.height) * 100}cqh)` }} />
+        <LedSlides screen={screen} keys style={{ width: `min(100cqw, ${(screen.width / screen.height) * 100}cqh)` }} />
       ) : (
         <p className="m-0 px-6 text-center text-sm text-white/70">{error ?? "Đang tải màn hình…"}</p>
       )}

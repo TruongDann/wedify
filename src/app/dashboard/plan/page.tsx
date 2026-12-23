@@ -183,7 +183,7 @@ function PlanContent() {
           />
           {addonOrders.length > 0 && (
             <div>
-              <h2 className="mt-0 mb-3 text-base font-semibold text-ink">Mua thêm hạn mức</h2>
+              <h2 className="mt-0 mb-3 text-base font-semibold text-ink">Mua thêm và nâng cấp lẻ</h2>
               <DataTable<AddonPurchase>
                 rowKey="id"
                 loading={loading}
@@ -198,7 +198,12 @@ function PlanContent() {
                   {
                     title: "Nội dung",
                     key: "item",
-                    render: (_, row) => <span className="font-medium text-ink">{addonLabel(row)}</span>,
+                    render: (_, row) => (
+                      <span className="font-medium text-ink">
+                        {addonLabel(row)}
+                        {row.ledScreen && <span className="font-normal text-ink-3"> · {row.ledScreen.title}</span>}
+                      </span>
+                    ),
                   },
                   {
                     title: "Số tiền",

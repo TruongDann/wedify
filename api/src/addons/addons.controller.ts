@@ -21,7 +21,7 @@ export class AddonsController {
   @ApiBearerAuth()
   @Post('checkout')
   checkout(@CurrentUser() user: JwtPayload, @Body() dto: CreateAddonCheckoutDto) {
-    return this.addonsService.createCheckout(user.sub, dto.addonId);
+    return this.addonsService.createCheckout(user.sub, dto.addonId, dto.ledScreenId);
   }
 
   @ApiBearerAuth()

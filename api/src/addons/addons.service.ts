@@ -19,8 +19,8 @@ const PENDING_REUSE_MS = 24 * 60 * 60 * 1000;
 export const ADDON_CODE_PREFIX = 'WDS';
 
 /**
- * Danh muc mac dinh, nap khi bang addons con trong (dev dung db push, prod chay migration).
- * Sua gia / so luong ve sau thi sua trong DB; don cu giu nguyen gia luc mua.
+ * Danh muc mac dinh: luc khoi dong nap cac ma con thieu (ma da co giu nguyen gia trong DB).
+ * Sua gia / so luong ve sau thi sua trong DB, ngung ban thi dat isActive = false; don cu giu nguyen gia luc mua.
  */
 const DEFAULT_ADDONS: Prisma.AddonCreateInput[] = [
   { code: 'views-1000', kind: AddonKind.VIEWS, amount: 1000, price: 29000, sortOrder: 1 },
@@ -35,9 +35,24 @@ const DEFAULT_ADDONS: Prisma.AddonCreateInput[] = [
   { code: 'months-6', kind: AddonKind.MONTHS, amount: 6, price: 49000, sortOrder: 1 },
   { code: 'months-12', kind: AddonKind.MONTHS, amount: 12, price: 89000, badge: 'Phổ biến', sortOrder: 2 },
   { code: 'months-24', kind: AddonKind.MONTHS, amount: 24, price: 149000, badge: 'Tiết kiệm', sortOrder: 3 },
+  { code: 'video-upgrade', kind: AddonKind.VIDEO_UPGRADE, amount: 1, price: 29000, sortOrder: 1 },
+  { code: 'led-upgrade', kind: AddonKind.LED_UPGRADE, amount: 1, price: 29000, sortOrder: 1 },
 ];
 
-const KIND_ORDER: AddonKind[] = [AddonKind.VIEWS, AddonKind.IMAGES, AddonKind.INVITATIONS, AddonKind.MONTHS];
+const KIND_ORDER: AddonKind[] = [
+  AddonKind.VIEWS,
+  AddonKind.IMAGES,
+  AddonKind.INVITATIONS,
+  AddonKind.MONTHS,
+  AddonKind.VIDEO_UPGRADE,
+  AddonKind.LED_UPGRADE,
+];
+
+/** Add-on ap vao dung mot ban trong led_screens: loai ban, ten goi va trang quan ly */
+const LED_UPGRADES: Partial<Record<AddonKind, { kind: string; noun: string; link: string }>> = {
+  VIDEO_UPGRADE: { kind: 'video', noun: 'video', link: '/dashboard/videos' },
+  LED_UPGRADE: { kind: 'led', noun: 'màn hình', link: '/dashboard/led' },
+};
 
 const addMonths = (date: Date, months: number) => {
   const d = new Date(date);
@@ -54,6 +69,8 @@ const ADDON_UNIT: Record<AddonKind, string> = {
   IMAGES: 'ảnh mỗi thiệp',
   INVITATIONS: 'thiệp',
   MONTHS: 'tháng',
+  VIDEO_UPGRADE: 'video',
+  LED_UPGRADE: 'màn hình',
 };
 
 @Injectable()
@@ -68,9 +85,8 @@ export class AddonsService implements OnModuleInit {
 
   async onModuleInit() {
     try {
-      if ((await this.prisma.addon.count()) > 0) return;
-      await this.prisma.addon.createMany({ data: DEFAULT_ADDONS, skipDuplicates: true });
-      this.logger.log(`Da nap ${DEFAULT_ADDONS.length} Add-on mac dinh`);
+      const { count } = await this.prisma.addon.createMany({ data: DEFAULT_ADDONS, skipDuplicates: true });
+      if (count > 0) this.logger.log(`Da nap ${count} Add-on mac dinh`);
     } catch (error) {
       // Bang chua duoc tao (chua migrate) thi bo qua, khong lam sap API
       this.logger.warn(`Khong nap duoc Add-on mac dinh: ${(error as Error).message}`);
@@ -86,15 +102,31 @@ export class AddonsService implements OnModuleInit {
     return { ...purchase, ...this.subscriptions.paymentInfo(purchase.price, purchase.paymentCode) };
   }
 
-  async createCheckout(userId: string, addonId: string) {
+  /** Ban can nang cap phai la cua nguoi mua, dung loai va chua nang cap */
+  private async upgradeTarget(userId: string, addonKind: AddonKind, ledScreenId?: string): Promise<string | null> {
+    const upgrade = LED_UPGRADES[addonKind];
+    if (!upgrade) return null;
+    if (!ledScreenId) throw new BadRequestException(`Hãy chọn ${upgrade.noun} cần nâng cấp`);
+    const screen = await this.prisma.ledScreen.findFirst({
+      where: { id: ledScreenId, userId, kind: upgrade.kind },
+      select: { upgradedAt: true },
+    });
+    if (!screen) throw new NotFoundException(`Không tìm thấy ${upgrade.noun} cần nâng cấp`);
+    if (screen.upgradedAt) throw new BadRequestException(`Bản này đã được nâng cấp`);
+    return ledScreenId;
+  }
+
+  async createCheckout(userId: string, addonId: string, targetId?: string) {
     const addon = await this.prisma.addon.findUnique({ where: { id: addonId } });
     if (!addon || !addon.isActive) throw new NotFoundException('Không tìm thấy gói mua thêm');
+    const ledScreenId = await this.upgradeTarget(userId, addon.kind, targetId);
 
     // Bam lai cung mot Add-on trong 24 gio → dung lai don dang cho (khong sinh nhieu ma chuyen khoan)
     const pending = await this.prisma.addonPurchase.findFirst({
       where: {
         userId,
         addonId,
+        ledScreenId,
         price: addon.price,
         paymentStatus: PaymentStatus.PENDING,
         createdAt: { gte: new Date(Date.now() - PENDING_REUSE_MS) },
@@ -108,6 +140,7 @@ export class AddonsService implements OnModuleInit {
       data: {
         userId,
         addonId,
+        ledScreenId,
         kind: addon.kind,
         amount: addon.amount,
         price: addon.price,
@@ -121,7 +154,7 @@ export class AddonsService implements OnModuleInit {
   listMine(userId: string) {
     return this.prisma.addonPurchase.findMany({
       where: { userId },
-      include: { addon: true },
+      include: { addon: true, ledScreen: { select: { title: true } } },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
@@ -191,17 +224,29 @@ export class AddonsService implements OnModuleInit {
           }
           break;
         }
+        case AddonKind.VIDEO_UPGRADE:
+        case AddonKind.LED_UPGRADE:
+          if (purchase.ledScreenId) {
+            // Khong dung Prisma @updatedAt: nang cap khong phai la sua noi dung, man dang chieu khong can tai lai
+            await tx.$executeRaw`UPDATE led_screens SET upgradedAt = ${now} WHERE id = ${purchase.ledScreenId} AND upgradedAt IS NULL`;
+          }
+          break;
       }
+      const upgrade = LED_UPGRADES[purchase.kind];
+      const upgraded = purchase.ledScreenId
+        ? await tx.ledScreen.findUnique({ where: { id: purchase.ledScreenId }, select: { title: true } })
+        : null;
       await this.notifications.create(
         {
           userId: user.id,
           type: NotificationType.PAYMENT,
-          title: `Đã cộng ${formatVnNumber(purchase.amount)} ${ADDON_UNIT[purchase.kind]}`,
-          body:
-            purchase.kind === AddonKind.MONTHS
+          title: upgrade ? `Đã nâng cấp ${upgrade.noun}` : `Đã cộng ${formatVnNumber(purchase.amount)} ${ADDON_UNIT[purchase.kind]}`,
+          body: upgrade
+            ? `${upgraded ? `"${upgraded.title}"` : 'Bản này'} không còn tính vào hạn mức ${upgrade.noun} của gói.`
+            : purchase.kind === AddonKind.MONTHS
               ? `Gói đang dùng và các thiệp đã đăng được gia hạn thêm ${purchase.amount} tháng.`
               : 'Hạn mức mới đã được cộng vào tài khoản của bạn.',
-          link: '/dashboard/addons',
+          link: upgrade?.link ?? '/dashboard/addons',
           refId: purchase.id,
         },
         tx,
@@ -220,10 +265,18 @@ export class AddonsService implements OnModuleInit {
 
   /** Tien vao tai khoan (SePay) → cong han muc theo ma chuyen khoan. Don da huy van kich hoat vi khach da tra tien. */
   async settleFromBankTransfer(paymentCode: string, amount: number): Promise<BankSettleResult> {
-    const purchase = await this.prisma.addonPurchase.findUnique({ where: { paymentCode } });
+    const purchase = await this.prisma.addonPurchase.findUnique({
+      where: { paymentCode },
+      include: { ledScreen: { select: { upgradedAt: true } } },
+    });
     if (!purchase) return { status: 'NOT_FOUND' };
     if (purchase.paymentStatus === PaymentStatus.REFUNDED) return { status: 'NEEDS_REVIEW', id: purchase.id };
     if (amount < purchase.price) return { status: 'UNDERPAID', id: purchase.id };
+    // Khach tra tien cho ban da xoa hoac da nang cap bang don khac: de doi soat tay, khong nuot tien
+    const unpaid = purchase.paymentStatus !== PaymentStatus.PAID;
+    if (unpaid && LED_UPGRADES[purchase.kind] && (!purchase.ledScreen || purchase.ledScreen.upgradedAt)) {
+      return { status: 'NEEDS_REVIEW', id: purchase.id };
+    }
     const result = await this.settle(purchase.id, [PaymentStatus.PENDING, PaymentStatus.FAILED]);
     return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: purchase.id };
   }

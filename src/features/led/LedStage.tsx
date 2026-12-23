@@ -31,6 +31,8 @@ interface LedStageProps {
   onElementDoubleClick?: (id: string) => void;
   /** Phần tử đang sửa chữ trên khung: ẩn đi để ô nhập đè lên */
   hiddenId?: string | null;
+  /** text: chỉ chữ trên nền trong suốt · background: chỉ nền và hiệu ứng (chuyển cảnh và xuất video tách hai lớp) */
+  layer?: "all" | "text" | "background";
 }
 
 /** Cỡ chữ: lấy giá trị nhỏ hơn giữa % chiều cao và % chiều ngang, nhân hệ số người dùng chọn. */
@@ -363,6 +365,7 @@ export const LedStage: React.FC<LedStageProps> = ({
   onBackgroundPointerDown,
   onElementDoubleClick,
   hiddenId = null,
+  layer = "all",
 }) => {
   const { content } = screen;
   const effect = content.effect ?? "sparkle";
@@ -388,7 +391,7 @@ export const LedStage: React.FC<LedStageProps> = ({
       className={`relative overflow-hidden select-none ${className}`}
       style={{ aspectRatio: `${screen.width} / ${screen.height}`, containerType: "size", ...style }}
     >
-      {content.backdrop ? (
+      {layer === "text" ? null : content.backdrop ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh nền tuỳ ý (có ảnh người dùng tải lên), phủ kín khung */}
           <img
@@ -408,9 +411,9 @@ export const LedStage: React.FC<LedStageProps> = ({
         <LedBackground theme={screen.theme as LedCanvasTheme} paused={paused} />
       )}
       {/* Hiệu ứng hạt chạy trên mọi nền (ảnh nền, nền động, nền 3D) */}
-      {isParticleEffect(effect) && <LedParticles effect={effect} accent={content.accentColor} paused={paused} />}
+      {layer !== "text" && isParticleEffect(effect) && <LedParticles effect={effect} accent={content.accentColor} paused={paused} />}
 
-      {elements ? (
+      {layer === "background" ? null : elements ? (
         elements.map((element) => (
             <div
               key={element.id}

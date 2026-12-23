@@ -3,19 +3,13 @@
  * Centralized location for all animation effects
  */
 
-import React from "react";
-import {
-  BorderOutlined,
-  ArrowUpOutlined,
-  ExpandOutlined,
-  SwapOutlined,
-  RetweetOutlined,
-} from "@ant-design/icons";
+import type { EffectArtName } from "@/features/editor/panels/left/ui";
 
 export interface AnimationEffect {
   id: "none" | "fadeInAll" | "slideUpAll" | "scaleInAll" | "slideSideMix" | "fadeInSequence";
   name: string;
-  icon: React.ReactNode | string;
+  /** Ảnh minh hoạ trong public/assets/images/effects */
+  art: EffectArtName;
   description: string;
 }
 
@@ -27,45 +21,37 @@ export const ANIMATION_EFFECTS: AnimationEffect[] = [
   {
     id: "none",
     name: "Không có",
-    icon: React.createElement(BorderOutlined, { className: "text-2xl" }),
+    art: "none",
     description: "Tắt hiệu ứng của mọi phần tử",
   },
   {
     id: "fadeInAll",
     name: "Hiện dần",
-    icon: "⋮⋮⋮⋮",
+    art: "fade",
     description: "Mọi phần tử hiện dần khi cuộn tới",
   },
   {
     id: "slideUpAll",
     name: "Trượt lên",
-    icon: React.createElement(ArrowUpOutlined, {
-      className: "text-2xl text-blue-500",
-    }),
+    art: "slide-up",
     description: "Mọi phần tử trượt lên khi cuộn tới",
   },
   {
     id: "scaleInAll",
     name: "Phóng to",
-    icon: React.createElement(ExpandOutlined, {
-      className: "text-2xl text-pink-500",
-    }),
+    art: "zoom",
     description: "Mọi phần tử phóng to khi cuộn tới",
   },
   {
     id: "slideSideMix",
     name: "Trượt hai bên",
-    icon: React.createElement(SwapOutlined, {
-      className: "text-2xl text-pink-400",
-    }),
+    art: "slide-sides",
     description: "Bên trái trượt sang phải, bên phải trượt sang trái, ở giữa trượt lên",
   },
   {
     id: "fadeInSequence",
     name: "Lần lượt",
-    icon: React.createElement(RetweetOutlined, {
-      className: "text-2xl text-indigo-500",
-    }),
+    art: "sequence",
     description: "Các phần tử cùng hàng hiện lần lượt từ trái qua phải",
   },
 ];

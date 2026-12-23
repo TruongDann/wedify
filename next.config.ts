@@ -61,6 +61,11 @@ const nextConfig: NextConfig = {
         source: `/${name}.svg`,
         destination: `/assets/images/misc/${name}.svg`,
       })),
+      // Nhạc thư viện: đọc qua cùng tên miền để ghép được vào file MP4 (src/features/led/videoMusic.ts)
+      {
+        source: "/media/library/:file(SoundHelix-Song-\\d+\\.mp3)",
+        destination: "https://www.soundhelix.com/examples/mp3/:file",
+      },
     ];
   },
 };

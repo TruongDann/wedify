@@ -47,7 +47,7 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
     items: [
       { label: "Thiệp online", icon: Mails, href: "/dashboard/invitations" },
       { label: "Hồ sơ cưới", icon: BookHeart, href: "/dashboard/wedding-profile" },
-      { label: "Video dạm ngõ", icon: Clapperboard },
+      { label: "Video dạm ngõ", icon: Clapperboard, href: "/dashboard/videos" },
       { label: "Màn hình LED", icon: MonitorPlay, href: "/dashboard/led" },
       { label: "Website khác", icon: Globe },
     ],

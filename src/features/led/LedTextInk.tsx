@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import type { TextElement } from "@/types/editor";
-import { curvePath } from "@/utils/textCurve";
+import { curveBoxSize, curvePath } from "@/utils/textCurve";
 import type { LedElement } from "./ledElements";
 
 // Hộp văn bản của màn hình LED, vẽ y như chữ trên trang xem thiệp (features/card/components/TextView.tsx):
@@ -47,6 +47,63 @@ interface LayerProps {
   opacity?: number;
   textShadow?: string;
 }
+
+let ruler: CanvasRenderingContext2D | null = null;
+
+/** Bề dài dòng chữ (px màn hình) với font đang có trên trang */
+const measureText = (text: string, font: string, letterSpacing: number) => {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  if (!ruler) return text.length * letterSpacing;
+  ruler.font = font;
+  return ruler.measureText(text).width + Array.from(text).length * letterSpacing;
+};
+
+/** Font tải xong thì đo lại */
+const onFontsReady = (notify: () => void) => {
+  document.fonts.addEventListener("loadingdone", notify);
+  return () => document.fonts.removeEventListener("loadingdone", notify);
+};
+
+/** Chữ cong như editor thiệp: cung dài đúng bằng dòng chữ, đặt trong hộp theo canh lề của hộp */
+const CurvedText: React.FC<{ element: LedElement; color: string; fontPx: number; width: number; amount: number; filter?: string }> = ({
+  element,
+  color,
+  fontPx,
+  width,
+  amount,
+  filter,
+}) => {
+  const text = element.upper ? element.text.toLocaleUpperCase("vi") : element.text;
+  const letterSpacing = element.spacing * fontPx;
+  const font = `${element.italic ? "italic " : ""}${element.weight} ${fontPx}px "${element.font}"`;
+  const length = useSyncExternalStore(
+    onFontsReady,
+    () => measureText(text, font, letterSpacing),
+    () => text.length * (fontPx * 0.5 + letterSpacing),
+  );
+  // Dư 2% để chữ cuối dòng không bị cắt vì sai số đo
+  const box = curveBoxSize(Math.max(1, length * 1.02), fontPx, amount, element.lineHeight);
+  const left = element.align === "center" ? (width - box.width) / 2 : element.align === "right" ? width - box.width : 0;
+  const pathId = `led-curve-${element.id}`;
+  return (
+    <svg data-led-ink viewBox={`0 0 ${width} ${box.height}`} style={{ display: "block", width: "100%", height: "auto", overflow: "visible", filter }}>
+      <path id={pathId} d={curvePath(box.width, box.height, fontPx, amount)} transform={`translate(${left} 0)`} fill="none" />
+      <text
+        fill={color}
+        fontFamily={`"${element.font}"`}
+        fontSize={fontPx}
+        fontWeight={element.weight}
+        fontStyle={element.italic ? "italic" : "normal"}
+        letterSpacing={letterSpacing}
+        dominantBaseline="middle"
+      >
+        <textPath href={`#${pathId}`} startOffset="50%" textAnchor="middle">
+          {text}
+        </textPath>
+      </text>
+    </svg>
+  );
+};
 
 export const LedTextInk: React.FC<{
   element: LedElement;
@@ -170,48 +227,17 @@ export const LedTextInk: React.FC<{
           }),
         ];
       }
-      case "curve": {
-        // Cùng đường cung với editor thiệp; khung SVG theo bề ngang hộp, đơn vị là px màn hình
-        const width = Math.max(1, (element.width * screenWidth) / 100 - padding.left - padding.right);
-        const height = fontPx * element.lineHeight;
-        const d = curvePath(width, height, fontPx, effect.curveAmount || 0);
-        const pathId = `led-curve-${element.id}`;
-        const anchor =
-          element.align === "center"
-            ? { offset: "50%", anchor: "middle" as const }
-            : element.align === "right"
-              ? { offset: "100%", anchor: "end" as const }
-              : { offset: "0%", anchor: "start" as const };
+      case "curve":
         return (
-          <svg
-            data-led-ink
-            viewBox={`0 0 ${width} ${height}`}
-            style={{
-              display: "block",
-              width: "100%",
-              height: "auto",
-              overflow: "visible",
-              filter: textShadowNormal && drop ? `drop-shadow(${u(drop.x)} ${u(drop.y)} ${u(drop.blur)} ${drop.color})` : undefined,
-            }}
-          >
-            <path id={pathId} d={d} fill="none" />
-            <text
-              fill={color}
-              fontFamily={`"${element.font}"`}
-              fontSize={fontPx}
-              fontWeight={element.weight}
-              fontStyle={element.italic ? "italic" : "normal"}
-              letterSpacing={element.spacing * fontPx}
-              dominantBaseline="middle"
-              style={{ textTransform: element.upper ? "uppercase" : "none" }}
-            >
-              <textPath href={`#${pathId}`} startOffset={anchor.offset} textAnchor={anchor.anchor}>
-                {element.text}
-              </textPath>
-            </text>
-          </svg>
+          <CurvedText
+            element={element}
+            color={color}
+            fontPx={fontPx}
+            width={Math.max(1, (element.width * screenWidth) / 100 - padding.left - padding.right)}
+            amount={effect.curveAmount || 0}
+            filter={textShadowNormal && drop ? `drop-shadow(${u(drop.x)} ${u(drop.y)} ${u(drop.blur)} ${drop.color})` : undefined}
+          />
         );
-      }
       case "none":
       default:
         return layer("main", { textShadow: textShadowNormal });

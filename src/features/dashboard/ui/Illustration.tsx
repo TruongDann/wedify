@@ -24,7 +24,10 @@ export type IllustrationName =
   | "addon-views"
   | "addon-images"
   | "addon-invitations"
-  | "addon-months";
+  | "addon-months"
+  | "video-engagement"
+  | "led-screen"
+  | "invitation-placeholder";
 
 export const Illustration: React.FC<{ name: IllustrationName; size?: number; className?: string }> = ({
   name,

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button, Dropdown, Tooltip } from "antd";
-import { BookHeart, Menu, MonitorPlay, Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
+import { BookHeart, Download, Menu, MonitorPlay, Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
 import { Cloud, CloudAlert, CloudCheck, Eye, LoaderCircle, Pencil } from "lucide";
 import type { IconInput } from "morphicons/react";
 import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
@@ -12,18 +12,20 @@ import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { AppMenuDrawer } from "@/features/editor/components/AppMenuDrawer";
 import { UserMenu } from "@/features/editor/components/UserMenu";
 import { headerButton, iconBtn } from "@/features/editor/components/EditorHeader";
+import { LED_KIND_NOUN, type LedKind } from "./led";
 
 export type LedSaveStatus = "loading" | "saving" | "saved" | "unsaved" | "error";
 
 const SAVE_STATUS: Record<LedSaveStatus, { label: string; tooltip: string; icon: IconInput; tone: string; spin?: boolean }> = {
-  loading: { label: "Đang tải", tooltip: "Đang mở màn hình", icon: LoaderCircle, tone: "bg-surface-muted text-ink-3", spin: true },
+  loading: { label: "Đang tải", tooltip: "Đang mở bản thiết kế", icon: LoaderCircle, tone: "bg-surface-muted text-ink-3", spin: true },
   saving: { label: "Đang lưu", tooltip: "Đang lưu thay đổi", icon: LoaderCircle, tone: "bg-surface-muted text-ink-3", spin: true },
-  saved: { label: "Đã lưu", tooltip: "Mọi thay đổi đã được lưu, trang trình chiếu đã cập nhật", icon: CloudCheck, tone: "bg-surface-muted text-ink-2" },
+  saved: { label: "Đã lưu", tooltip: "Mọi thay đổi đã được lưu", icon: CloudCheck, tone: "bg-surface-muted text-ink-2" },
   unsaved: { label: "Chưa lưu", tooltip: "Thay đổi sẽ tự lưu sau giây lát", icon: Cloud, tone: "bg-surface-muted text-ink-2" },
   error: { label: "Chưa lưu được", tooltip: "Chưa lưu được thay đổi", icon: CloudAlert, tone: "bg-red-50 text-red-600" },
 };
 
 interface LedEditorHeaderProps {
+  kind: LedKind;
   saveStatus: LedSaveStatus;
   /** Lý do chưa lưu được (hiện trong tooltip) */
   saveError?: string | null;
@@ -40,13 +42,16 @@ interface LedEditorHeaderProps {
   onSave: () => void;
   onCopyLink: () => void;
   displayPath: string;
+  /** Mở hộp thoại tải MP4 */
+  onExport: () => void;
   /** Tablet: nút mở/đóng bảng thuộc tính (panel phải là lớp phủ). */
   propertiesOpen?: boolean;
   onToggleProperties?: () => void;
 }
 
-/** Header editor màn hình LED: cùng bố cục, nút và kiểu dáng với header editor thiệp. */
+/** Header editor màn hình LED và video dạm ngõ: cùng bố cục, nút và kiểu dáng với header editor thiệp. */
 export const LedEditorHeader: React.FC<LedEditorHeaderProps> = ({
+  kind,
   saveStatus,
   saveError,
   canUndo,
@@ -61,6 +66,7 @@ export const LedEditorHeader: React.FC<LedEditorHeaderProps> = ({
   onSave,
   onCopyLink,
   displayPath,
+  onExport,
   propertiesOpen = false,
   onToggleProperties,
 }) => {
@@ -68,16 +74,22 @@ export const LedEditorHeader: React.FC<LedEditorHeaderProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const status = SAVE_STATUS[saveStatus];
 
+  const video = kind === "video";
+  const PrimaryIcon = video ? Download : MonitorPlay;
+  const primaryLabel = video ? "Tải video" : "Trình chiếu";
+
   const showItems = [
+    ...(video ? [{ key: "export", label: "Tải video MP4", onClick: onExport }] : []),
     {
       key: "open",
       label: (
         <a href={displayPath} target="_blank" rel="noopener noreferrer">
-          Mở trang trình chiếu
+          {video ? "Phát trên trình duyệt" : "Mở trang trình chiếu"}
         </a>
       ),
     },
-    { key: "copy", label: "Sao chép link trình chiếu", onClick: onCopyLink },
+    { key: "copy", label: video ? "Sao chép link phát" : "Sao chép link trình chiếu", onClick: onCopyLink },
+    ...(video ? [] : [{ key: "export", label: "Tải video MP4", onClick: onExport }]),
     ...(isMobile && !previewMode
       ? [{ key: "profile", label: "Lấy tên, ngày từ hồ sơ cưới", onClick: onFillProfile }]
       : []),
@@ -140,7 +152,7 @@ export const LedEditorHeader: React.FC<LedEditorHeaderProps> = ({
         )}
 
         {!previewMode && onToggleProperties && (
-          <Tooltip title={propertiesOpen ? "Ẩn bảng thuộc tính" : "Thuộc tính và cài đặt màn hình"}>
+          <Tooltip title={propertiesOpen ? "Ẩn bảng thuộc tính" : `Thuộc tính và cài đặt ${LED_KIND_NOUN[kind]}`}>
             <Button
               shape="round"
               aria-label="Thuộc tính"
@@ -167,8 +179,16 @@ export const LedEditorHeader: React.FC<LedEditorHeaderProps> = ({
         </Tooltip>
 
         <Dropdown menu={{ items: showItems }} trigger={isMobile ? ["click"] : ["hover"]}>
-          <Button type="primary" shape="round" aria-label="Trình chiếu" icon={<MonitorPlay size={16} className="block" />} className={headerButton}>
-            <span className="hidden sm:inline">Trình chiếu</span>
+          <Button
+            type="primary"
+            shape="round"
+            aria-label={primaryLabel}
+            icon={<PrimaryIcon size={16} className="block" />}
+            // Điện thoại: bấm để mở menu (không có rê chuột)
+            onClick={isMobile || !video ? undefined : onExport}
+            className={headerButton}
+          >
+            <span className="hidden sm:inline">{primaryLabel}</span>
           </Button>
         </Dropdown>
 
