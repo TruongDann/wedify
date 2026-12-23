@@ -166,7 +166,7 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
         },
         {
           title: "Video dạm ngõ",
-          description: "Video nền song hỷ, đầm sen, hoa đào có tên hai bạn, tải về chiếu trên TV.",
+          description: "Video nền giấy đỏ vàng, sen hồng, đêm trăng có tên hai bạn, tải về chiếu trên TV.",
           img: `${IMG}/dashboard/video-engagement.webp`,
           bg: "bg-primary-soft",
           cta: "Xem mẫu video",

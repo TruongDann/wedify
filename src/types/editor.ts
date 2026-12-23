@@ -117,7 +117,10 @@ export interface TextElement extends BaseElement {
       | "glitch"
       | "neon"
       | "background"
-      | "curve";
+      | "curve"
+      // Chữ nổi 3D, chỉ có ở màn hình LED
+      | "metal"
+      | "puffy";
     offset: number;
     direction: number;
     blur: number;

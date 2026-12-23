@@ -12,20 +12,20 @@ const KINDS: Record<LedKind, { noun: string; title: string; theme: SaveLedScreen
   led: {
     noun: 'màn hình',
     title: 'Màn hình',
-    theme: 'gold',
+    theme: 'fan-moon',
     eyebrow: 'Lễ thành hôn',
     footer: 'Cảm ơn quý khách đã đến chung vui',
-    textColor: '#fff8e7',
-    accentColor: '#e8c879',
+    textColor: '#fff6de',
+    accentColor: '#f6d68c',
   },
   video: {
     noun: 'video',
     title: 'Video dạm ngõ',
-    theme: 'songhy',
+    theme: 'paper-red',
     eyebrow: 'Lễ dạm ngõ',
     footer: '',
-    textColor: '#fff3d6',
-    accentColor: '#f2c46b',
+    textColor: '#8a1218',
+    accentColor: '#7a2a0c',
   },
 };
 

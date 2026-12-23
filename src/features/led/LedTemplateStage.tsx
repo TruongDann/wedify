@@ -2,9 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { loadGoogleFonts } from "@/utils/fontLoader";
-import { LED_FONTS, type LedKind } from "./led";
+import { type LedKind } from "./led";
 import { LedStage } from "./LedStage";
-import { previewTemplate, type LedPreviewInfo, type LedTemplate } from "./ledTemplates";
+import { LED_TEMPLATE_FONTS, previewTemplate, type LedPreviewInfo, type LedTemplate } from "./ledTemplates";
 
 /** Tên, ngày minh hoạ cho khung xem trước ngoài trình sửa */
 const SAMPLE: Record<LedKind, LedPreviewInfo> = {
@@ -22,7 +22,7 @@ export const LedTemplateStage: React.FC<{ template: LedTemplate; kind: LedKind; 
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    void loadGoogleFonts(Object.values(LED_FONTS)).finally(() => alive && setReady(true));
+    void loadGoogleFonts(LED_TEMPLATE_FONTS).finally(() => alive && setReady(true));
     return () => {
       alive = false;
     };

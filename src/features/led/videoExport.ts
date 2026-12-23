@@ -174,6 +174,7 @@ const createBasePainter = async (screen: LedScreenData, width: number, height: n
   }
 
   const scene = createLedScene({ theme: screen.theme as LedCanvasTheme }, seed);
+  await scene.ready;
   scene.resize(screen.width, screen.height);
   return {
     stateless: false,

@@ -51,9 +51,9 @@ const DASHBOARD: Record<LedKind, string> = { video: "/dashboard/videos", led: "/
 const COPY: Record<LedKind, LandingCopy> = {
   video: {
     title: "Video dạm ngõ chiếu trên TV",
-    lead: "Tên hai bạn trên nền song hỷ, đầm sen hay hoa đào chuyển động. Chọn mẫu, sửa chữ rồi tải file MP4 về chiếu trong ngày lễ.",
+    lead: "Tên hai bạn trên tranh giấy đỏ vàng, sen hồng hay đêm trăng chuyển động. Chọn mẫu, sửa chữ rồi tải file MP4 về chiếu trong ngày lễ.",
     points: ["Tạo thử miễn phí", "Không cần cài phần mềm", "Tải về Full HD hoặc 4K"],
-    hero: ["song-hy", "dam-sen", "hoa-dao", "den-long"],
+    hero: ["giay-do-vang", "giay-sen-hong", "dem-trang-quat", "bien-may-xanh"],
     create: "Tạo video",
     galleryTitle: "Chọn một mẫu để bắt đầu",
     galleryLead: "Bấm vào mẫu để xem chuyển động. Đổi mẫu lúc nào cũng được, tên và ngày vẫn giữ nguyên.",
@@ -91,7 +91,7 @@ const COPY: Record<LedKind, LandingCopy> = {
     title: "Màn hình LED đám cưới",
     lead: "Tên cô dâu chú rể trên màn sân khấu, TV đón khách hay máy chiếu. Mở một link là chiếu, sửa trên điện thoại là màn hình đổi theo.",
     points: ["Tạo thử miễn phí", "Không cần cài phần mềm", "Đủ tỉ lệ màn ngang và dọc"],
-    hero: ["kim-tuyen", "sao-bang", "cong-hoa", "rem-nhung"],
+    hero: ["dem-trang-quat", "vuon-thien-nga", "may-keo-hong", "bien-may-xanh"],
     create: "Tạo màn hình",
     galleryTitle: "Mẫu cho sân khấu của bạn",
     galleryLead: "Bấm vào mẫu để xem chuyển động. Đổi mẫu lúc nào cũng được, tên và ngày vẫn giữ nguyên.",
@@ -100,7 +100,7 @@ const COPY: Record<LedKind, LandingCopy> = {
       { icon: MonitorPlay, title: "Mở link là chiếu", text: "Máy tính nối màn LED chỉ cần trình duyệt. Đổi chữ trên điện thoại, màn hình cập nhật sau ít giây." },
       { icon: GalleryHorizontalEnd, title: "Nhiều trang tự chuyển", text: "Lời chào, tên hai bạn, ngày cưới, lời cảm ơn lần lượt hiện ra, tối đa 8 trang mỗi màn hình." },
       { icon: Ratio, title: "Vừa mọi khung màn", text: "16:9, 21:9, 32:9, 4:3, màn dọc 9:16, 3:4 hoặc nhập đúng số điểm ảnh của vách LED." },
-      { icon: WandSparkles, title: "Phông nền và hiệu ứng", text: "Kim tuyến, sao băng, thiên hà 3D hoặc ảnh cưới của bạn, thêm pháo hoa, tim bay, giấy màu." },
+      { icon: WandSparkles, title: "Phông nền và hiệu ứng", text: "Tranh giấy cắt lớp, vườn thiên nga, đêm trăng hoặc ảnh cưới của bạn, thêm pháo hoa, tim bay, giấy màu." },
       { icon: ListMusic, title: "Danh sách nhạc", text: "Xếp sẵn các bài muốn mở, phát lần lượt hoặc trộn bài trong lúc chiếu." },
       { icon: Download, title: "Có file MP4 dự phòng", text: "Tải cả màn hình thành video đúng cỡ màn LED, chiếu được khi chỗ tiệc không có mạng." },
     ],
@@ -119,7 +119,7 @@ const COPY: Record<LedKind, LandingCopy> = {
     ],
     other: {
       title: "Sắp có lễ dạm ngõ, đám hỏi?",
-      text: "Làm video nền song hỷ, đầm sen, hoa đào có tên hai bạn, tải về chiếu trên TV phòng khách.",
+      text: "Làm video nền giấy đỏ vàng, sen hồng, đêm trăng có tên hai bạn, tải về chiếu trên TV phòng khách.",
       cta: "Xem video dạm ngõ",
       href: "/video-dam-ngo",
       art: "/assets/images/dashboard/video-engagement.webp",

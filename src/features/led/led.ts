@@ -22,6 +22,26 @@ export type LedTheme =
   | "lotus"
   | "peach"
   | "lantern"
+  // Cảnh 3D nhiều lớp
+  | "garden"
+  | "meadow"
+  | "swan"
+  | "spring"
+  // Cảnh nhiều lớp kiểu ảnh chụp lễ cưới
+  | "garden-aisle"
+  | "beach-vow"
+  | "evening-party"
+  | "silk-hall"
+  | "glass-house"
+  | "family-rite"
+  | "fan-moon"
+  // Mây minh hoạ phẳng nhiều lớp
+  | "cloud-candy"
+  | "cloud-sea"
+  // Giấy cắt lớp
+  | "paper-pink"
+  | "paper-red"
+  | "paper-moon"
   // Nền 3D (three.js, WebGL)
   | "aurora"
   | "ribbons"
@@ -152,8 +172,8 @@ export const LED_ASPECTS: Array<{ value: LedAspect; label: string; width: number
   { value: "custom", label: "Tuỳ chỉnh", width: 1920, height: 1080, hint: "Nhập đúng độ phân giải màn hình" },
 ];
 
-// Phong cách tham khảo từ các màn LED tiệc cưới phổ biến: sân khấu đèn chiếu + kim tuyến, dây đèn, trời sao, rèm nhung…
-export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string; webgl?: boolean; traditional?: boolean }> = {
+// Trình sửa chỉ cho chọn các cảnh `layered`. Những nền còn lại đã ngừng, giữ phần vẽ để bản lưu từ trước vẫn chiếu đúng.
+export const LED_THEMES: Record<LedTheme, { label: string; description: string; textColor: string; accentColor: string; webgl?: boolean; layered?: boolean }> = {
   stage: { label: "Sân khấu bạc", description: "Đèn chiếu, kim tuyến bạc rơi, sàn hạt sáng", textColor: "#ffffff", accentColor: "#dfe7f5" },
   gold: { label: "Kim tuyến vàng", description: "Bụi vàng rơi dưới đèn sân khấu", textColor: "#fff8e7", accentColor: "#e8c879" },
   curtain: { label: "Rèm đèn", description: "Dây đèn vàng buông trên nền xanh đêm", textColor: "#ffffff", accentColor: "#f3d48b" },
@@ -163,10 +183,26 @@ export const LED_THEMES: Record<LedTheme, { label: string; description: string; 
   velvet: { label: "Rèm nhung", description: "Rèm nhung đỏ, đèn chùm, ánh vàng ấm", textColor: "#fff3dc", accentColor: "#e9c27a" },
   silk: { label: "Lụa đỏ", description: "Dải lụa vàng trên nền đỏ song hỷ", textColor: "#fff3d6", accentColor: "#f2c46b" },
   petals: { label: "Hoa rơi", description: "Nền kem sáng, cánh hoa hồng rơi nhẹ", textColor: "#7a2e3b", accentColor: "#c0566b" },
-  songhy: { label: "Song hỷ", description: "Nền đỏ son, khung hồi văn vàng, bùa hỷ đung đưa", textColor: "#fff3d6", accentColor: "#f2c46b", traditional: true },
-  lotus: { label: "Đầm sen", description: "Sen hồng dưới trăng, mặt nước lăn tăn", textColor: "#fff6ea", accentColor: "#f7c6d3", traditional: true },
-  peach: { label: "Hoa đào", description: "Cành đào nở, cánh hoa bay theo gió", textColor: "#8a2438", accentColor: "#b06a1c", traditional: true },
-  lantern: { label: "Đèn lồng", description: "Phố đêm đèn lồng, hoa đăng trôi lên", textColor: "#fff1d8", accentColor: "#ffc46b", traditional: true },
+  songhy: { label: "Song hỷ", description: "Nền đỏ son, khung hồi văn vàng, bùa hỷ đung đưa", textColor: "#fff3d6", accentColor: "#f2c46b" },
+  lotus: { label: "Đầm sen", description: "Sen hồng dưới trăng, mặt nước lăn tăn", textColor: "#fff6ea", accentColor: "#f7c6d3" },
+  peach: { label: "Hoa đào", description: "Cành đào nở, cánh hoa bay theo gió", textColor: "#8a2438", accentColor: "#b06a1c" },
+  lantern: { label: "Đèn lồng", description: "Phố đêm đèn lồng, hoa đăng trôi lên", textColor: "#fff1d8", accentColor: "#ffc46b" },
+  garden: { label: "Vườn cổ tích", description: "Cột cẩm thạch, hoa hồng, vương miện pha lê, cánh hoa xoay vòng", textColor: "#7a2e4f", accentColor: "#9a5a2a", layered: true },
+  meadow: { label: "Đồi cỏ trên mây", description: "Đồi cỏ, mây bông, bóng bay và bong bóng, cảnh 3D tươi sáng", textColor: "#2f5a4a", accentColor: "#b4527a", layered: true },
+  swan: { label: "Thiên nga hồng", description: "Khung hoa văn, đôi thiên nga, đèn lồng cổ và mẫu đơn hồng", textColor: "#8a2f55", accentColor: "#a8552f", layered: true },
+  spring: { label: "Vườn nắng", description: "Mây vàng, cây hoa anh đào, hoa cận cảnh trong nắng", textColor: "#ffffff", accentColor: "#fff3c9", layered: true },
+  "garden-aisle": { label: "Lễ cưới trong vườn", description: "Lối cỏ rải cánh hồng, hoa cưới và vải voan hai bên", textColor: "#3b4a3f", accentColor: "#9c5f5c", layered: true },
+  "beach-vow": { label: "Lễ cưới bên biển", description: "Biển sớm, cổng gỗ vải lanh, hoa trắng và đèn nến", textColor: "#2e4a5c", accentColor: "#9c6540", layered: true },
+  "evening-party": { label: "Tiệc tối dây đèn", description: "Vườn chạng vạng, dây đèn vàng, bàn tiệc nến và hoa", textColor: "#fff3df", accentColor: "#f0cf9a", layered: true },
+  "silk-hall": { label: "Sảnh rèm lụa", description: "Rèm lụa ngà, hoa trắng, chân nến đồng", textColor: "#4d4038", accentColor: "#94694a", layered: true },
+  "glass-house": { label: "Nhà kính hoa", description: "Nhà kính trắng ngập sáng, hoa leo và dương xỉ", textColor: "#35493c", accentColor: "#96604f", layered: true },
+  "family-rite": { label: "Lễ gia tiên", description: "Phông lụa đỏ, tráp cưới, trầu cau, nến và hoa", textColor: "#fbe7c4", accentColor: "#f0c683", layered: true },
+  "fan-moon": { label: "Đêm trăng quạt lụa", description: "Trăng tròn, vòng hồi văn vàng, quạt lụa hoa mai trên sóng", textColor: "#fff6de", accentColor: "#f6d68c", layered: true },
+  "cloud-candy": { label: "Mây kẹo hồng", description: "Trời hồng, đồi sóng uốn lượn, bóng bay và thư tình", textColor: "#a02c5a", accentColor: "#c23d6c", layered: true },
+  "cloud-sea": { label: "Biển mây xanh", description: "Mặt trời trên biển mây lam, hoa đào, bánh xe hoa văn", textColor: "#1b3566", accentColor: "#8a4a1c", layered: true },
+  "paper-pink": { label: "Giấy cắt sen hồng", description: "Tranh giấy nhiều lớp: cánh hoa hồng, ruộng bậc thang, sóng và sen", textColor: "#8a2a45", accentColor: "#b0552f", layered: true },
+  "paper-red": { label: "Giấy cắt đỏ vàng", description: "Tranh giấy nhiều lớp tông đỏ son, vàng kim cho ngày hỷ", textColor: "#8a1218", accentColor: "#7a2a0c", layered: true },
+  "paper-moon": { label: "Giấy cắt đêm trăng", description: "Tranh giấy nhiều lớp dưới trăng, tông xanh đêm", textColor: "#1c2f5c", accentColor: "#6b4a14", layered: true },
   aurora: { label: "Cực quang 3D", description: "Dải sáng xanh tím uốn lượn như cực quang", textColor: "#ffffff", accentColor: "#b9f3e4", webgl: true },
   ribbons: { label: "Lụa vàng 3D", description: "Dải lụa vàng bồng bềnh trên nền rượu vang", textColor: "#fff6e3", accentColor: "#f1cf86", webgl: true },
   cosmos: { label: "Thiên hà 3D", description: "Thiên hà xoắn ốc hàng vạn ngôi sao xoay chậm", textColor: "#ffffff", accentColor: "#f6d9a8", webgl: true },
@@ -294,7 +330,7 @@ export const LED_THEME_KEYS = Object.keys(LED_THEMES) as LedTheme[];
 export const LED_JOINERS = ["&", "♥", "∞", "và"];
 
 /** Font chữ trên màn hình: nhãn, tên viết tay, ngày, chữ in có chân. Đều có đủ dấu tiếng Việt. */
-export const LED_FONTS = { label: "Josefin Sans", names: "Ephesis", date: "Noto Serif Display", serif: "Cormorant Garamond" };
+export const LED_FONTS = { label: "Josefin Sans", names: "Ephesis", date: "Noto Serif Display", serif: "Cormorant Garamond", round: "Baloo 2", display: "Yeseva One" };
 
 export const ledDisplayPath = (id: string) => `/led/${id}`;
 

@@ -22,6 +22,7 @@ import {
   LED_DEFAULT_EFFECT,
   LED_DEFAULT_PADDING,
   LED_DEFAULT_RADIUS,
+  LED_RAISED_COLORS,
 } from "./LedTextInk";
 
 // Bảng thuộc tính hộp văn bản của màn hình LED: dùng lại nguyên các mục của editor thiệp
@@ -46,7 +47,9 @@ const isLight = (color: string) => {
  * Chữ sáng → màu nhấn của màn hình; neon luôn phát sáng bằng màu nhấn.
  */
 const effectColorFor = (type: TextElement["textEffect"]["type"], element: LedElement, draft: LedScreenData) =>
-  type === "neon" || isLight(elementColor(element, draft.content)) ? draft.content.accentColor : "#000000";
+  type === "metal" || type === "puffy"
+    ? LED_RAISED_COLORS[type]
+    : type === "neon" || isLight(elementColor(element, draft.content)) ? draft.content.accentColor : "#000000";
 
 /** Chiều cao thật của phần tử (px màn hình), đo trên khung đang sửa */
 const useElementHeight = (id: string, screenHeight: number) => {
@@ -151,7 +154,7 @@ export const LedTextProperties: React.FC<{
 
   return (
     <div className="p-4 flex flex-col gap-3">
-      <TextEffectSection element={card} isExpanded={expanded.includes("textEffect")} onToggle={toggle} onUpdate={update} />
+      <TextEffectSection raised element={card} isExpanded={expanded.includes("textEffect")} onToggle={toggle} onUpdate={update} />
 
       <TextStyleSection element={card} isExpanded={expanded.includes("style")} onToggle={toggle} onUpdate={update} />
 
