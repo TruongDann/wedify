@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { defaultCanvasSettings, useEditorStore } from "@/features/editor/store/editorStore";
 import { contentFingerprint, loadDraft, saveDraft } from "@/lib/draftStore";
+import { withoutLostMusic } from "@/lib/embeddedMedia";
 import type { CanvasSettings, EditorElement } from "@/types/editor";
 
 export type SaveStatus = "loading" | "saved" | "saving" | "error";
@@ -15,7 +16,7 @@ export type SavedContent = { elements?: EditorElement[]; canvasSettings?: Partia
 const applyDocument = (elements: EditorElement[], canvasSettings: CanvasSettings) => {
   useEditorStore.setState({
     elements,
-    canvasSettings: { ...canvasSettings, isMusicPlaying: false },
+    canvasSettings: { ...withoutLostMusic(canvasSettings), isMusicPlaying: false },
     selectedElementId: null,
     selectedElementIds: [],
     history: [],
