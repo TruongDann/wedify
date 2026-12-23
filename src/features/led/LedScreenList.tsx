@@ -122,7 +122,9 @@ export const LedScreenList: React.FC<{ kind: LedKind }> = ({ kind }) => {
         setData((list) => [screen, ...(list ?? [])]);
         message.success(`Đã nhân bản ${noun}`);
       } else {
-        router.push(`${ledEditorPath(kind, screen.id)}${templateKey ? `?template=${templateKey}` : ""}`);
+        // Bản mới mở sẵn bằng mẫu đầu danh sách
+        const start = templateKey ?? templatesOf(kind)[0].key;
+        router.push(`${ledEditorPath(kind, screen.id)}?template=${start}`);
       }
     } catch (err) {
       message.error(errorText(err, `Chưa tạo được ${noun}, hãy thử lại`));

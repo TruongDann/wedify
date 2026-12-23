@@ -16,7 +16,6 @@ import { LeftPanelShell, RightPanelShell } from "@/features/editor/panels/PanelS
 import { loadGoogleFonts } from "@/utils/fontLoader";
 import {
   fetchLedScreen,
-  LED_FONTS,
   LED_KIND_NOUN,
   LED_THEMES,
   ledDisplayPath,
@@ -42,7 +41,7 @@ import {
   ungroupElements,
   type LedElement,
 } from "./ledElements";
-import { applyLedTemplate, templatesOf, type LedTemplate } from "./ledTemplates";
+import { LED_TEMPLATE_FONTS, applyLedTemplate, templatesOf, type LedTemplate } from "./ledTemplates";
 import {
   changedPage,
   insertPage,
@@ -211,7 +210,7 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
   // Font mặc định của màn LED: đợi tải xong rồi mới dựng chữ (đo bề ngang chữ để không tràn dòng)
   const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => {
-    void loadGoogleFonts(Object.values(LED_FONTS)).finally(() => setFontsReady(true));
+    void loadGoogleFonts(LED_TEMPLATE_FONTS).finally(() => setFontsReady(true));
   }, []);
 
   // Bản nháp lấy từ bản đã lưu một lần khi mở màn hình (sau đó tự lưu, không ghi đè thay đổi đang gõ)
@@ -709,7 +708,7 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
       {activeTab === "backdrop" && (
         <BackdropTab draft={view} onPick={pickBackdrop} onUpload={(file) => void uploadBackdrop(file)} uploading={uploading} />
       )}
-      {activeTab === "motion" && <MotionTab draft={view} kind={kind} onTheme={setTheme} />}
+      {activeTab === "motion" && <MotionTab draft={view} onTheme={setTheme} />}
       {activeTab === "effect" && <EffectTab {...panelProps} />}
       {activeTab === "text" && (
         <TextTab draft={view} onAdd={addElement} onWedding={setWedding} onFill={() => void fillFromProfile()} filling={filling} />

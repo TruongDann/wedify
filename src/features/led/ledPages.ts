@@ -114,7 +114,7 @@ export const setWeddingInfo = (screen: LedScreenData, changes: Partial<Pick<LedC
   const content = { ...screen.content, ...changes };
   return mapTexts({ ...screen, content }, (texts) =>
     texts.map((element) => {
-      const text = element.field ? fieldText(element.field, content) : null;
+      const text = element.field ? fieldText(element.field, content, element.text) : null;
       return text === null ? element : { ...element, text };
     }),
   );

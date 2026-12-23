@@ -248,13 +248,18 @@ const RingLetters: React.FC<{ text: string; accent: string }> = ({ text, accent 
 
 /** Dòng tên: ký tự nối màu nhấn, nhỏ hơn như màn hình cũ */
 const NamesText: React.FC<{ text: string; joiner: string; accent: string }> = ({ text, joiner, accent }) => {
-  const mark = joiner ? ` ${joiner} ` : "";
-  const at = mark ? text.indexOf(mark) : -1;
-  if (at < 0) return <>{text}</>;
+  // Chữ nối đứng giữa hai tên, cách bằng dấu cách hoặc xuống dòng (tên xếp nhiều dòng)
+  const gaps = joiner ? [` ${joiner} `, `\n${joiner} `, `\n${joiner}\n`] : [];
+  const mark = gaps.find((gap) => text.includes(gap));
+  if (!mark) return <>{text}</>;
+  const at = text.indexOf(mark);
   return (
     <>
-      {text.slice(0, at)}{" "}
-      <span style={{ color: accent, fontSize: "0.6em" }}>{joiner}</span> {text.slice(at + mark.length)}
+      {text.slice(0, at)}
+      {mark[0]}
+      <span style={{ color: accent, fontSize: "0.6em" }}>{joiner}</span>
+      {mark.at(-1)}
+      {text.slice(at + mark.length)}
     </>
   );
 };

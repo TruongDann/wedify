@@ -119,17 +119,25 @@ export const makePanel = (props: Partial<LedElement> = {}): LedElement => ({
 export const elementColor = (element: LedElement, content: Pick<LedContent, "textColor" | "accentColor">) =>
   element.tone === "main" ? content.textColor : element.tone === "accent" ? content.accentColor : element.color;
 
+/** Tên xếp mấy dòng: 1 = một hàng · 2 = chữ nối đầu dòng dưới · 3 = chữ nối đứng riêng một dòng */
+export type NamesRows = 1 | 2 | 3;
+
 /** Dòng tên: "Quốc Bảo & Lan Chi" */
-export const namesText = (content: Pick<LedContent, "groom" | "bride" | "joiner">) =>
-  [content.groom.trim(), content.groom.trim() && content.bride.trim() ? content.joiner.trim() : "", content.bride.trim()]
-    .filter(Boolean)
-    .join(" ");
+export const namesText = (content: Pick<LedContent, "groom" | "bride" | "joiner">, rows: NamesRows = 1) => {
+  const [groom, bride] = [content.groom.trim(), content.bride.trim()];
+  const joiner = groom && bride ? content.joiner.trim() : "";
+  if (!joiner) return [groom, bride].filter(Boolean).join(rows > 1 ? "\n" : " ");
+  return `${groom}${rows > 1 ? "\n" : " "}${joiner}${rows > 2 ? "\n" : " "}${bride}`;
+};
+
+/** Số dòng của hàng tên đang có, để đổi tên mà không mất cách xếp */
+const namesRows = (text: string) => Math.min(3, text.split("\n").length) as NamesRows;
 
 /** Chữ theo thông tin cưới; null = phần tử không gắn thông tin */
-export const fieldText = (field: LedTextField, content: LedContent): string | null => {
+export const fieldText = (field: LedTextField, content: LedContent, current = ""): string | null => {
   switch (field) {
     case "names":
-      return namesText(content);
+      return namesText(content, namesRows(current));
     case "monogram":
       return monogramLetters(content).filter(Boolean).join(" ");
     case "date":

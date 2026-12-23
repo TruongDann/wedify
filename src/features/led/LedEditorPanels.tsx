@@ -86,7 +86,7 @@ const TemplatePreview = React.memo<{ template: LedTemplate } & LedPreviewInfo>(f
 
 /** Mẫu này đang dùng: cùng nền với khung hiện tại */
 const usesTemplate = ({ theme, content }: LedScreenData, template: LedTemplate) =>
-  template.backdrop ? LED_BACKDROPS.some((item) => item.key === template.backdrop && item.src === content.backdrop) : !content.backdrop && theme === template.theme;
+  !content.backdrop && theme === template.theme;
 
 /** Mẫu hoàn chỉnh, lọc theo phong cách */
 export const TemplateTab: React.FC<{ draft: LedScreenData; kind: LedKind; onApply: (template: LedTemplate) => void }> = ({ draft, kind, onApply }) => {
@@ -205,12 +205,12 @@ export const BackdropTab: React.FC<{
   );
 };
 
-/** Nền động: phông nền chuyển động có sẵn, không cần ảnh; nền 3D vẽ bằng WebGL */
-export const MotionTab: React.FC<{ draft: LedScreenData; kind: LedKind; onTheme: (theme: LedTheme) => void }> = ({ draft, kind, onTheme }) => {
+/** Nền động: các cảnh nhiều lớp. Bản lưu từ trước đang dùng nền đã ngừng thì hiện thêm nền đó để biết mình đang ở đâu */
+export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedTheme) => void }> = ({ draft, onTheme }) => {
   const { content } = draft;
-  const tiles = (keys: LedTheme[]) => (
-    <div className="grid grid-cols-2 gap-2">
-      {keys.map((key) => {
+  return (
+    <div className="grid grid-cols-2 gap-x-2 gap-y-3 px-4 pt-3 pb-8">
+      {LED_THEME_KEYS.filter((key) => LED_THEMES[key].layered || (key === draft.theme && !content.backdrop)).map((key) => {
         const theme = LED_THEMES[key];
         return (
           <div key={key}>
@@ -230,25 +230,6 @@ export const MotionTab: React.FC<{ draft: LedScreenData; kind: LedKind; onTheme:
           </div>
         );
       })}
-    </div>
-  );
-  return (
-    <div className="flex flex-col gap-5 px-4 pt-3 pb-8">
-      <section>
-        <SectionTitle title="Truyền thống" />
-        {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].traditional))}
-      </section>
-      <section>
-        <SectionTitle title="Nền 3D" />
-        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">
-          {kind === "video" ? "Chuyển động có chiều sâu, đẹp nhất trên màn lớn." : "Chuyển động có chiều sâu, đẹp nhất trên màn lớn. Máy yếu nên thử trước khi chiếu."}
-        </p>
-        {tiles(LED_THEME_KEYS.filter((key) => LED_THEMES[key].webgl))}
-      </section>
-      <section>
-        <SectionTitle title="Nền động" />
-        {tiles(LED_THEME_KEYS.filter((key) => !LED_THEMES[key].webgl && !LED_THEMES[key].traditional))}
-      </section>
     </div>
   );
 };

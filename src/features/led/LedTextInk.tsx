@@ -26,6 +26,8 @@ export const LED_DEFAULT_EFFECT: TextElement["textEffect"] = {
   roundness: 0,
   curveAmount: 0,
 };
+/** Màu tự chọn của chữ nổi 3D: hồng vàng cho kim loại, hồng phấn cho chữ bông */
+export const LED_RAISED_COLORS = { metal: "#d08a6e", puffy: "#f5a3bd" } as const;
 /** Đổ bóng khi bật lần đầu (màn hình lớn nên bóng rộng hơn thiệp) */
 export const LED_DEFAULT_DROP_SHADOW: TextElement["shadow"] = { enabled: false, x: 0, y: 4, blur: 16, color: "rgba(0,0,0,0.3)" };
 
@@ -46,6 +48,10 @@ interface LayerProps {
   stroke?: { width: number; color: string };
   opacity?: number;
   textShadow?: string;
+  /** Tô chữ bằng dải màu dọc theo từng dòng */
+  gradient?: string;
+  /** Độ nhoè của cả lớp (px màn hình) */
+  blur?: number;
 }
 
 let ruler: CanvasRenderingContext2D | null = null;
@@ -144,16 +150,27 @@ export const LedTextInk: React.FC<{
     fontSize: `${element.size}cqh`,
     fontWeight: element.weight,
     fontStyle: element.italic ? "italic" : "normal",
+    // Số 1 kiểu cổ của Cormorant, Playfair trông như chữ I: ngày cưới dùng số cao đều
+    fontVariantNumeric: "lining-nums",
     textDecoration: element.decoration && element.decoration !== "none" ? element.decoration : undefined,
     lineHeight: element.lineHeight,
     letterSpacing: `${element.spacing}em`,
+    // Chữ viết tay có dấu cách rất hẹp: dòng đầu nới khoảng giữa các từ để không dính nhau
+    wordSpacing: element.field === "eyebrow" && !element.upper ? "0.12em" : undefined,
     // Giãn chữ thêm khoảng trống sau ký tự cuối: bù bên trái cho cân
     paddingLeft: element.spacing > 0 && element.align === "center" ? `${element.spacing}em` : undefined,
     textTransform: element.upper ? "uppercase" : "none",
   };
 
+  // Lớp phụ cũng dựng từ nội dung dòng chính (chữ nối nhỏ hơn) để mọi lớp trùng khít, nhưng theo một màu của lớp
+  const plain = React.isValidElement<{ accent?: string }>(children) ? React.cloneElement(children, { accent: "inherit" }) : element.text;
+
+  // Chữ nổi 3D: cả dòng một chất liệu, chữ nối không tô màu nhấn
+  const raised = effect.type === "metal" || effect.type === "puffy";
+
   const layer = (key: string, p: LayerProps) => {
     const main = key === "main";
+    const body = main && !raised ? (children ?? element.text) : plain;
     return (
       <div
         key={key}
@@ -166,10 +183,24 @@ export const LedTextInk: React.FC<{
           opacity: p.opacity,
           textShadow: p.textShadow,
           WebkitTextStroke: p.stroke ? `${u(p.stroke.width)} ${p.stroke.color}` : undefined,
+          filter: p.blur ? `blur(${u(p.blur)})` : undefined,
+          // Nền chỉ tô trong phạm vi hộp: nới hộp ra để nét chữ viết tay vượt dòng không bị cắt
+          ...(p.gradient
+            ? {
+                inset: "-0.6em",
+                padding: `0.6em 0.6em 0.6em calc(0.6em + ${baseStyle.paddingLeft ?? "0px"})`,
+                backgroundImage: p.gradient,
+                backgroundOrigin: "content-box",
+                backgroundSize: `100% ${element.lineHeight}em`,
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+              }
+            : {}),
         }}
       >
         {/* Khung đo khi canh chữ vào ảnh nền: ôm sát chữ nếu hộp không có nền / viền */}
-        {main && !hasBackground && !hasBorder ? <span data-led-ink>{children ?? element.text}</span> : main ? (children ?? element.text) : element.text}
+        {main && !hasBackground && !hasBorder ? <span data-led-ink>{body}</span> : body}
       </div>
     );
   };
@@ -225,6 +256,45 @@ export const LedTextInk: React.FC<{
           layer("main", {
             textShadow: [0.5, 1, 2].map((k) => shadowCss(0, 0, em(glow * k), withAlpha(effect.color, effectOpacity * strength))).join(", "),
           }),
+        ];
+      }
+      case "metal": {
+        // Chữ kim loại vát cạnh: thân chữ dày xếp nhiều lớp, viền bắt sáng phía trên, mặt chữ phản chiếu theo dòng
+        const depth = em(0.02 + (effect.intensity / 100) * 0.09);
+        const steps = 12;
+        const tone = (percent: number, other: string) => `color-mix(in srgb, ${effect.color} ${percent}%, ${other})`;
+        const side = (k: number) => `color-mix(in srgb, ${tone(58, "#2a0f08")} ${100 - k * 55}%, ${tone(30, "#1c0905")})`;
+        const wall = Array.from({ length: steps }, (_, i) => {
+          const k = (i + 1) / steps;
+          return shadowCss(depth * 0.32 * k, depth * k, 0, side(k));
+        });
+        return [
+          layer("wall", {
+            fill: side(0),
+            textShadow: [...wall, shadowCss(depth * 0.6, depth * 1.7, em(0.07), "rgba(30,8,4,0.5)"), shadowCss(depth, depth * 3, em(0.24), "rgba(30,8,4,0.32)")].join(", "),
+          }),
+          layer("rim", { x: -em(0.006), y: -em(0.009), fill: tone(22, "#ffffff"), stroke: { width: em(0.012), color: tone(22, "#ffffff") } }),
+          layer("main", { fill: "transparent" }),
+          layer("face", {
+            gradient: `linear-gradient(180deg, ${tone(72, "#ffffff")} 0%, ${tone(20, "#fffaf0")} 26%, ${tone(88, "#ffffff")} 44%, ${tone(76, "#3a1408")} 55%, ${tone(94, "#ffffff")} 68%, ${tone(28, "#fffaf0")} 82%, ${tone(82, "#3a1408")} 100%)`,
+          }),
+        ];
+      }
+      case "puffy": {
+        // Chữ bông: nét phồng tròn, sáng ở trên, sẫm dần ở mép dưới, như bóng bay hoặc mây
+        const swell = em(0.03 + (effect.intensity / 100) * 0.1);
+        const tone = (percent: number, other: string) => `color-mix(in srgb, ${effect.color} ${percent}%, ${other})`;
+        const dark = tone(62, "#6b2140");
+        return [
+          layer("shade", {
+            y: em(0.03),
+            fill: dark,
+            stroke: { width: swell * 1.15, color: dark },
+            textShadow: [shadowCss(0, em(0.05), em(0.07), "rgba(60,16,36,0.35)"), shadowCss(0, em(0.12), em(0.26), "rgba(60,16,36,0.3)")].join(", "),
+          }),
+          layer("body", { fill: effect.color, stroke: { width: swell, color: effect.color } }),
+          layer("light", { y: -em(0.014), blur: em(0.016), fill: tone(45, "#ffffff"), stroke: { width: swell * 0.5, color: tone(45, "#ffffff") } }),
+          layer("main", { x: -em(0.006), y: -em(0.03), blur: em(0.008), fill: "#ffffff", opacity: 0.92 }),
         ];
       }
       case "curve":

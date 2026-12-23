@@ -4,6 +4,10 @@ import React, { useEffect, useRef } from "react";
 import type { LedTheme } from "./led";
 import type { Led3DTheme } from "./LedScene3D";
 import { TAU, glowSprite, rand, random, seededScene, type Scene } from "./sceneKit";
+import { cloudScene } from "./ledCloudScenes";
+import { fanScene } from "./ledFanScene";
+import { layeredScene } from "./ledLayeredScenes";
+import { paperScene } from "./ledPaperScenes";
 import { lanternScene, lotusScene, peachScene, songhyScene } from "./ledTraditionalScenes";
 
 /** Nền vẽ bằng canvas 2D (nền 3D nằm ở LedScene3D) */
@@ -877,6 +881,22 @@ const SCENES: Record<LedCanvasTheme, () => Scene> = {
   lotus: lotusScene,
   peach: peachScene,
   lantern: lanternScene,
+  garden: layeredScene("garden"),
+  meadow: layeredScene("meadow"),
+  swan: layeredScene("swan"),
+  spring: layeredScene("spring"),
+  "garden-aisle": layeredScene("garden-aisle"),
+  "beach-vow": layeredScene("beach-vow"),
+  "evening-party": layeredScene("evening-party"),
+  "silk-hall": layeredScene("silk-hall"),
+  "glass-house": layeredScene("glass-house"),
+  "family-rite": layeredScene("family-rite"),
+  "fan-moon": fanScene,
+  "cloud-candy": cloudScene("candy"),
+  "cloud-sea": cloudScene("sea"),
+  "paper-pink": paperScene("pink"),
+  "paper-red": paperScene("red"),
+  "paper-moon": paperScene("moon"),
 };
 
 /** Cảnh vẽ lặp lại được từ một seed (xuất video): nền động, hoặc hiệu ứng trong suốt phủ lên ảnh nền */
@@ -918,11 +938,15 @@ export const LedBackground: React.FC<LedBackgroundProps> = ({ theme, effect, pau
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       scene.resize(cssW, cssH);
-      if (still) {
-        // Khung tĩnh: chạy vài bước để sao băng / cánh hoa đã vào vị trí
-        for (let i = 0; i < 24; i += 1) scene.draw(ctx, 2 + i * 0.05, 0.05);
-      }
+      if (still) drawStill();
     };
+    // Khung tĩnh: chạy vài bước để sao băng / cánh hoa đã vào vị trí
+    const drawStill = () => {
+      for (let i = 0; i < 24; i += 1) scene.draw(ctx, 2 + i * 0.05, 0.05);
+    };
+    // Cảnh dùng ảnh: ảnh về thì vẽ lại khung tĩnh. Lỗi tải: giữ màu nền của cảnh
+    let disposed = false;
+    scene.ready?.then(() => !disposed && still && drawStill()).catch(() => undefined);
 
     const observer = new ResizeObserver(fit);
     observer.observe(canvas);
@@ -939,6 +963,7 @@ export const LedBackground: React.FC<LedBackgroundProps> = ({ theme, effect, pau
       frame = requestAnimationFrame(loop);
     }
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
     };

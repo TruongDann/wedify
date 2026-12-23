@@ -25,7 +25,37 @@ const TEXT_EFFECT_SPECIAL = [
   { type: "neon", label: "Neon", preview: "Ag" },
 ] as const;
 
+/** Chữ nổi 3D (màn hình LED) */
+const TEXT_EFFECT_RAISED = [
+  {
+    type: "metal",
+    label: "Kim loại",
+    style: {
+      backgroundImage: "linear-gradient(180deg,#f6d9c9 20%,#d08a6e 48%,#8f4f38 56%,#f3cdb9 82%)",
+      WebkitBackgroundClip: "text",
+      color: "transparent",
+      filter: "drop-shadow(0.5px 1px 0 #6e3623) drop-shadow(0.5px 1px 0 #6e3623)",
+    },
+  },
+  {
+    type: "puffy",
+    label: "Chữ bông",
+    style: { color: "#fff", WebkitTextStroke: "2px #f5a3bd", paintOrder: "stroke fill", filter: "drop-shadow(0 1.5px 0 #b9587a)" },
+  },
+] as const;
+
+const RAISED_COLORS = [
+  { color: "#d08a6e", label: "Hồng vàng" },
+  { color: "#d9a441", label: "Vàng kim" },
+  { color: "#aeb6c4", label: "Bạc" },
+  { color: "#c8283c", label: "Đỏ son" },
+  { color: "#f5a3bd", label: "Hồng phấn" },
+  { color: "#8fb8e8", label: "Xanh trời" },
+];
+
 interface TextEffectSectionProps {
+  /** Có nhóm chữ nổi 3D (chỉ màn hình LED) */
+  raised?: boolean;
   element: TextElement;
   isExpanded: boolean;
   onToggle: (key: string) => void;
@@ -37,6 +67,7 @@ export const TextEffectSection: React.FC<TextEffectSectionProps> = ({
   isExpanded,
   onToggle,
   onUpdate,
+  raised = false,
 }) => {
   const textEffect = element.textEffect || {
     type: "none" as const,
@@ -259,6 +290,61 @@ export const TextEffectSection: React.FC<TextEffectSectionProps> = ({
               ]}
               onUpdate={handleEffectUpdate}
             />
+          )}
+
+          {/* Chữ nổi 3D */}
+          {raised && (
+            <div className="mb-4">
+              <span className="mb-2 block text-sm font-medium text-ink-2">Chữ nổi 3D</span>
+              <div className="grid grid-cols-2 gap-2">
+                {TEXT_EFFECT_RAISED.map((effect) => (
+                  <button
+                    key={effect.type}
+                    type="button"
+                    aria-pressed={textEffect.type === effect.type}
+                    className={`flex h-16 flex-col items-center justify-center rounded-lg border-2 transition-all ${
+                      textEffect.type === effect.type ? "border-primary bg-primary/5" : "border-line hover:border-primary"
+                    }`}
+                    onClick={() => handleEffectUpdate({ type: effect.type })}
+                  >
+                    <span className="text-2xl font-semibold" style={effect.style}>
+                      Ag
+                    </span>
+                    <span className="mt-1 text-xs text-ink-3">{effect.label}</span>
+                  </button>
+                ))}
+              </div>
+              {(textEffect.type === "metal" || textEffect.type === "puffy") && (
+                <div className="mt-3">
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {RAISED_COLORS.map((item) => (
+                      <button
+                        key={item.color}
+                        type="button"
+                        title={item.label}
+                        aria-label={item.label}
+                        aria-pressed={textEffect.color === item.color}
+                        className={`size-7 rounded-full border-2 ${textEffect.color === item.color ? "border-primary" : "border-line"}`}
+                        style={{ background: item.color }}
+                        onClick={() => handleEffectUpdate({ color: item.color })}
+                      />
+                    ))}
+                  </div>
+                  <EffectSettings
+                    settings={[
+                      {
+                        label: textEffect.type === "metal" ? "Độ dày" : "Độ phồng",
+                        value: textEffect.intensity,
+                        key: "intensity",
+                        min: 0,
+                        max: 100,
+                      },
+                    ]}
+                    onUpdate={handleEffectUpdate}
+                  />
+                </div>
+              )}
+            </div>
           )}
 
           {/* Color section */}

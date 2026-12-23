@@ -4,6 +4,8 @@
 export interface Scene {
   resize(width: number, height: number): void;
   draw(ctx: CanvasRenderingContext2D, time: number, dt: number): void;
+  /** Cảnh dùng ảnh: xong khi ảnh đã tải đủ, báo lỗi khi không tải được */
+  ready?: Promise<void>;
 }
 
 export const TAU = Math.PI * 2;
@@ -43,6 +45,7 @@ export const seededScene = (make: () => Scene, seed: number): Scene => {
   };
   const scene = run(make);
   return {
+    ready: scene.ready,
     resize: (width, height) => run(() => scene.resize(width, height)),
     draw: (ctx, time, dt) => run(() => scene.draw(ctx, time, dt)),
   };

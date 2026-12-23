@@ -22,7 +22,7 @@ export const LED_KINDS = ['led', 'video'] as const;
 export type LedKind = (typeof LED_KINDS)[number];
 
 export const LED_ASPECTS = ['16:9', '21:9', '32:9', '4:3', '9:16', '3:4', 'custom'] as const;
-/** 9 nền vẽ canvas 2D + 4 cảnh truyền thống + 3 nền 3D (three.js): cực quang, dải lụa, vũ trụ */
+/** 9 nền vẽ canvas 2D + 4 cảnh truyền thống + 3 nền 3D (three.js) + 16 cảnh nhiều lớp */
 export const LED_THEMES = [
   'stage',
   'gold',
@@ -37,6 +37,22 @@ export const LED_THEMES = [
   'lotus',
   'peach',
   'lantern',
+  'garden',
+  'meadow',
+  'swan',
+  'spring',
+  'garden-aisle',
+  'beach-vow',
+  'evening-party',
+  'silk-hall',
+  'glass-house',
+  'family-rite',
+  'fan-moon',
+  'cloud-candy',
+  'cloud-sea',
+  'paper-pink',
+  'paper-red',
+  'paper-moon',
   'aurora',
   'ribbons',
   'cosmos',
@@ -66,7 +82,7 @@ const CSS_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[
 const COLOR_MSG = { message: 'Màu không hợp lệ' };
 export const LED_BORDER_STYLES = ['solid', 'dashed', 'dotted', 'none'] as const;
 export const LED_BORDER_POSITIONS = ['all', 'top', 'bottom', 'left', 'right'] as const;
-export const LED_TEXT_EFFECTS = ['none', 'shadow', 'lift', 'hollow', 'splice', 'outline', 'echo', 'glitch', 'neon', 'background', 'curve'] as const;
+export const LED_TEXT_EFFECTS = ['none', 'shadow', 'lift', 'hollow', 'splice', 'outline', 'echo', 'glitch', 'neon', 'background', 'curve', 'metal', 'puffy'] as const;
 export const LED_ANIMATIONS = ['none', 'fadeIn', 'slideIn', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'bounce', 'pulse', 'shake', 'zoom'] as const;
 export const LED_DECORATIONS = ['none', 'underline', 'line-through'] as const;
 
