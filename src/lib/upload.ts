@@ -9,8 +9,17 @@ export const uploadPhoto = (file: File): Promise<string> => uploadTo("photos", f
 export const MAX_VIDEO_MB = 30;
 export const uploadVideo = (file: File): Promise<string> => uploadTo("videos", file, "Không thể tải video lên");
 
-/** Nhạc nền màn hình LED (MP3 / M4A / OGG / WAV, tối đa 20MB). */
+/** Nhạc nền của thiệp và màn hình LED (MP3 / M4A / OGG / WAV, tối đa 20MB). */
 export const MAX_AUDIO_MB = 20;
+const AUDIO_TYPES = ["audio/mpeg", "audio/mp3", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/ogg", "audio/wav", "audio/x-wav", "audio/wave"];
+/** Giá trị `accept` cho ô chọn file nhạc */
+export const AUDIO_ACCEPT = [...AUDIO_TYPES, ".mp3", ".m4a", ".ogg", ".wav"].join(",");
+/** Lý do máy chủ sẽ từ chối file nhạc này, `null` nếu dùng được */
+export const audioFileError = (file: File): string | null => {
+  if (!AUDIO_TYPES.includes(file.type)) return "Hãy chọn một tệp nhạc (MP3, M4A, OGG, WAV)";
+  if (file.size > MAX_AUDIO_MB * 1024 * 1024) return `File nhạc tối đa ${MAX_AUDIO_MB}MB`;
+  return null;
+};
 export const uploadAudio = (file: File): Promise<string> => uploadTo("audios", file, "Không thể tải nhạc lên");
 
 const uploadTo = async (path: "photos" | "videos" | "audios", file: File, fallbackError: string): Promise<string> => {

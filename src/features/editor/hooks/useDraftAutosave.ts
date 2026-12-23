@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import { loadDraft, saveDraft } from "@/lib/draftStore";
+import { withoutLostMusic } from "@/lib/embeddedMedia";
 
 export type SaveStatus = "loading" | "saved" | "saving" | "error";
 
@@ -43,7 +44,7 @@ export const useDraftAutosave = () => {
         if (cancelled || !doc) return;
         useEditorStore.setState({
           elements: doc.elements,
-          canvasSettings: { ...doc.canvasSettings, isMusicPlaying: false },
+          canvasSettings: { ...withoutLostMusic(doc.canvasSettings), isMusicPlaying: false },
           selectedElementId: null,
           selectedElementIds: [],
           history: [],
