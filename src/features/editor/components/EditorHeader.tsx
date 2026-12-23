@@ -68,12 +68,12 @@ const SAVE_STATUS: Record<
   },
 };
 
-// Nút bo tròn ở bên phải header; dưới sm chỉ còn icon (vuông 38px)
-const headerButton =
+// Nút bo tròn ở bên phải header; dưới sm chỉ còn icon (vuông 38px). Dùng lại ở editor màn hình LED.
+export const headerButton =
   "h-9.5! min-w-9.5! px-0! sm:px-4! text-sm! inline-flex! items-center! justify-center! gap-1.5! leading-none!";
 
 // Nút icon tròn trong suốt (menu, hoàn tác, làm lại)
-const iconBtn =
+export const iconBtn =
   "w-9.5 h-9.5 rounded-full flex items-center justify-center text-ink-2 hover:bg-surface-muted transition-colors disabled:text-ink-4 disabled:hover:bg-transparent disabled:cursor-not-allowed";
 
 export const EditorHeader: React.FC<EditorHeaderProps> = ({

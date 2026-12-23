@@ -6,7 +6,7 @@ import { UserRole } from '@prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { MAX_VIDEO_BYTES, RangeNotSatisfiableException, UploadedImage, UploadsService } from './uploads.service';
+import { MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, RangeNotSatisfiableException, UploadedImage, UploadsService, VideoStream } from './uploads.service';
 
 @ApiTags('uploads')
 @Controller('uploads')
@@ -38,17 +38,40 @@ export class UploadsController {
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
   uploadVideo(@UploadedFile() file?: UploadedImage) { return this.uploadsService.saveVideo(file); }
 
+  // Nhạc nền màn hình LED (MP3/M4A/OGG/WAV, tối đa 20MB) của khách hàng đã đăng nhập.
+  @ApiBearerAuth()
+  @Post('audios')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_AUDIO_BYTES, files: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
+  uploadAudio(@UploadedFile() file?: UploadedImage) { return this.uploadsService.saveAudio(file); }
+
   @Public()
   @Get('videos/:filename')
-  async getVideo(
+  getVideo(
     @Param('filename') filename: string,
     @Headers('range') range: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile | undefined> {
+    return this.streamRanged(() => this.uploadsService.openVideo(filename, range), res);
+  }
+
+  @Public()
+  @Get('audios/:filename')
+  getAudio(
+    @Param('filename') filename: string,
+    @Headers('range') range: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile | undefined> {
+    return this.streamRanged(() => this.uploadsService.openAudio(filename, range), res);
+  }
+
+  /** Trả file theo đoạn (206 + Content-Range) cho video / nhạc */
+  private async streamRanged(open: () => Promise<VideoStream>, res: Response): Promise<StreamableFile | undefined> {
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     try {
-      const video = await this.uploadsService.openVideo(filename, range);
+      const video = await open();
       if (video.range) {
         res.status(206);
         res.setHeader('Content-Range', `bytes ${video.range.start}-${video.range.end}/${video.size}`);

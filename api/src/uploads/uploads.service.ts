@@ -27,6 +27,14 @@ const EXTENSIONS: Record<string, string> = {
 const VIDEO_EXTENSIONS: Record<string, string> = { 'video/mp4': '.mp4', 'video/webm': '.webm' };
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 
+/** Nhạc nền (màn hình LED): mp3 / m4a / ogg / wav */
+const AUDIO_EXTENSIONS: Record<string, string> = {
+  'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.m4a',
+  'audio/ogg': '.ogg', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav',
+};
+const AUDIO_TYPES: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav' };
+export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+
 export interface VideoStream {
   file: StreamableFile;
   size: number;
@@ -38,10 +46,12 @@ export interface VideoStream {
 export class UploadsService {
   private readonly imageDir: string;
   private readonly videoDir: string;
+  private readonly audioDir: string;
   constructor(private config: ConfigService) {
     const root = config.get('STORAGE_ROOT', resolve(process.cwd(), 'storage'));
     this.imageDir = resolve(root, 'images');
     this.videoDir = resolve(root, 'videos');
+    this.audioDir = resolve(root, 'audios');
   }
 
   private publicUrl(path: string) {
@@ -60,13 +70,33 @@ export class UploadsService {
     return { filename, url: this.publicUrl(`videos/${filename}`), size: file.size, mimeType: file.mimetype };
   }
 
+  async saveAudio(file?: UploadedImage) {
+    if (!file) throw new BadRequestException('Vui lòng chọn file nhạc');
+    const extension = AUDIO_EXTENSIONS[file.mimetype];
+    if (!extension) throw new BadRequestException('Chỉ hỗ trợ nhạc MP3, M4A, OGG hoặc WAV');
+    if (file.size > MAX_AUDIO_BYTES) throw new BadRequestException('File nhạc không được vượt quá 20MB');
+    await mkdir(this.audioDir, { recursive: true });
+    const filename = `${randomUUID()}${extension}`;
+    await writeFile(resolve(this.audioDir, filename), file.buffer, { flag: 'wx' });
+    return { filename, url: this.publicUrl(`audios/${filename}`), size: file.size, mimeType: file.mimetype };
+  }
+
   /** Mở video, cắt theo header Range nếu có (`bytes=start-end`, `bytes=start-`, `bytes=-suffix`). */
   async openVideo(filename: string, rangeHeader?: string): Promise<VideoStream> {
     if (!/^[a-f0-9-]+\.(mp4|webm)$/.test(filename)) throw new NotFoundException('Không tìm thấy video');
-    const path = resolve(this.videoDir, filename);
+    return this.openRanged(resolve(this.videoDir, filename), filename.endsWith('.webm') ? 'video/webm' : 'video/mp4', rangeHeader, 'Không tìm thấy video');
+  }
+
+  /** Nhạc nền: phát theo đoạn như video để tua và chuyển bài nhanh */
+  async openAudio(filename: string, rangeHeader?: string): Promise<VideoStream> {
+    const extension = filename.match(/^[a-f0-9-]+\.(mp3|m4a|ogg|wav)$/)?.[1];
+    if (!extension) throw new NotFoundException('Không tìm thấy file nhạc');
+    return this.openRanged(resolve(this.audioDir, filename), AUDIO_TYPES[extension], rangeHeader, 'Không tìm thấy file nhạc');
+  }
+
+  private async openRanged(path: string, type: string, rangeHeader: string | undefined, notFound: string): Promise<VideoStream> {
     let size: number;
-    try { size = (await stat(path)).size; } catch { throw new NotFoundException('Không tìm thấy video'); }
-    const type = filename.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+    try { size = (await stat(path)).size; } catch { throw new NotFoundException(notFound); }
 
     const match = rangeHeader?.match(/^bytes=(\d*)-(\d*)$/);
     if (!match || (!match[1] && !match[2])) {

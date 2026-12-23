@@ -3,8 +3,8 @@
 import React, { useState, useCallback } from "react";
 import { App, Button } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
-import { X } from "lucide-react";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { RightPanelShell } from "./PanelShell";
 import {
   TextElement,
   ImageElement,
@@ -684,31 +684,8 @@ const Right: React.FC<RightProps> = ({
   // ==================== Main Render ====================
 
   return (
-    <aside className={`${className} bg-white flex flex-col shrink-0 overflow-hidden h-full`}>
-      {/* Header */}
-      <header className="flex shrink-0 items-start gap-2 px-4 pt-4 pb-1">
-        <div key={`head-${header.title}`} className="min-w-0 flex-1 editor-fade-in">
-          <p className="text-[13px] leading-5 text-ink-3">{header.eyebrow}</p>
-          <h2 className="text-base font-semibold leading-6 text-ink">
-            {header.title}
-          </h2>
-        </div>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng bảng thuộc tính"
-            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-muted"
-          >
-            <X size={18} />
-          </button>
-        )}
-      </header>
-
-      {/* Content */}
-      <div key={`body-${header.title}`} className="flex-1 overflow-y-auto min-h-0 editor-fade-in">
-        {renderProperties()}
-      </div>
+    <RightPanelShell eyebrow={header.eyebrow} title={header.title} className={className} onClose={onClose}>
+      {renderProperties()}
 
       {/* Crop Modal */}
       <CropModal
@@ -717,7 +694,7 @@ const Right: React.FC<RightProps> = ({
         onClose={() => setIsCropModalOpen(false)}
         onCropComplete={handleCropComplete}
       />
-    </aside>
+    </RightPanelShell>
   );
 };
 

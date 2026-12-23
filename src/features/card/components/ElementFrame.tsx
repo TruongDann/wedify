@@ -26,7 +26,7 @@ const APPEAR: Partial<Record<AnimationType, [keyframes: string, easing: string]>
 };
 
 /** CSS animation tương ứng với hiệu ứng Konva của phần tử. */
-const getAnimation = (animation: Animation): { css: string; appear: boolean } | null => {
+export const getAnimation = (animation: Animation): { css: string; appear: boolean } | null => {
   if (!animation?.enabled || animation.type === "none") return null;
 
   if (!animation.continuous) {

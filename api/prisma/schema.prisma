@@ -123,6 +123,7 @@ model User {
   notifications     Notification[]
   supportTickets    SupportTicket[]
   bankAccount       BankAccount?
+  ledScreens        LedScreen[]
 
   @@map("users")
 }
@@ -835,4 +836,25 @@ model SupportMessage {
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
+}
+
+// Man hinh LED (#20): trang trinh chieu toan man hinh tai tiec cuoi (/led/[id]).
+// Kich thuoc la do phan giai cua man hinh / may chieu; nen dong ve bang canvas phia trinh duyet.
+// content: { layout, monogram, eyebrow, groom, bride, joiner, date, footer, textColor, accentColor, fontScale,
+//            backdrop (anh nen), backdropX/Y, effect, textX/Y, textWidth, panel }
+model LedScreen {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @db.VarChar(120)
+  aspect    String   @default("16:9") @db.VarChar(10) // 16:9 | 21:9 | 32:9 | custom
+  width     Int      @default(1920)
+  height    Int      @default(1080)
+  theme     String   @default("stars") @db.VarChar(20) // stage | gold | curtain | stars | galaxy | dusk | velvet | silk | petals
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+  @@map("led_screens")
 }
