@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
-import { uploadEmbeddedImages, withUploadedImages } from "@/lib/embeddedImages";
+import { uploadEmbeddedMedia, withUploadedMedia } from "@/lib/embeddedMedia";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import type { InvitationProfile } from "@/types/editor";
 
@@ -51,6 +51,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
     }
   }
 
+  const music = useEditorStore((state) => state.canvasSettings.backgroundMusic);
+
   const save = async (publish: boolean) => {
     if (!title.trim()) return message.warning("Vui lòng nhập tên thiệp");
     if (!eventDate) return message.warning("Vui lòng chọn ngày tổ chức");
@@ -70,17 +72,17 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
       location: existingProfile?.location || "Chưa cập nhật",
       // Thiệp đã chỉnh tay trong editor thì không còn "dựng tự động" từ form nữa
       profileJson: { ...(existingProfile ?? {}), weddingDate: eventDate, ...(existingProfile?.guided ? { guided: false } : {}) },
-      contentJson: withUploadedImages({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements }),
+      contentJson: withUploadedMedia({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements }),
     });
 
     setBusy(publish ? "publish" : "draft");
     try {
-      await uploadEmbeddedImages({ elements, canvasSettings }, (done, total) => setUploading({ done, total }));
+      await uploadEmbeddedMedia({ elements, canvasSettings }, (done, total) => setUploading({ done, total }));
       // Thiệp đang mở cũng chuyển sang dùng link (kể cả phần vừa sửa trong lúc tải)
       const current = useEditorStore.getState();
       useEditorStore.setState({
-        elements: withUploadedImages(current.elements),
-        canvasSettings: withUploadedImages(current.canvasSettings),
+        elements: withUploadedMedia(current.elements),
+        canvasSettings: withUploadedMedia(current.canvasSettings),
       });
 
       const payload = buildPayload();
@@ -149,9 +151,14 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-pink-400" />
         </label>
         <p className="text-xs text-gray-400">“Chỉ lưu” giữ thiệp ở dạng nháp trong tài khoản; “Xuất bản” tạo link cho khách mở.</p>
+        {music && !music.src && (
+          <p className="m-0 text-[13px] text-ink-2">
+            Bài “{music.name}” không còn file nhạc nên khách sẽ không nghe được. Tải lại bài này ở tab Âm nhạc, mục Nhạc của tôi.
+          </p>
+        )}
         {uploading && (
           <p role="status" className="m-0 text-[13px] text-ink-2">
-            Đang tải ảnh lên: {uploading.done}/{uploading.total}
+            Đang tải tệp lên: {uploading.done}/{uploading.total}
           </p>
         )}
       </div>

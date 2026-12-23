@@ -22,6 +22,7 @@ import {
 } from "@/features/editor/components";
 import { SlidersHorizontal } from "lucide-react";
 import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
+import { withoutLostMusic } from "@/lib/embeddedMedia";
 import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
 import { loadImageQuota, useImageQuotaGuard, useLoadImageQuota } from "@/features/editor/hooks/useImageQuota";
 import { useIsClient } from "@/hooks/useIsClient";
@@ -226,7 +227,7 @@ const EditorPage: React.FC = () => {
         if (Array.isArray(content?.elements) && content.elements.length > 0) {
           useEditorStore.setState({
             elements: content.elements,
-            canvasSettings: { ...useEditorStore.getState().canvasSettings, ...content.canvasSettings, isMusicPlaying: false },
+            canvasSettings: { ...useEditorStore.getState().canvasSettings, ...withoutLostMusic(content.canvasSettings ?? {}), isMusicPlaying: false },
             selectedElementId: null,
             selectedElementIds: [],
             history: [],
