@@ -15,7 +15,7 @@ cd api
 cp .env.example .env   # sửa DATABASE_URL trỏ vào MySQL 8 thật, và đổi JWT_ACCESS_SECRET/JWT_REFRESH_SECRET
 npm install
 npm run db:migrate     # tạo bảng trong DB
-npm run db:seed        # nạp 3 gói dịch vụ Free/Basic/Premium
+npm run db:seed        # nạp 3 gói dịch vụ và quản trị viên đầu tiên (SEED_ADMIN_* trong .env)
 npm run start:dev
 ```
 
@@ -108,5 +108,6 @@ Admin dùng chung Next.js app và package với frontend, truy cập tại `http
   thật — cần nối SMTP/SendGrid/SES khi có thông tin nhà cung cấp email.
 - **Import khách hàng loạt** (`POST /invitations/:id/guests/bulk`): backend chỉ nhận mảng JSON,
   việc đọc file Excel/CSV cần làm ở frontend trước khi gửi lên.
-- **Quản trị viên đầu tiên**: seed tạo sẵn, hoặc đổi `role` trong DB. Sau đó cấp quyền cho người khác ở
-  `/admin/users` (mặc định đăng ký luôn là `HOST`).
+- **Quản trị viên đầu tiên**: seed tạo từ `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` khi DB chưa có quản trị viên (trên máy chủ đặt
+  trong `api.env`; bỏ trống mật khẩu thì xem log lần chạy đầu), hoặc đổi `role` trong DB. Seed không bao giờ đổi mật khẩu
+  của tài khoản đã có. Sau đó cấp quyền cho người khác ở `/admin/users` (mặc định đăng ký luôn là `HOST`).

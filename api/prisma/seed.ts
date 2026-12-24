@@ -9,10 +9,50 @@
  */
 import { PrismaClient, PlanTier, UserRole } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 
 const prisma = new PrismaClient();
 
+/** Tài khoản quản trị đầu tiên lấy từ biến môi trường. Không ghi mật khẩu vào code: repo công khai. */
+function readAdminConfig() {
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || "admin@wedify.local";
+  const password = process.env.SEED_ADMIN_PASSWORD || null;
+  if (password && password.length < 8) throw new Error("SEED_ADMIN_PASSWORD phải có ít nhất 8 ký tự");
+  return { email, password };
+}
+
+/** Chỉ tạo khi DB chưa có quản trị viên nào; không bao giờ đổi mật khẩu hay quyền của tài khoản đã có. */
+async function seedAdmin({ email, password }: ReturnType<typeof readAdminConfig>) {
+  const admin = await prisma.user.findFirst({ where: { role: UserRole.ADMIN }, select: { id: true } });
+  if (admin) {
+    console.log("Đã có quản trị viên, giữ nguyên.");
+    return;
+  }
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+    console.warn(`${email} đã là tài khoản thường nên không tự cấp quyền. Đổi role thành ADMIN trong DB nếu đúng là quản trị viên.`);
+    return;
+  }
+
+  const secret = password ?? randomBytes(12).toString("base64url");
+  await prisma.user.create({
+    data: {
+      email,
+      passwordHash: await bcrypt.hash(secret, 12),
+      name: "Quản trị viên",
+      role: UserRole.ADMIN,
+      wallet: { create: { balance: 0 } },
+    },
+  });
+  console.log(
+    password
+      ? `Đã tạo quản trị viên ${email} với mật khẩu trong SEED_ADMIN_PASSWORD.`
+      : `Đã tạo quản trị viên ${email}, mật khẩu ngẫu nhiên (chỉ hiện một lần, hãy đổi sau khi đăng nhập): ${secret}`,
+  );
+}
+
 async function main() {
+  readAdminConfig(); // báo cấu hình sai trước khi ghi gì vào DB
+
   const plans: Array<{
     tier: PlanTier;
     name: string;
@@ -241,31 +281,11 @@ async function main() {
     })),
   });
 
-  const adminEmail = "admin@gmail.com";
-  const adminPassword = "Admin@123456";
-  const adminHash = await bcrypt.hash(adminPassword, 12);
-
-  const adminUser = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {
-      name: "Minh Quang",
-      role: UserRole.ADMIN,
-      passwordHash: adminHash,
-      isLocked: false,
-    },
-    create: {
-      email: adminEmail,
-      passwordHash: adminHash,
-      name: "Minh Quang",
-      role: UserRole.ADMIN,
-      wallet: { create: { balance: 0 } },
-    },
-  });
+  await seedAdmin(readAdminConfig());
 
   const templateCount = await prisma.template.count({ where: { isActive: true } });
   console.log(`Da seed ${plans.length} goi dich vu: Free, Basic, Premium.`);
   console.log(`Da seed ${templateCount} mau template mac dinh cho Wedding/Birthday/Luxury.`);
-  console.log(`Admin ready: ${adminUser.email} / ${adminPassword}`);
 }
 
 main()

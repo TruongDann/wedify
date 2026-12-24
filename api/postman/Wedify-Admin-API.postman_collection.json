@@ -8,8 +8,8 @@
   "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
-    { "key": "adminEmail", "value": "admin@wedify.vn" },
-    { "key": "adminPassword", "value": "Admin@123456" },
+    { "key": "adminEmail", "value": "admin@wedify.local" },
+    { "key": "adminPassword", "value": "" },
     { "key": "accessToken", "value": "" },
     { "key": "refreshToken", "value": "" },
     { "key": "userId", "value": "" },
