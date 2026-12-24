@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // Popup của antd vẽ lại không dứt khi kéo thanh trượt, giữ phím: lý do ở src/vendor/rc-portal.tsx
 const PORTAL_FIX = "./src/vendor/rc-portal.tsx";
 
+/** Thư mục hoạ tiết trong public/assets/images, gọi được bằng đường dẫn ngắn (xem rewrites) */
+const ARTWORK_DIRS = ["blocks", "crop-shapes", "decor", "effects", "graphics", "stock", "widgets"];
+const SHORT_PATHS = ARTWORK_DIRS.join("|");
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
@@ -60,22 +64,20 @@ const nextConfig: NextConfig = {
         source: "/assets/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       },
+      // Hoạ tiết và ảnh ghép thành mẫu thiệp: trang web khác không nhúng thẳng được. Ảnh đại diện mẫu,
+      // ảnh trang chủ, blog không nằm trong này để Google Hình ảnh và link chia sẻ vẫn hiện.
+      ...[
+        `/assets/images/:dir(${SHORT_PATHS}|intro|invitation)/:path*`,
+        `/assets/:dir(${SHORT_PATHS})/:path*`,
+        `/:dir(${SHORT_PATHS})/:path*`,
+        "/assets/images/templates/:id/:file((?!thumbnail).*)",
+      ].map((source) => ({ source, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] })),
       ...noindex,
     ];
   },
   async rewrites() {
-    const imageDirectories = [
-      "blocks",
-      "crop-shapes",
-      "decor",
-      "effects",
-      "graphics",
-      "stock",
-      "widgets",
-    ];
-
     return [
-      ...imageDirectories.flatMap((directory) => [
+      ...ARTWORK_DIRS.flatMap((directory) => [
         {
           source: `/${directory}/:path*`,
           destination: `/assets/images/${directory}/:path*`,

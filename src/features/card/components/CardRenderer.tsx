@@ -57,6 +57,7 @@ export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elem
 
   return (
     <div
+      data-card
       style={{
         position: "relative",
         width,

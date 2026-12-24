@@ -360,6 +360,22 @@ button:not(:disabled):active,
   }
 }
 
+/* CopyGuard: giữ lâu trên điện thoại không hiện "Lưu ảnh", không kéo ảnh ra ngoài được (trừ mã QR) */
+.copy-guard :is(img, canvas, video, [data-card]):not([alt*="QR"], [data-allow-copy]) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Chữ mờ phủ lên bản xem trước mẫu thiệp, để ảnh chụp màn hình vẫn mang tên Wedify.
+   Chữ đen viền trắng để thấy được trên cả nền sáng lẫn nền tối */
+.template-watermark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cg font-family='sans-serif' font-size='20' font-weight='600' letter-spacing='1'%3E%3Ctext x='15' y='71' fill='white' fill-opacity='0.2' transform='rotate(-24 14 70)'%3Ewedify%3C/text%3E%3Ctext x='14' y='70' fill='black' fill-opacity='0.1' transform='rotate(-24 14 70)'%3Ewedify%3C/text%3E%3Ctext x='125' y='161' fill='white' fill-opacity='0.2' transform='rotate(-24 124 160)'%3Ewedify%3C/text%3E%3Ctext x='124' y='160' fill='black' fill-opacity='0.1' transform='rotate(-24 124 160)'%3Ewedify%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
 /* Custom components that need specific styling */
 .canvas-wrapper {
   @apply bg-white shadow-lg rounded-sm;
