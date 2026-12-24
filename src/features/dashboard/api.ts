@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { userAuth, type PlanTierName } from "@/lib/auth";
+import { formatNumber, giftShare } from "./format";
 
 // Kiểu dữ liệu trả về từ API (chỉ những trường dashboard dùng)
 
@@ -337,7 +338,7 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
 
 // Định dạng
 
-export const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
+export { formatNumber, giftShare };
 /** Gắn vào `InputNumber` để số lớn hiện dấu chấm hàng nghìn khi nhập ("169.000") */
 export const groupedNumberInput = {
   formatter: (value?: string | number) => `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, "."),
@@ -349,8 +350,6 @@ export const groupedNumberInput = {
 };
 export const formatVnd = (value: number) => `${formatNumber(value)}đ`;
 
-/** Phần trăm giá trị quà tim chủ thiệp nhận khi đổi tim ra tiền, theo gói */
-export const giftShare = (percent?: number) => (percent ? `Nhận ${percent}% giá trị quà tim` : "Chưa đổi được quà tim ra tiền");
 
 export const formatDate = (value?: string | null, withTime = false) => {
   if (!value) return "";

@@ -1,11 +1,11 @@
-"use client";
-
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Button, Collapse } from "antd";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
+import { ButtonLink, buttonClass } from "@/components/ui/ButtonLink";
+import { FaqList, type FaqItem } from "@/components/ui/FaqList";
 import { LEGAL_LINKS, legalHref } from "@/features/legal/links";
+import { MemberLink } from "./MemberLink";
 
 const IMG = "/assets/images";
 
@@ -29,25 +29,27 @@ export const Art: React.FC<{ src: string; size: number; className?: string; prio
 );
 
 /** Tiêu đề mục: nhãn nhỏ + tiêu đề lớn có dấu chấm màu chủ đạo (giống `PageHeader` của dashboard). */
-export const SectionTitle: React.FC<{ eyebrow?: string; title: string; description?: string; center?: boolean }> = ({
-  eyebrow,
-  title,
-  description,
-  center = true,
-}) => (
+export const SectionTitle: React.FC<{
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  center?: boolean;
+  /** `h1` khi đây là tiêu đề của cả trang */
+  as?: "h1" | "h2";
+}> = ({ eyebrow, title, description, center = true, as: Heading = "h2" }) => (
   <div className={`mb-10 ${center ? "mx-auto max-w-3xl text-center" : "max-w-2xl"}`}>
     {eyebrow && <div className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-link">{eyebrow}</div>}
-    <h2 className="m-0 text-[28px] font-semibold leading-[1.2] text-ink lg:text-[36px]">
+    <Heading className="m-0 text-[28px] font-semibold leading-[1.2] text-ink lg:text-[36px]">
       {title}
       {!/[?!.]$/.test(title) && <span className="text-primary">.</span>}
-    </h2>
+    </Heading>
     {description && (
       <p className={`mt-3 mb-0 max-w-2xl text-[15px] leading-6 text-ink-2 ${center ? "mx-auto" : ""}`}>{description}</p>
     )}
   </div>
 );
 
-const container = "mx-auto max-w-7xl px-4 lg:px-6";
+export const container = "mx-auto max-w-7xl px-4 lg:px-6";
 const sectionY = "py-16 lg:py-20";
 
 /* ------------------------------------------------------------------ Dải thông báo */
@@ -112,7 +114,7 @@ export const HomeQuickActions: React.FC = () => (
 
 /* ------------------------------------------------------------------ Khám phá sản phẩm (bento) */
 
-export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
+export const HomeProducts: React.FC = () => (
   <section id="products" className={`scroll-mt-28 ${container} ${sectionY}`}>
     <SectionTitle eyebrow="Khám phá" title="Mọi thứ cho một đám cưới trọn vẹn" />
     <div className="grid gap-4 md:grid-cols-2">
@@ -122,11 +124,9 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           <p className="mt-2 mb-6 max-w-lg text-[15px] leading-6 text-white/80">
             Mẫu thiệp có sẵn hiệu ứng, nhạc nền, bản đồ và xác nhận tham dự, hiển thị đẹp trên mọi điện thoại.
           </p>
-          <Link href="/templates">
-            <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
-              Xem mẫu thiệp
-            </Button>
-          </Link>
+          <ButtonLink href="/templates" variant="white" size="lg">
+            Xem mẫu thiệp
+          </ButtonLink>
         </div>
         <Art src={`${IMG}/home/home-hero.webp`} size={260} className="mx-auto" />
       </div>
@@ -146,7 +146,8 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           img: `${IMG}/dashboard/upgrade-premium.webp`,
           bg: "bg-primary-soft",
           cta: "Xem các gói",
-          href: "/dashboard/plan",
+          href: "/pricing",
+          memberHref: "/dashboard/plan",
         },
         {
           title: "Sổ lời chúc và quà mừng",
@@ -154,7 +155,8 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           img: `${IMG}/dashboard/hearts-exchange.webp`,
           bg: "bg-surface-muted",
           cta: "Xem lời chúc",
-          href: isLoggedIn ? "/dashboard/wishes" : "/register",
+          href: "/register",
+          memberHref: "/dashboard/wishes",
         },
         {
           title: "Danh sách khách mời",
@@ -162,7 +164,8 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           img: `${IMG}/dashboard/empty-invitations.webp`,
           bg: "bg-white border border-line",
           cta: "Quản lý khách",
-          href: isLoggedIn ? "/dashboard/invitations" : "/register",
+          href: "/register",
+          memberHref: "/dashboard/invitations",
         },
         {
           title: "Video dạm ngõ",
@@ -185,9 +188,9 @@ export const HomeProducts: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) 
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-[22px] font-semibold text-ink">{card.title}</h3>
             <p className="mt-1.5 mb-5 text-sm leading-6 text-ink-2">{card.description}</p>
-            <Link href={card.href}>
-              <Button shape="round">{card.cta}</Button>
-            </Link>
+            <MemberLink href={card.href} memberHref={card.memberHref ?? card.href} className={buttonClass()}>
+              {card.cta}
+            </MemberLink>
           </div>
           <Art src={card.img} size={132} className="hidden sm:block" />
         </div>
@@ -222,11 +225,6 @@ export const HomeHosting: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ Câu hỏi thường gặp */
-
-export interface FaqItem {
-  q: string;
-  a: string;
-}
 
 const FAQ: FaqItem[] = [
   {
@@ -267,26 +265,14 @@ export const HomeFaq: React.FC<{ items?: FaqItem[] }> = ({ items = FAQ }) => (
         </p>
         <Art src={`${IMG}/dashboard/empty-feedback.webp`} size={160} className="mt-6 hidden lg:block" />
       </div>
-      <Collapse
-        accordion
-        bordered={false}
-        defaultActiveKey="0"
-        expandIconPlacement="end"
-        className="bg-transparent!"
-        items={items.map((item, i) => ({
-          key: String(i),
-          label: <span className="text-[15px] font-semibold text-ink">{item.q}</span>,
-          children: <p className="m-0 text-sm leading-6 text-ink-2">{item.a}</p>,
-          className: "mb-3 overflow-hidden rounded-2xl! border! border-line! bg-white!",
-        }))}
-      />
+      <FaqList items={items} />
     </div>
   </section>
 );
 
 /* ------------------------------------------------------------------ Kêu gọi cuối trang */
 
-export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
+export const HomeCta: React.FC = () => (
   <section className="px-4 pb-16 lg:px-6 lg:pb-20">
     <div className="relative mx-auto grid max-w-7xl items-center gap-6 overflow-hidden rounded-[32px] bg-gradient-to-br from-primary to-accent px-6 py-10 sm:px-10 md:grid-cols-[1fr_auto] lg:px-14 lg:py-14">
       <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
@@ -298,16 +284,12 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
           Bắt đầu miễn phí — chỉ mất vài phút để có tấm thiệp đầu tiên.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/templates">
-            <Button shape="round" size="large" className="border-0! bg-white! font-semibold! text-link!">
-              Chọn mẫu thiệp
-            </Button>
-          </Link>
-          <Link href={isLoggedIn ? "/dashboard" : "/register"}>
-            <Button shape="round" size="large" ghost className="font-semibold!">
-              {isLoggedIn ? "Vào bảng điều khiển" : "Đăng ký tài khoản"}
-            </Button>
-          </Link>
+          <ButtonLink href="/templates" variant="white" size="lg">
+            Chọn mẫu thiệp
+          </ButtonLink>
+          <MemberLink href="/register" memberHref="/dashboard" memberLabel="Vào bảng điều khiển" className={buttonClass("ghost", "lg")}>
+            Đăng ký tài khoản
+          </MemberLink>
         </div>
       </div>
       <Art src={`${IMG}/home/home-cheers.webp`} size={220} className="relative mx-auto hidden md:block" />
@@ -317,7 +299,6 @@ export const HomeCta: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => (
 
 /* ------------------------------------------------------------------ Chân trang */
 
-/** Mạng xã hội chưa có địa chỉ thật nên tạm để "#". */
 const FOOTER_COLUMNS = [
   {
     title: "Sản phẩm",
@@ -356,11 +337,12 @@ const TikTokIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
+/** Điền địa chỉ trang thật vào `href`; mục còn trống thì chân trang không hiện. */
 const SOCIAL_LINKS = [
-  { label: "Facebook", href: "#", icon: <Facebook size={16} /> },
-  { label: "Instagram", href: "#", icon: <Instagram size={16} /> },
-  { label: "TikTok", href: "#", icon: <TikTokIcon size={15} /> },
-];
+  { label: "Facebook", href: "", icon: <Facebook size={16} /> },
+  { label: "Instagram", href: "", icon: <Instagram size={16} /> },
+  { label: "TikTok", href: "", icon: <TikTokIcon size={15} /> },
+].filter((link) => link.href);
 
 /** Chân trang: khối màu mực bo tròn — giới thiệu + mạng xã hội, 3 cột liên kết, dòng bản quyền. */
 export const HomeFooter: React.FC = () => (
@@ -379,19 +361,21 @@ export const HomeFooter: React.FC = () => (
             Nền tảng tạo thiệp cưới online có nhạc nền, bản đồ, xác nhận tham dự và mừng cưới qua QR — giúp cặp đôi gửi
             lời mời thật tinh tế.
           </p>
-          <div className="mt-5 flex gap-2">
-            {SOCIAL_LINKS.map((s) => (
-              <a
-                key={s.label}
-                href={s.href}
-                aria-label={s.label}
-                title={s.label}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white! transition-colors hover:bg-primary"
-              >
-                {s.icon}
-              </a>
-            ))}
-          </div>
+          {SOCIAL_LINKS.length > 0 && (
+            <div className="mt-5 flex gap-2">
+              {SOCIAL_LINKS.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  aria-label={s.label}
+                  title={s.label}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white! transition-colors hover:bg-primary"
+                >
+                  {s.icon}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         {FOOTER_COLUMNS.map((col) => (

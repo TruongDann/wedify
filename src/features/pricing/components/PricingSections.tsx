@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
-import { Collapse, Skeleton } from "antd";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
 import {
   ArrowRight,
   Check,
@@ -17,11 +14,13 @@ import {
   Timer,
   UsersRound,
 } from "lucide-react";
-import { formatNumber, giftShare, type PlanInfo } from "@/features/dashboard/api";
+import { FaqList } from "@/components/ui/FaqList";
+import type { PlanInfo } from "@/features/dashboard/api";
+import { formatNumber, giftShare } from "@/features/dashboard/format";
 import { Art } from "@/features/home/components/HomeSections";
+import { MemberLink } from "@/features/home/components/MemberLink";
 import { legalHref } from "@/features/legal/links";
 import type { PlanTierName } from "@/lib/auth";
-
 
 const IMG = "/assets/images";
 const container = "mx-auto max-w-7xl px-4 lg:px-6";
@@ -73,8 +72,6 @@ const LIMIT_ROWS: { label: string; icon: React.ElementType; value: (plan: PlanIn
 
 interface PlansProps {
   plans: PlanInfo[];
-  loading: boolean;
-  isLoggedIn: boolean;
 }
 
 export const PricingHero: React.FC<PlansProps> = (props) => (
@@ -111,42 +108,23 @@ export const PricingHero: React.FC<PlansProps> = (props) => (
   </section>
 );
 
-const PlanCards: React.FC<PlansProps> = ({ plans, loading, isLoggedIn }) => {
-  if (loading) {
-    return (
-      <div className="grid gap-6 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-[28px] border border-line bg-white p-7">
-            <Skeleton active paragraph={{ rows: 8 }} />
-          </div>
-        ))}
-      </div>
-    );
-  }
+const PlanCards: React.FC<PlansProps> = ({ plans }) => (
+  <div className="grid items-start gap-14 lg:grid-cols-3 lg:gap-6">
+    {plans.map((plan) => (
+      <PlanCard key={plan.id} plan={plan} />
+    ))}
+  </div>
+);
 
-  return (
-    <div className="grid items-start gap-14 lg:grid-cols-3 lg:gap-6">
-      {plans.map((plan) => (
-        <PlanCard key={plan.id} plan={plan} isLoggedIn={isLoggedIn} />
-      ))}
-    </div>
-  );
-};
-
-const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isLoggedIn }) => {
+const PlanCard: React.FC<{ plan: PlanInfo }> = ({ plan }) => {
   const featured = plan.tier === FEATURED_TIER;
   const isFree = plan.price <= 0;
   const meta = TIER_META[plan.tier] ?? TIER_META.FREE;
 
   // Gói miễn phí: vào chọn mẫu (hoặc đăng ký); gói trả phí: mở thanh toán ở trang gói (chưa đăng nhập thì đăng nhập trước)
   const checkoutHref = `/dashboard/plan?checkout=${plan.tier}`;
-  const href = isFree
-    ? isLoggedIn
-      ? "/dashboard/templates"
-      : "/register"
-    : isLoggedIn
-      ? checkoutHref
-      : `/login?next=${encodeURIComponent(checkoutHref)}`;
+  const guestHref = isFree ? "/register" : `/login?next=${encodeURIComponent(checkoutHref)}`;
+  const memberHref = isFree ? "/dashboard/templates" : checkoutHref;
   const cta = isFree ? "Bắt đầu miễn phí" : `Chọn gói ${plan.name}`;
 
   const tone = featured
@@ -204,8 +182,9 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
         {isFree ? "Miễn phí · " : ""}Lưu thiệp {storage(plan.storageDurationMonths).toLowerCase()}
       </div>
 
-      <Link
-        href={href}
+      <MemberLink
+        href={guestHref}
+        memberHref={memberHref}
         className={`mt-6 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-[filter] ${
           featured
             ? "bg-white text-link! shadow-[0_10px_24px_-12px_rgb(31_32_64/0.6)] hover:brightness-105"
@@ -215,7 +194,7 @@ const PlanCard: React.FC<{ plan: PlanInfo; isLoggedIn: boolean }> = ({ plan, isL
         }`}
       >
         {cta} <ArrowRight size={16} />
-      </Link>
+      </MemberLink>
 
       <div className={`mt-7 border-t pt-6 ${tone.divider}`}>
         <div className={`mb-3 text-xs font-semibold uppercase tracking-[0.08em] ${tone.label}`}>Hạn mức</div>
@@ -367,9 +346,7 @@ export const PricingShowcase: React.FC = () => (
 
 /* ------------------------------------------------------------------ Bảng so sánh */
 
-export const PricingCompare: React.FC<{ plans: PlanInfo[]; loading: boolean }> = ({ plans, loading }) => {
-  if (loading || plans.length === 0) return null;
-
+export const PricingCompare: React.FC<PlansProps> = ({ plans }) => {
   const rows: { label: string; render: (plan: PlanInfo) => React.ReactNode }[] = [
     ...LIMIT_ROWS.map((row) => ({ label: row.label, render: (p: PlanInfo) => row.value(p) })),
     ...FEATURES.map((f) => ({
@@ -474,19 +451,7 @@ export const PricingFaq: React.FC = () => (
         </p>
         <Art src={`${IMG}/dashboard/empty-history.webp`} size={160} className="mt-6 hidden lg:block" />
       </div>
-      <Collapse
-        accordion
-        bordered={false}
-        defaultActiveKey="0"
-        expandIconPlacement="end"
-        className="bg-transparent!"
-        items={FAQ.map((item, i) => ({
-          key: String(i),
-          label: <span className="text-[15px] font-semibold text-ink">{item.q}</span>,
-          children: <p className="m-0 text-sm leading-6 text-ink-2">{item.a}</p>,
-          className: "mb-3 overflow-hidden rounded-2xl! border! border-line! bg-white!",
-        }))}
-      />
+      <FaqList items={FAQ} />
     </div>
   </section>
 );

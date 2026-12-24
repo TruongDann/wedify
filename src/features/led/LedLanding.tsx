@@ -1,9 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Button, Modal } from "antd";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Download,
   GalleryHorizontalEnd,
@@ -19,9 +16,11 @@ import {
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
-import { userAuth } from "@/lib/auth";
+import { ButtonLink, buttonClass } from "@/components/ui/ButtonLink";
+import { Dialog } from "@/components/ui/Dialog";
+import type { FaqItem } from "@/components/ui/FaqList";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
-import { Art, HomeFaq, HomeFooter, SectionTitle, type FaqItem } from "@/features/home/components/HomeSections";
+import { Art, HomeFaq, HomeFooter, SectionTitle } from "@/features/home/components/HomeSections";
 import type { LedKind } from "./led";
 import { LedTemplateStage } from "./LedTemplateStage";
 import { LED_TEMPLATE_GROUPS, templatesOf, type LedTemplate, type LedTemplateGroup } from "./ledTemplates";
@@ -151,11 +150,28 @@ const HeroFrame: React.FC<{ kind: LedKind; children: React.ReactNode }> = ({ kin
     </div>
   );
 
-/** Thẻ mẫu: đứng yên cho nhẹ, đưa chuột vào thì chạy; bấm để xem lớn */
+/** Thẻ mẫu: chỉ dựng khung chiếu khi cuộn gần tới, đứng yên cho nhẹ, đưa chuột vào thì chạy; bấm để xem lớn */
 const TemplateCard: React.FC<{ template: LedTemplate; kind: LedKind; onOpen: () => void }> = ({ template, kind, onOpen }) => {
   const [playing, setPlaying] = useState(false);
+  const [near, setNear] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!cardRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div>
+    <div ref={cardRef}>
       <button
         type="button"
         onClick={onOpen}
@@ -164,7 +180,11 @@ const TemplateCard: React.FC<{ template: LedTemplate; kind: LedKind; onOpen: () 
         aria-label={`Xem mẫu ${template.label}`}
         className="group relative block w-full overflow-hidden rounded-2xl bg-ink shadow-sm ring-1 ring-line transition-shadow hover:shadow-md"
       >
-        <LedTemplateStage template={template} kind={kind} paused={!playing} className="w-full" />
+        {near ? (
+          <LedTemplateStage template={template} kind={kind} paused={!playing} className="w-full" />
+        ) : (
+          <div className="aspect-video w-full bg-surface-muted" />
+        )}
         {!playing && (
           <span aria-hidden className="absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink">
             <Play size={14} className="translate-x-px" />
@@ -176,11 +196,7 @@ const TemplateCard: React.FC<{ template: LedTemplate; kind: LedKind; onOpen: () 
           <h3 className="m-0 truncate text-sm font-semibold text-ink">{template.label}</h3>
           <p className="m-0 truncate text-xs leading-5 text-ink-3">{template.hint}</p>
         </div>
-        <Link href={`${DASHBOARD[kind]}?template=${template.key}`} className="shrink-0">
-          <Button shape="round">
-            Dùng mẫu
-          </Button>
-        </Link>
+        <ButtonLink href={`${DASHBOARD[kind]}?template=${template.key}`}>Dùng mẫu</ButtonLink>
       </div>
     </div>
   );
@@ -188,8 +204,6 @@ const TemplateCard: React.FC<{ template: LedTemplate; kind: LedKind; onOpen: () 
 
 export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
   const copy = COPY[kind];
-  const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const templates = templatesOf(kind);
   const heroTemplates = copy.hero.flatMap((key) => templates.filter((item) => item.key === key));
   const [heroKey, setHeroKey] = useState(copy.hero[0]);
@@ -198,17 +212,9 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
   const [opened, setOpened] = useState<LedTemplate | null>(null);
   const groups = (Object.keys(LED_TEMPLATE_GROUPS) as LedTemplateGroup[]).filter((key) => templates.some((item) => item.group === key));
 
-  useEffect(() => {
-    const syncSession = async () => {
-      await userAuth.hydrateSession();
-      setIsLoggedIn(Boolean(userAuth.getAccess()));
-    };
-    void syncSession();
-  }, []);
-
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(query) => router.push(`/templates${query ? `?q=${encodeURIComponent(query)}` : ""}`)} />
+      <HomeHeader />
       <main>
         <section className={`${container} grid items-center gap-10 pt-10 pb-16 lg:grid-cols-[1fr_1.35fr] lg:gap-14 lg:pt-16 lg:pb-20`}>
           <div>
@@ -218,15 +224,11 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
             </h1>
             <p className="mt-4 mb-0 text-base leading-7 text-ink-2">{copy.lead}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={DASHBOARD[kind]}>
-                <Button type="primary" shape="round" size="large">
-                  {copy.create}
-                </Button>
-              </Link>
-              <a href="#mau">
-                <Button shape="round" size="large">
-                  Xem các mẫu
-                </Button>
+              <ButtonLink href={DASHBOARD[kind]} variant="primary" size="lg">
+                {copy.create}
+              </ButtonLink>
+              <a href="#mau" className={buttonClass("default", "lg")}>
+                Xem các mẫu
               </a>
             </div>
             <ul className="mt-6 mb-0 flex flex-wrap gap-x-5 gap-y-1.5 p-0 text-[13px] leading-5 text-ink-3">
@@ -309,11 +311,9 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
             <div>
               <h2 className="m-0 text-[28px] font-semibold leading-[1.2] text-ink lg:text-[34px]">{copy.other.title}</h2>
               <p className="mt-3 mb-0 max-w-xl text-[15px] leading-6 text-ink-2">{copy.other.text}</p>
-              <Link href={copy.other.href} className="mt-6 inline-block">
-                <Button type="primary" shape="round" size="large">
-                  {copy.other.cta}
-                </Button>
-              </Link>
+              <ButtonLink href={copy.other.href} variant="primary" size="lg" className="mt-6">
+                {copy.other.cta}
+              </ButtonLink>
             </div>
             <Art src={copy.other.art} size={200} className="mx-auto" />
           </div>
@@ -321,25 +321,18 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
       </main>
       <HomeFooter />
 
-      <Modal
-        open={Boolean(opened)}
-        onCancel={() => setOpened(null)}
-        title={opened?.label}
-        width={880}
-        centered
-        destroyOnHidden
-        footer={
-          opened && (
-            <Link href={`${DASHBOARD[kind]}?template=${opened.key}`}>
-              <Button type="primary" shape="round">
+      <Dialog open={Boolean(opened)} onClose={() => setOpened(null)} title={opened?.label ?? "Xem mẫu"}>
+        {opened && (
+          <>
+            <LedTemplateStage template={opened} kind={kind} className="w-full rounded-xl" />
+            <div className="mt-4 flex justify-end">
+              <ButtonLink href={`${DASHBOARD[kind]}?template=${opened.key}`} variant="primary">
                 Dùng mẫu này
-              </Button>
-            </Link>
-          )
-        }
-      >
-        {opened && <LedTemplateStage template={opened} kind={kind} className="w-full rounded-xl" />}
-      </Modal>
+              </ButtonLink>
+            </div>
+          </>
+        )}
+      </Dialog>
     </div>
   );
 };

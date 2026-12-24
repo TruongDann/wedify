@@ -148,6 +148,7 @@ try {
   Invoke-Native docker (@('build', '-q') + $cache + @(
       '-f', "$wt\deploy\web.Dockerfile",
       '--build-arg', "NEXT_PUBLIC_API_URL=$ApiUrl",
+      '--build-arg', "NEXT_PUBLIC_SITE_URL=$SiteUrl",
       '--build-arg', "NEXT_PUBLIC_REQUIRE_PREMIUM=$RequirePremium",
       '--build-arg', "NEXT_PUBLIC_GOOGLE_CLIENT_ID=$($envLocal['NEXT_PUBLIC_GOOGLE_CLIENT_ID'])",
       '--build-arg', "NEXT_PUBLIC_FACEBOOK_APP_ID=$($envLocal['NEXT_PUBLIC_FACEBOOK_APP_ID'])",

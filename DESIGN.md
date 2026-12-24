@@ -17,7 +17,8 @@ Khu dashboard người dùng (`/dashboard/**`) có thêm hướng dẫn riêng �
 Quy tắc:
 - Chỉ dùng **class token** (`text-ink`, `border-line`, `bg-surface-muted`…). Không viết hex tay, không dùng thang màu mặc định của Tailwind (`slate-*`, `gray-*`, `blue-*`…) cho giao diện ứng dụng.
 - Cần màu mới → thêm token vào **cả** `@theme` lẫn `appTheme` (nếu antd cần), rồi cập nhật bảng dưới.
-- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`).
+- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`): theme nằm ở `AntdProvider`, đặt trong layout của từng khu có dùng antd. Thêm khu mới dùng antd thì thêm `AntdProvider` vào layout của khu đó.
+- Trang công khai (trang chủ, hướng dẫn, pháp lý, bảng giá, giới thiệu video và LED, 404) **không dùng antd** để tải nhanh. Dùng `src/components/ui/`: `ButtonLink` / `buttonClass`, `FaqList`, `Dialog`, `SiteLink` (thay `next/link` khi dẫn tới editor, dashboard, kho mẫu, đăng nhập).
 
 ## 2. Màu
 
@@ -48,7 +49,7 @@ Màu trạng thái (thành công / cảnh báo / lỗi): dùng của antd (`mess
 
 ## 3. Chữ
 
-- Font giao diện: **SN Pro** (`--font-ui`, đã gán cho `body` và antd), nạp từ gói `@fontsource-variable/sn-pro` trong `src/app/layout.tsx`. Không đặt `font-family` riêng cho UI.
+- Font giao diện: **SN Pro** (`--font-ui`, đã gán cho `body` và antd), khai báo trong `globals.css`, file ở `public/assets/fonts/sn-pro`. Không đặt `font-family` riêng cho UI.
 - Các font khác trong `globals.css` (Dancing Script, Playfair, Montserrat…) chỉ dành cho **nội dung thiệp**.
 
 | Vai trò | Class | Ví dụ |

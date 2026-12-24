@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useDeferredValue, useMemo, useState } from "react";
-import Link from "next/link";
-import { Input } from "antd";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { ChevronRight, Clock, Search } from "lucide-react";
 import { SectionTitle } from "@/features/home/components/HomeSections";
-import { EmptyState } from "@/features/dashboard/ui";
+import { EmptyState } from "@/features/dashboard/ui/EmptyState";
 import { GUIDE_GROUPS, GUIDES, guideHref, type Guide } from "../guides";
 import { GROUP_ICONS, GuideHelpCard } from "./GuideParts";
-import { GuidesShell } from "./GuidesShell";
+import { SiteShell } from "@/features/home/components/SiteShell";
 
 /** Bỏ dấu, chữ thường để tìm không phân biệt dấu */
 const fold = (text: string) =>
@@ -48,25 +47,27 @@ export function GuidesHome() {
   }, [deferred]);
 
   return (
-    <GuidesShell>
+    <SiteShell>
       <main className="mx-auto max-w-6xl px-4 pt-12 pb-20 lg:px-6 lg:pt-16">
         <SectionTitle
+          as="h1"
           eyebrow="Hướng dẫn"
           title="Hướng dẫn sử dụng Wedify"
           description="Từ chọn mẫu, thiết kế, gửi thiệp tới nhận lời chúc và quà mừng: mỗi bài một việc, đọc trong vài phút."
         />
 
         <div className="mx-auto -mt-4 mb-10 max-w-xl">
-          <Input
-            size="large"
-            allowClear
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            prefix={<Search size={18} className="text-ink-3" />}
-            placeholder="Tìm bài hướng dẫn, vd. link riêng, rút tiền…"
-            aria-label="Tìm bài hướng dẫn"
-            className="rounded-full!"
-          />
+          <label className="flex h-12 items-center gap-2.5 rounded-full border border-line-strong bg-white px-4 transition-colors focus-within:border-primary">
+            <Search size={18} aria-hidden className="shrink-0 text-ink-3" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm bài hướng dẫn, vd. link riêng, rút tiền…"
+              aria-label="Tìm bài hướng dẫn"
+              className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-4"
+            />
+          </label>
         </div>
 
         {results ? (
@@ -125,6 +126,6 @@ export function GuidesHome() {
 
         <GuideHelpCard className="mx-auto mt-10 max-w-3xl" />
       </main>
-    </GuidesShell>
+    </SiteShell>
   );
 }
