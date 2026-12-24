@@ -5,22 +5,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input, Modal, Tooltip, type InputRef } from "antd";
-import { ChevronDown, CornerDownLeft, Gem, Search } from "lucide-react";
-import { APP_NAV_SECTIONS } from "@/constants/appNav";
+import { ChevronDown, CornerDownLeft, Gem, LayoutDashboard, Search } from "lucide-react";
 import { UserMenu } from "@/features/editor/components/UserMenu";
+import { USER_AREA, type DashboardArea } from "../area";
 import { useDashboardSession } from "../session";
 import { NotificationBell } from "./NotificationBell";
 
 const iconButton =
   "flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-surface-muted transition-colors";
 
-/** Các mục tìm nhanh: mọi trang có trong menu */
-const SEARCH_ITEMS = APP_NAV_SECTIONS.flatMap((section) =>
-  section.items.filter((item) => item.href).map((item) => ({ ...item, section: section.title, href: item.href! })),
-);
+/** Nút viên thuốc cạnh chuông: "Nâng cấp" ở dashboard, "Dashboard" ở khu quản trị */
+const pillLink =
+  "flex h-9 w-9 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-[13px] font-semibold text-link! hover:bg-surface-muted transition-colors sm:w-auto sm:px-3.5";
 
-/** Ô tìm kiếm (Ctrl K) mở hộp chuyển nhanh tới các trang dashboard. */
-const QuickSearch: React.FC = () => {
+/** Ô tìm kiếm (Ctrl K) mở hộp chuyển nhanh tới mọi trang có trong menu của khu đang mở. */
+const QuickSearch: React.FC<{ area: DashboardArea }> = ({ area }) => {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -40,10 +39,12 @@ const QuickSearch: React.FC = () => {
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("vi");
-    return q
-      ? SEARCH_ITEMS.filter((item) => `${item.label} ${item.section}`.toLocaleLowerCase("vi").includes(q))
-      : SEARCH_ITEMS;
-  }, [query]);
+    return area.sections
+      .flatMap((section) =>
+        section.items.flatMap((item) => (item.href ? [{ ...item, href: item.href, section: section.title }] : [])),
+      )
+      .filter((item) => !q || `${item.label} ${item.section}`.toLocaleLowerCase("vi").includes(q));
+  }, [query, area]);
 
   const go = (href: string) => {
     setOpen(false);
@@ -86,7 +87,7 @@ const QuickSearch: React.FC = () => {
           variant="borderless"
           size="large"
           prefix={<Search size={18} className="mr-1 text-ink-3" />}
-          placeholder="Tìm trang trong dashboard…"
+          placeholder={area.searchPlaceholder}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -130,12 +131,12 @@ const QuickSearch: React.FC = () => {
  * Thanh trên của dashboard: tìm kiếm, nâng cấp, thông báo, tài khoản.
  * Dưới 1024px (thanh bên ẩn): logo bên trái, các nút gom về bên phải; menu đầy đủ nằm ở thanh đáy.
  */
-export const DashboardTopbar: React.FC = () => {
+export const DashboardTopbar: React.FC<{ area?: DashboardArea }> = ({ area = USER_AREA }) => {
   const { tier } = useDashboardSession();
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-line-subtle bg-white/90 px-3 backdrop-blur sm:h-16 sm:px-4 lg:gap-2 lg:border-0 lg:bg-surface-subtle/90 lg:px-8">
-      <Link href="/dashboard" aria-label="Wedify – tổng quan" className="flex shrink-0 items-center lg:hidden">
+      <Link href={area.home} aria-label="Wedify – tổng quan" className="flex shrink-0 items-center lg:hidden">
         <Image
           src="/assets/images/brand/logo-web.png"
           alt="Wedify"
@@ -148,18 +149,23 @@ export const DashboardTopbar: React.FC = () => {
 
       {/* Màn rộng: ô tìm kiếm ở giữa. Màn hẹp: chỉ còn nút kính lúp, nằm cùng nhóm bên phải */}
       <div className="flex flex-1 justify-end md:justify-center">
-        <QuickSearch />
+        <QuickSearch area={area} />
       </div>
 
-      {tier !== "PREMIUM" && (
-        <Tooltip title="Nâng cấp gói">
-          <Link
-            href="/dashboard/plan"
-            aria-label="Nâng cấp gói"
-            className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-full bg-primary-soft text-[13px] font-semibold text-link! hover:bg-surface-muted transition-colors sm:w-auto sm:px-3.5"
-          >
-            <Gem size={16} />
-            <span className="hidden sm:inline">Nâng cấp</span>
+      {area.showsUpgrade ? (
+        tier !== "PREMIUM" && (
+          <Tooltip title="Nâng cấp gói">
+            <Link href="/dashboard/plan" aria-label="Nâng cấp gói" className={pillLink}>
+              <Gem size={16} />
+              <span className="hidden sm:inline">Nâng cấp</span>
+            </Link>
+          </Tooltip>
+        )
+      ) : (
+        <Tooltip title="Về dashboard của bạn">
+          <Link href="/dashboard" aria-label="Về dashboard của bạn" className={pillLink}>
+            <LayoutDashboard size={16} />
+            <span className="hidden sm:inline">Dashboard</span>
           </Link>
         </Tooltip>
       )}

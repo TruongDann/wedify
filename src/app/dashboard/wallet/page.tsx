@@ -11,8 +11,10 @@ import {
   formatDate,
   formatNumber,
   formatVnd,
+  groupedNumberInput,
   useDashboardQuery,
   type BankAccount,
+  WITHDRAW_STATUS,
   type Withdrawal,
 } from "@/features/dashboard/api";
 import { BankAccountSection } from "@/features/dashboard/components/BankAccountSection";
@@ -27,13 +29,6 @@ interface HeartInfo {
   sharePercent: number;
   planName: string;
 }
-
-const WITHDRAW_STATUS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "Đang xử lý", color: "gold" },
-  APPROVED: { label: "Đã duyệt", color: "blue" },
-  PAID: { label: "Đã thanh toán", color: "green" },
-  REJECTED: { label: "Từ chối", color: "red" },
-};
 
 const MIN_WITHDRAW = 50_000;
 
@@ -204,8 +199,7 @@ export default function WalletPage() {
                 <InputNumber<number>
                   className="w-full!"
                   step={50_000}
-                  formatter={(value) => `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}
-                  parser={(value) => Number(value?.replace(/\./g, "")) || 0}
+                  {...groupedNumberInput}
                   addonAfter="đ"
                   placeholder="500.000"
                 />

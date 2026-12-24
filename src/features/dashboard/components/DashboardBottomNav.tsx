@@ -3,22 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Mails, Menu, MessageSquareHeart, SquarePen, type LucideIcon } from "lucide-react";
+import { Menu, type LucideIcon } from "lucide-react";
 import { isNavItemActive } from "@/constants/appNav";
 import { AppMenuDrawer } from "@/features/editor/components/AppMenuDrawer";
-
-interface TabItem {
-  label: string;
-  icon: LucideIcon;
-  href: string;
-}
-
-const TABS: TabItem[] = [
-  { label: "Tổng quan", icon: LayoutDashboard, href: "/dashboard" },
-  { label: "Thiệp", icon: Mails, href: "/dashboard/invitations" },
-  { label: "Tạo thiệp", icon: SquarePen, href: "/dashboard/templates" },
-  { label: "Lời chúc", icon: MessageSquareHeart, href: "/dashboard/wishes" },
-];
+import { USER_AREA, type DashboardArea } from "../area";
 
 /**
  * Ô trong thanh: chưa chọn chỉ có icon (tròn 48px); đang chọn giãn thành viên thuốc màu chính có thêm chữ.
@@ -42,12 +30,12 @@ const TabContent: React.FC<{ icon: LucideIcon; label: string; active: boolean }>
 );
 
 /** Thanh điều hướng nổi ở đáy màn hình cho dashboard khi thanh bên bị ẩn (< 1024px). */
-export const DashboardBottomNav: React.FC = () => {
+export const DashboardBottomNav: React.FC<{ area?: DashboardArea }> = ({ area = USER_AREA }) => {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Trang không có ô riêng (Quà tặng, Hồ sơ, Gói…) thì sáng ô "Menu"
-  const menuActive = !TABS.some((tab) => isNavItemActive(tab.href, pathname));
+  const menuActive = !area.tabs.some((tab) => isNavItemActive(tab.href, pathname));
 
   return (
     <>
@@ -56,7 +44,7 @@ export const DashboardBottomNav: React.FC = () => {
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
       >
         <div className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-between rounded-full border border-line bg-white/95 px-2 shadow-[0_12px_32px_-8px_rgba(31,32,64,0.28)] backdrop-blur">
-          {TABS.map(({ label, icon, href }) => {
+          {area.tabs.map(({ label, icon, href }) => {
             const active = isNavItemActive(href, pathname);
             return (
               <Link
@@ -81,7 +69,7 @@ export const DashboardBottomNav: React.FC = () => {
           </button>
         </div>
       </nav>
-      <AppMenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <AppMenuDrawer sections={area.sections} open={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 };
