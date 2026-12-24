@@ -75,6 +75,11 @@ Migration `20261214090000_feedback_favorites_slug_aliases`. Bảng dưới giữ
 | **Mẫu yêu thích theo tài khoản** (#6) | `dashboard/templates` đọc/ghi API, gộp dữ liệu `localStorage` cũ một lần | `TemplateFavorite(userId, templateId)`; `GET/POST/DELETE /templates/:id/favorite`, `GET /templates/favorites` | – |
 | **Đổi slug** (#7) | Ô "Đường dẫn" trong `InvitationSettings` (kiểm tra trùng trực tiếp) | `slug` trong `UpdateInvitationDto`, chuẩn hoá không dấu, unique, giữ slug cũ chuyển hướng (`InvitationSlugAlias`) | – |
 
+> Tiến độ 2026-12-24: làm lại **Trang quản trị** trên khung dashboard (`/admin/**`, 18 trang, xem mục cuối DASHBOARD.md): doanh thu thật
+> theo ngày và nguồn, hồ sơ người dùng (tặng gói, cộng hạn mức, khoá, xoá), xác nhận / hoàn đơn, đối soát chuyển khoản chưa khớp, rút tiền,
+> sửa gói / add-on / món quà, trả lời hỗ trợ và góp ý. Migration `20261224090000_bank_transaction_resolution`. Còn lại: tự xoá tài khoản sau
+> 30 ngày, trang đăng ký cộng tác viên cho khách và ghi nhận lượt giới thiệu.
+
 ### Giai đoạn 1 – Lõi thiệp cưới (3–4 tuần)
 
 > Tiến độ 2026-12-14: xong khung **Kho mẫu** (#1) và **Trang chi tiết mẫu** (#2): `/templates`, `/templates/[id]`, `/templates/[id]/preview`, lọc/sắp xếp/tìm theo mã, `template_stats` (xem/dùng) + lượt thích. Thông tin mẫu khai báo trong code (`code`, `tier`, `description`, `publishedAt`), không dùng bảng `Template`. Có 2 mẫu cưới (W001 Kỷ vật ngà, W002 Vườn ô liu); còn thiếu 10 mẫu cưới + 3 sinh nhật + 2 sự kiện.

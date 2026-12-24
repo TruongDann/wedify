@@ -1,9 +1,16 @@
 import {
   ArrowLeftRight,
   Banknote,
+  Crown,
+  Gift,
   LayoutDashboard,
+  LayoutTemplate,
   LifeBuoy,
+  Mails,
+  MessageSquareHeart,
   MessageSquarePlus,
+  MonitorPlay,
+  PackagePlus,
   ReceiptText,
   Server,
   Share2,
@@ -39,6 +46,23 @@ export const ADMIN_AREA: DashboardArea = {
         { label: "Đơn hàng", icon: ReceiptText, href: "/admin/orders" },
         { label: "Đối soát tiền vào", icon: ArrowLeftRight, href: "/admin/transactions" },
         { label: "Yêu cầu rút tiền", icon: Banknote, href: "/admin/withdrawals" },
+      ],
+    },
+    {
+      title: "Nội dung",
+      items: [
+        { label: "Thiệp online", icon: Mails, href: "/admin/invitations" },
+        { label: "Video & LED", icon: MonitorPlay, href: "/admin/led" },
+        { label: "Lời chúc", icon: MessageSquareHeart, href: "/admin/wishes" },
+      ],
+    },
+    {
+      title: "Bán hàng",
+      items: [
+        { label: "Gói dịch vụ", icon: Crown, href: "/admin/plans" },
+        { label: "Mua thêm hạn mức", icon: PackagePlus, href: "/admin/addons" },
+        { label: "Quà tặng", icon: Gift, href: "/admin/gifts" },
+        { label: "Mẫu thiết kế", icon: LayoutTemplate, href: "/admin/templates" },
       ],
     },
     {
