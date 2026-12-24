@@ -121,3 +121,11 @@ test("thanh Thay ảnh nhanh: xem được tới ảnh cuối và quay lại", a
   await tile(1).click();
   await expect(page.getByRole("heading", { name: "Cài đặt thiệp" })).toBeHidden();
 });
+
+test("nút Hỗ trợ mở trang hướng dẫn, có chỗ gửi yêu cầu", async ({ page, context }) => {
+  test.skip(isPhone(page), "nút chỉ có ở thanh dọc trên máy tính");
+  await page.goto("/editor");
+  const [help] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: "Hỗ trợ" }).click()]);
+  await expect(help).toHaveURL(/\/guides$/);
+  await expect(help.getByRole("link", { name: "Gửi yêu cầu hỗ trợ" })).toBeVisible();
+});
