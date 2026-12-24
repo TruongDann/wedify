@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { userAuth, type PlanTierName } from "@/lib/auth";
+import { authFetch, userAuth, type PlanTierName } from "@/lib/auth";
 import { formatNumber, giftShare } from "./format";
 
 // Kiểu dữ liệu trả về từ API (chỉ những trường dashboard dùng)
@@ -222,25 +222,11 @@ export const saveBankAccount = (account: Omit<BankAccount, "updatedAt">) =>
 
 export const deleteBankAccount = () => api<{ deleted: boolean }>("/wallet/bank-account", { method: "DELETE" });
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-
 /** Tải một ảnh lên (POST /uploads/photos, multipart) và trả về URL ảnh. */
 export const uploadPhoto = async (file: File): Promise<string> => {
-  const send = (token: string | null) => {
-    const body = new FormData();
-    body.append("file", file);
-    return fetch(`${API_BASE_URL}/uploads/photos`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body,
-    });
-  };
-  let response = await send(userAuth.getAccess());
-  if (response.status === 401) {
-    const refreshed = await userAuth.refreshAccessToken();
-    if (!refreshed) throw new Error("Phiên đăng nhập đã hết hạn");
-    response = await send(refreshed);
-  }
+  const body = new FormData();
+  body.append("file", file);
+  const response = await authFetch("/uploads/photos", { method: "POST", body });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.url) throw new Error(data.message || "Không tải được ảnh lên, hãy thử lại");
   return data.url as string;

@@ -10,6 +10,7 @@ import { loadGoogleFonts } from "@/utils/fontLoader";
 import { parseCssGradient } from "@/utils/gradient";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import { fillGuestName } from "@/features/card/utils/guestName";
+import { safeHref } from "@/features/card/utils/safeHref";
 import ToolElementComponent from "@/features/editor/elements/ToolElement";
 import { Group } from "react-konva";
 import { Html } from "react-konva-utils";
@@ -115,7 +116,10 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
     if (action?.type === "link" && /^https?:\/\//i.test(action.url ?? "")) window.open(action.url, "_blank", "noopener,noreferrer");
     else if (action?.type === "call" && action.phone) window.location.href = "tel:" + String(action.phone).replace(/[^0-9+]/g, "");
     else if (action?.type === "gift") onAction?.("gift", {});
-    else if (hyperlinkOf(element)) window.open(hyperlinkOf(element), "_blank", "noopener,noreferrer");
+    else {
+      const href = safeHref(hyperlinkOf(element));
+      if (href) window.open(href, "_blank", "noopener,noreferrer");
+    }
   };
 
   return (

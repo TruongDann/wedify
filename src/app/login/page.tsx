@@ -27,6 +27,7 @@ export default function LoginPage() {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
@@ -36,8 +37,7 @@ export default function LoginPage() {
         throw new Error(data.message || "Đăng nhập thất bại");
       }
 
-      userAuth.setTokens(data.accessToken, data.refreshToken);
-      userAuth.setProfile(data.user || null);
+      userAuth.startSession(data.user);
       router.push(nextPath());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng nhập thất bại");

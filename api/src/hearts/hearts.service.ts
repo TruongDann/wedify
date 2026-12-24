@@ -79,7 +79,7 @@ export class HeartsService implements OnModuleInit {
   }
 
   private get sandboxEnabled() {
-    return this.config.get('NODE_ENV') !== 'production' || this.config.get('PAYMENT_SANDBOX') === 'true';
+    return this.config.get('PAYMENT_SANDBOX') === 'true';
   }
 
   async catalog() {

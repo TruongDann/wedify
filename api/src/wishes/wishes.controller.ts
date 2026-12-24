@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { RateLimit } from '../common/security/rate-limit.guard';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
 import { CreatePublicWishDto } from './dto/create-public-wish.dto';
 import { CreateWishDto } from './dto/create-wish.dto';
@@ -14,12 +15,14 @@ export class WishesController {
   constructor(private wishesService: WishesService) {}
 
   @Public()
+  @RateLimit(60, 600)
   @Post('guest-links/:token/wishes')
   create(@Param('token') token: string, @Body() dto: CreateWishDto) {
     return this.wishesService.createByGuestToken(token, dto);
   }
 
   @Public()
+  @RateLimit(60, 600)
   @Post('invitations/by-slug/:slug/wishes')
   createPublic(@Param('slug') slug: string, @Body() dto: CreatePublicWishDto) {
     return this.wishesService.createBySlug(slug, dto);

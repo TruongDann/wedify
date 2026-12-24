@@ -1,6 +1,4 @@
-import { userAuth } from "@/lib/auth";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+import { authFetch } from "@/lib/auth";
 
 /** Tải ảnh của khách hàng lên máy chủ, trả về URL công khai của ảnh. */
 export const uploadPhoto = (file: File): Promise<string> => uploadTo("photos", file, "Không thể tải ảnh lên");
@@ -23,23 +21,9 @@ export const audioFileError = (file: File): string | null => {
 export const uploadAudio = (file: File): Promise<string> => uploadTo("audios", file, "Không thể tải nhạc lên");
 
 const uploadTo = async (path: "photos" | "videos" | "audios", file: File, fallbackError: string): Promise<string> => {
-  const send = (token: string | null) => {
-    const body = new FormData();
-    body.append("file", file);
-    return fetch(`${API_BASE_URL}/uploads/${path}`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body,
-    });
-  };
-
-  let response = await send(userAuth.getAccess());
-  if (response.status === 401) {
-    const refreshed = await userAuth.refreshAccessToken();
-    if (!refreshed) throw new Error("Phiên đăng nhập đã hết hạn");
-    response = await send(refreshed);
-  }
-
+  const body = new FormData();
+  body.append("file", file);
+  const response = await authFetch(`/uploads/${path}`, { method: "POST", body });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.url) {
     throw new Error(Array.isArray(data.message) ? data.message[0] : data.message || fallbackError);

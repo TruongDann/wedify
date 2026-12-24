@@ -115,13 +115,13 @@ export function SocialLoginButtons({ onSuccess, onError, disabled }: SocialLogin
       const accessToken = provider === "google" ? await getGoogleToken() : await getFacebookToken();
       const response = await fetch(`${API_BASE_URL}/auth/oauth`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider, accessToken }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Đăng nhập thất bại");
-      userAuth.setTokens(data.accessToken, data.refreshToken);
-      userAuth.setProfile(data.user || null);
+      userAuth.startSession(data.user);
       onSuccess();
     } catch (err) {
       onError(

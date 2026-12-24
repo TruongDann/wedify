@@ -80,7 +80,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
   if (prevOpenKey.open !== open || prevOpenKey.hasBank !== hasBank || prevOpenKey.initialGift !== initialGift) {
     setPrevOpenKey(openKey);
     if (open) {
-      const has = Boolean(userAuth.getAccess());
+      const has = userAuth.isLoggedIn();
       setLoggedIn(has);
       if (initialGift) {
         setSelected(initialGift);
@@ -93,7 +93,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
 
   // …và lấy số tim hiện có (gọi API nên để trong effect)
   useEffect(() => {
-    if (open && userAuth.getAccess()) void refreshBalance();
+    if (open && userAuth.isLoggedIn()) void refreshBalance();
   }, [open, refreshBalance, hasBank, initialGift]);
 
   const stopPoll = () => {

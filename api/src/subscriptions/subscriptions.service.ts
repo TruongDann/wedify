@@ -42,7 +42,7 @@ export class SubscriptionsService {
   ) {}
 
   get sandboxEnabled() {
-    return this.config.get('NODE_ENV') !== 'production' || this.config.get('PAYMENT_SANDBOX') === 'true';
+    return this.config.get('PAYMENT_SANDBOX') === 'true';
   }
 
   private bankInfo() {

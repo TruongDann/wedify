@@ -1,6 +1,7 @@
 import { Body, Controller, Headers, Post } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Public } from '../auth/decorators/public.decorator';
+import { SkipRateLimit } from '../common/security/rate-limit.guard';
 import { SepayService, type SepayWebhookPayload } from './sepay.service';
 
 /**
@@ -9,6 +10,7 @@ import { SepayService, type SepayWebhookPayload } from './sepay.service';
  * Loi xu ly (DB...) tra 5xx → SePay gui lai neu bat "Tu dong gui lai khi server tra loi".
  */
 @ApiExcludeController()
+@SkipRateLimit()
 @Controller('webhooks/sepay')
 export class SepayController {
   constructor(private sepay: SepayService) {}

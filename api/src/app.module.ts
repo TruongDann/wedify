@@ -6,6 +6,8 @@ import { AffiliatesModule } from './affiliates/affiliates.module';
 import { AuthModule } from './auth/auth.module';
 import { ComponentsModule } from './components/components.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from './common/security/rate-limit.guard';
+import { SecurityModule } from './common/security/security.module';
 import { GiftsModule } from './gifts/gifts.module';
 import { HeartsModule } from './hearts/hearts.module';
 import { GuestsModule } from './guests/guests.module';
@@ -33,6 +35,7 @@ import { LedScreensModule } from './led-screens/led-screens.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    SecurityModule,
     PrismaModule,
     NotificationsModule,
     AuthModule,
@@ -62,6 +65,8 @@ import { LedScreensModule } from './led-screens/led-screens.module';
     LedScreensModule,
   ],
   providers: [
+    // Chay truoc JwtAuthGuard: chan goi don dap truoc khi dung toi DB
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     // JwtAuthGuard gan GLOBAL - MOI route mac dinh yeu cau Bearer token hop le, tru route nao
     // gan @Public() (xem auth/decorators/public.decorator.ts). An toan hon de tung controller
     // tu quyet dinh co check hay khong - them route moi ma quen gan guard la lo du lieu ngay.

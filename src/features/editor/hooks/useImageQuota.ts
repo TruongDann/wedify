@@ -23,7 +23,7 @@ let lastRequest = 0;
 export const loadImageQuota = async (invitationId: string | null) => {
   const request = ++lastRequest;
   let quota = NO_QUOTA;
-  if (userAuth.getAccess()) {
+  if (userAuth.isLoggedIn()) {
     try {
       quota = await userAuth.apiFetch<ImageQuota>(
         invitationId ? `/invitations/${invitationId}/image-quota` : "/invitations/image-quota",
