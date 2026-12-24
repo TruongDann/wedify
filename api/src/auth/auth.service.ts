@@ -1,5 +1,7 @@
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -125,6 +127,7 @@ export class AuthService {
         passwordHash,
         name: dto.name,
         phone: dto.phone,
+        termsAcceptedAt: new Date(),
         planId: freePlan?.id,
         wallet: { create: { balance: 0 } },
       },
@@ -183,6 +186,17 @@ export class AuthService {
           'Email đã tồn tại và nhà cung cấp chưa xác nhận email. Hãy đăng nhập bằng mật khẩu.',
         );
       }
+      // Tai khoan moi, hoac tai khoan do nguoi khac lap san bang email nay: chu that chua dong y lan nao
+      if (!existing?.emailVerified && !dto.acceptTerms) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.PRECONDITION_REQUIRED,
+            code: 'CONSENT_REQUIRED',
+            message: 'Bạn cần đồng ý với Điều khoản dịch vụ và Chính sách bảo mật để tạo tài khoản',
+          },
+          HttpStatus.PRECONDITION_REQUIRED,
+        );
+      }
       const freePlan = await this.prisma.plan.findUnique({ where: { tier: PlanTier.FREE } });
       user = await this.prisma.$transaction(async (tx) => {
         const linkedUser = existing ??
@@ -192,6 +206,7 @@ export class AuthService {
               emailVerified: profile.emailVerified ? new Date() : null,
               name: profile.name,
               avatarUrl: profile.avatarUrl,
+              termsAcceptedAt: new Date(),
               planId: freePlan?.id,
               wallet: { create: { balance: 0 } },
             },
@@ -209,7 +224,7 @@ export class AuthService {
           await tx.session.deleteMany({ where: { userId: existing.id } });
           await tx.user.update({
             where: { id: existing.id },
-            data: { emailVerified: new Date(), passwordHash: null },
+            data: { emailVerified: new Date(), passwordHash: null, termsAcceptedAt: new Date() },
           });
         }
         return linkedUser;

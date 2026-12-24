@@ -36,6 +36,7 @@ import { PanelTabs } from "@/features/editor/panels/left/ui";
 import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import GiftModal, { type GiftCatalogItem } from "@/features/invitation/components/GiftModal";
 import { GiftArt, INVITATION_ICONS } from "@/features/invitation/giftArt";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import { MusicDisc } from "@/features/card/musicIcons";
 import type { WidgetActionProps } from "@/features/card/context/ViewerContext";
 import type { CanvasSettings, EditorElement, ImageElement, InvitationProfile, WidgetElement } from "@/types/editor";
@@ -889,6 +890,7 @@ export default function PublicInvitationPage() {
           <Button type="primary" shape="circle" icon={<Send size={16} />} loading={sendingWish} onClick={submitWish} aria-label="Gửi lời chúc" />
         </Tooltip>
       </div>
+      <PrivacyNote className="px-1 text-xs leading-4 text-ink-3">Tên và lời chúc có thể hiện trên thiệp, được xử lý theo</PrivacyNote>
     </div>
   );
 
@@ -1365,6 +1367,7 @@ export default function PublicInvitationPage() {
           <Button type="primary" block size="large" loading={sendingRsvp} onClick={submitRsvp}>
             {sendingRsvp ? "Đang gửi…" : rsvpDone ? "Cập nhật xác nhận" : "Gửi xác nhận"}
           </Button>
+          <PrivacyNote className="text-center text-xs leading-4 text-ink-3">Thông tin được gửi tới chủ thiệp và xử lý theo</PrivacyNote>
         </div>
       </Modal>
 

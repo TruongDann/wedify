@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Gift, Heart, MessageCircleHeart, Send, X } from "lucide-react";
 import type { InteractionSettings, ViewerSettings } from "@/types/editor";
 import { Wish, addWish, loadLikes, loadWishes, toggleLike } from "@/lib/wishesStore";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import { OPEN_GIFT_EVENT } from "../utils/clickAction";
 
 export const DEFAULT_VIEWER: ViewerSettings = {
@@ -116,6 +117,7 @@ const WishModal: React.FC<{ onSend: (name: string, message: string) => Promise<v
         >
           <Send size={16} /> {sending ? "Đang gửi…" : "Gửi"}
         </button>
+        <PrivacyNote style={{ fontSize: 12, lineHeight: "16px", textAlign: "center", opacity: 0.7 }}>Tên và lời chúc có thể hiện trên thiệp, được xử lý theo</PrivacyNote>
       </form>
     </div>
   );

@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
+import { CookieNotice } from "@/components/CookieNotice";
 import { ButtonLink, buttonClass } from "@/components/ui/ButtonLink";
 import { FaqList, type FaqItem } from "@/components/ui/FaqList";
 import { LEGAL_LINKS, legalHref } from "@/features/legal/links";
@@ -410,5 +411,6 @@ export const HomeFooter: React.FC = () => (
         </div>
       </div>
     </div>
+    <CookieNotice />
   </footer>
 );

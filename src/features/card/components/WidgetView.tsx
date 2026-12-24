@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { WidgetElement } from "@/types/editor";
 import { submitRsvp } from "@/lib/rsvpStore";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import {
   HEART_PATH,
   MAP_FOOTER_HEIGHT,
@@ -249,14 +250,19 @@ const RsvpView: React.FC<Props> = ({ element }) => {
             );
           case "button":
             return (
-              <button
-                key={i}
-                type="submit"
-                disabled={status === "sending"}
-                style={{ position: "absolute", left: L.padding, right: L.padding, top: row.y, height: row.height, border: 0, borderRadius: 6, background: rsvp.buttonColor, color: rsvp.buttonTextColor, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                {status === "sending" ? "Đang gửi…" : rsvp.submitText}
-              </button>
+              <React.Fragment key={i}>
+                <button
+                  type="submit"
+                  disabled={status === "sending"}
+                  style={{ position: "absolute", left: L.padding, right: L.padding, top: row.y, height: row.height, border: 0, borderRadius: 6, background: rsvp.buttonColor, color: rsvp.buttonTextColor, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
+                >
+                  {status === "sending" ? "Đang gửi…" : rsvp.submitText}
+                </button>
+                {/* Nằm gọn trong lề dưới của form nên không đổi bố cục thiệp đã lưu */}
+                <PrivacyNote style={{ position: "absolute", left: 0, right: 0, top: row.y + row.height, height: L.padding, lineHeight: `${L.padding}px`, fontSize: 10.5, textAlign: "center", whiteSpace: "nowrap", opacity: 0.75 }}>
+                  Gửi tới chủ thiệp, được xử lý theo
+                </PrivacyNote>
+              </React.Fragment>
             );
         }
       })}

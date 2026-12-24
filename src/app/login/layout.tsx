@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AntdProvider } from "@/components/AntdProvider";
+import { CookieNotice } from "@/components/CookieNotice";
 
 export const metadata: Metadata = {
   title: "Đăng nhập – Wedify",
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
-  return <AntdProvider>{children}</AntdProvider>;
+  return (
+    <AntdProvider>
+      {children}
+      <CookieNotice />
+    </AntdProvider>
+  );
 }

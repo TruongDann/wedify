@@ -103,6 +103,9 @@ model User {
   // Nguoi dung tu yeu cau xoa tai khoan; du lieu bi xoa vinh vien sau 30 ngay (huy duoc truoc thoi han)
   deletionRequestedAt DateTime?
 
+  // Luc nguoi dung tu tich dong y dieu khoan va chinh sach bao mat (null: tai khoan co tu truoc khi co o nay)
+  termsAcceptedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

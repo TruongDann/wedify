@@ -34,7 +34,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{hostEmail}}\",\n  \"password\": \"{{hostPassword}}\",\n  \"name\": \"Minh Anh\",\n  \"phone\": \"0901234567\"\n}"
+              "raw": "{\n  \"email\": \"{{hostEmail}}\",\n  \"password\": \"{{hostPassword}}\",\n  \"name\": \"Minh Anh\",\n  \"phone\": \"0901234567\",\n  \"acceptTerms\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
