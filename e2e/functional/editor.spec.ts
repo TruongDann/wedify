@@ -92,3 +92,32 @@ test("từ mẫu tới thiệp công khai", async ({ page, owner, context }) => 
   await expect(card).toHaveURL(/\/invitation\/hai-va-yen-/);
   await expect(card.locator("canvas").first()).toBeVisible();
 });
+
+test("thanh Thay ảnh nhanh: xem được tới ảnh cuối và quay lại", async ({ page }) => {
+  await page.goto("/editor?template=olive-grove");
+  await saved(page);
+  const toggle = page.getByRole("button", { name: "Thay ảnh nhanh" });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+  const photos = page.getByAltText("Quick replace");
+  const next = page.getByRole("button", { name: "Cuộn sang phải" }).last();
+  const previous = page.getByRole("button", { name: "Cuộn sang trái" }).last();
+  await expect(photos.last()).not.toBeInViewport();
+
+  await expect(async () => {
+    if (await next.isVisible()) await next.click({ timeout: 1000 });
+    await expect(photos.last()).toBeInViewport({ ratio: 0.9, timeout: 700 });
+  }).toPass();
+  await expect(next).toBeHidden();
+  await expect(previous).toBeVisible();
+
+  // Máy tính: lăn chuột dọc cũng cuộn được. Điện thoại vuốt ngang sẵn của trình duyệt
+  if (isPhone(page)) return;
+  // Rê vào ô chứa ảnh: khi rê chuột, ô hiện lớp phủ che thẻ img
+  const tile = (index: number) => photos.nth(index).locator("..");
+  await tile(-1).hover();
+  await page.mouse.wheel(0, -10_000);
+  await expect(photos.first()).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole("heading", { name: "Cài đặt thiệp" })).toBeVisible();
+  await tile(1).click();
+  await expect(page.getByRole("heading", { name: "Cài đặt thiệp" })).toBeHidden();
+});
