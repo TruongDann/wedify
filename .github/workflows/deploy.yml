@@ -49,6 +49,7 @@ jobs:
             NEXT_PUBLIC_API_URL=${{ vars.SELFHOST_API_URL }}
             NEXT_PUBLIC_SITE_URL=${{ vars.SELFHOST_SITE_URL || 'https://wedify.365home.vn' }}
             NEXT_PUBLIC_REQUIRE_PREMIUM=${{ vars.SELFHOST_REQUIRE_PREMIUM || 'false' }}
+            NEXT_PUBLIC_BLOG_ENABLED=${{ vars.SELFHOST_BLOG_ENABLED || 'false' }}
             NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
             NEXT_PUBLIC_FACEBOOK_APP_ID=${{ vars.NEXT_PUBLIC_FACEBOOK_APP_ID }}
           cache-from: type=gha,scope=web

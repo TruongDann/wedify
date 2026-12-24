@@ -7,5 +7,6 @@
 !.env.example
 *.tsbuildinfo
 api
+wordpress
 admin
 deploy

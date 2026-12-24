@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
       "/reset-password",
       "/verify-email",
       "/led/:path*",
+      "/blog/preview/:id",
       "/templates/:id/preview",
     ].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex" }] }));
 

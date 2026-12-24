@@ -18,7 +18,7 @@ Quy tắc:
 - Chỉ dùng **class token** (`text-ink`, `border-line`, `bg-surface-muted`…). Không viết hex tay, không dùng thang màu mặc định của Tailwind (`slate-*`, `gray-*`, `blue-*`…) cho giao diện ứng dụng.
 - Cần màu mới → thêm token vào **cả** `@theme` lẫn `appTheme` (nếu antd cần), rồi cập nhật bảng dưới.
 - Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`): theme nằm ở `AntdProvider`, đặt trong layout của từng khu có dùng antd. Thêm khu mới dùng antd thì thêm `AntdProvider` vào layout của khu đó.
-- Trang công khai (trang chủ, hướng dẫn, pháp lý, bảng giá, giới thiệu video và LED, 404) **không dùng antd** để tải nhanh. Dùng `src/components/ui/`: `ButtonLink` / `buttonClass`, `FaqList`, `Dialog`, `SiteLink` (thay `next/link` khi dẫn tới editor, dashboard, kho mẫu, đăng nhập).
+- Trang công khai (trang chủ, blog, hướng dẫn, pháp lý, bảng giá, giới thiệu video và LED, 404) **không dùng antd** để tải nhanh. Dùng `src/components/ui/`: `ButtonLink` / `buttonClass`, `FaqList`, `Dialog`, `SiteLink` (thay `next/link` khi dẫn tới editor, dashboard, kho mẫu, đăng nhập).
 
 ## 2. Màu
 

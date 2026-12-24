@@ -57,6 +57,9 @@ services:
     mem_limit: 384m
     environment:
       TZ: Asia/Ho_Chi_Minh
+      # Blog (wordpress/README.md); bỏ trống thì /blog trống
+      WORDPRESS_URL: ${WORDPRESS_URL:-}
+      WORDPRESS_SECRET: ${WORDPRESS_SECRET:-}
     depends_on:
       api: { condition: service_healthy }
     healthcheck:

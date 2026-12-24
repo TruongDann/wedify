@@ -39,7 +39,7 @@ const MAX_SLUG_ALIASES = 10;
 const RESERVED_SLUGS = new Set([
   'admin', 'api', 'assets', 'dashboard', 'editor', 'invitation', 'login', 'logout', 'preview', 'pricing',
   'register', 'reset-password', 'show', 'template', 'templates', 'verify-email', 'huong-dan', 'legal',
-  'led', 'video-dam-ngo', 'man-hinh-led-dam-cuoi', 'guides', 'partner', 'support', 'wedify', 'favicon-ico', 'icon-png', 'robots-txt', 'sitemap-xml',
+  'blog', 'led', 'video-dam-ngo', 'man-hinh-led-dam-cuoi', 'guides', 'partner', 'support', 'wedify', 'favicon-ico', 'icon-png', 'robots-txt', 'sitemap-xml',
 ]);
 
 @Injectable()

@@ -6,6 +6,7 @@ import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Mail, Menu, Search, Sparkles } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
+import { BLOG_LINKS } from "../blogLinks";
 import { useIsLoggedIn } from "../hooks/useIsLoggedIn";
 
 /** Menu con của "Sản phẩm" trên thanh ngang; trong menu điện thoại hiện thẳng từng dòng */
@@ -24,6 +25,7 @@ const NAV_LINKS = [
   { href: PRODUCTS_HREF, label: "Sản phẩm" },
   { href: "/pricing", label: "Bảng giá" },
   { href: "/guides", label: "Hướng dẫn" },
+  ...BLOG_LINKS,
 ];
 
 /** Ô tìm mẫu thiệp (Enter để tìm) */

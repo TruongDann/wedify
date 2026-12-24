@@ -5,7 +5,7 @@ import { appTheme } from "@/constants/theme";
 
 /**
  * Theme của antd. Đặt ở layout của từng khu có dùng antd (dashboard, admin, editor, đăng nhập, kho mẫu, trang thiệp…),
- * không đặt ở layout gốc: trang giới thiệu, hướng dẫn không dùng antd nên không phải tải thư viện này.
+ * không đặt ở layout gốc: trang giới thiệu, blog, hướng dẫn không dùng antd nên không phải tải thư viện này.
  */
 export function AntdProvider({ children }: { children: React.ReactNode }) {
   return (
