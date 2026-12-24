@@ -5,15 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronsUpDown } from "lucide-react";
-import { APP_NAV_SECTIONS, isNavItemActive } from "@/constants/appNav";
+import { isNavItemActive } from "@/constants/appNav";
 import { UserMenu, PLAN_LABEL } from "@/features/editor/components/UserMenu";
+import { USER_AREA, type DashboardArea } from "../area";
 import { displayName, useDashboardSession } from "../session";
 
 const rowClass =
   "flex h-9 items-center gap-3 rounded-full px-3 text-[14.5px] transition-colors";
 
 /** Thanh bên cố định của dashboard (màn hình ≥ 1024px). */
-export const DashboardSidebar: React.FC = () => {
+export const DashboardSidebar: React.FC<{ area?: DashboardArea }> = ({ area = USER_AREA }) => {
   const pathname = usePathname();
   const { me, tier } = useDashboardSession();
 
@@ -28,10 +29,15 @@ export const DashboardSidebar: React.FC = () => {
           style={{ objectFit: "contain" }}
           priority
         />
+        {area.badge && (
+          <span className="ml-2.5 rounded-full bg-primary-soft px-2 text-[11.5px] font-semibold leading-5 text-link">
+            {area.badge}
+          </span>
+        )}
       </Link>
 
-      <nav aria-label="Điều hướng dashboard" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {APP_NAV_SECTIONS.map((section, i) => (
+      <nav aria-label={area.navLabel} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        {area.sections.map((section, i) => (
           <div key={section.title} className={i === 0 ? "mt-1" : "mt-4.5"}>
             <div className="mb-1.5 px-3 text-[11.5px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-3">
               {section.title}
@@ -96,7 +102,7 @@ export const DashboardSidebar: React.FC = () => {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold leading-5 text-ink">{displayName(me)}</span>
-                <span className="block truncate text-xs leading-4 text-ink-3">{PLAN_LABEL[tier]}</span>
+                <span className="block truncate text-xs leading-4 text-ink-3">{area.accountLabel ?? PLAN_LABEL[tier]}</span>
               </span>
               <ChevronsUpDown size={16} className="shrink-0 text-ink-3" />
             </button>

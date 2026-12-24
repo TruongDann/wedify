@@ -5,11 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Drawer } from "antd";
 import { usePathname } from "next/navigation";
-import { APP_NAV_SECTIONS, isNavItemActive } from "@/constants/appNav";
+import { APP_NAV_SECTIONS, isNavItemActive, type AppNavSection } from "@/constants/appNav";
 
 interface AppMenuDrawerProps {
   open: boolean;
   onClose: () => void;
+  /** Menu của khu đang mở; mặc định là menu dashboard */
+  sections?: AppNavSection[];
 }
 
 // Kích thước theo menu của CineLove: mục cao 42px, bo tròn, chữ 14.5px/500, icon 19px
@@ -17,7 +19,7 @@ const rowClass =
   "flex h-10.5 items-center gap-3 rounded-full px-3 text-[14.5px] font-medium transition-colors";
 
 /** Menu điều hướng mở từ nút ☰ ở header editor. */
-export const AppMenuDrawer: React.FC<AppMenuDrawerProps> = ({ open, onClose }) => {
+export const AppMenuDrawer: React.FC<AppMenuDrawerProps> = ({ open, onClose, sections = APP_NAV_SECTIONS }) => {
   const pathname = usePathname();
   return (
   <Drawer
@@ -42,7 +44,7 @@ export const AppMenuDrawer: React.FC<AppMenuDrawerProps> = ({ open, onClose }) =
         />
       </Link>
 
-      {APP_NAV_SECTIONS.map((section, i) => (
+      {sections.map((section, i) => (
         <div key={section.title} className={i === 0 ? "" : "mt-4.5"}>
           <div className="mb-1.5 px-3 text-[11.5px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-3">
             {section.title}

@@ -5,27 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { App, Button, Form, Input, Modal, Segmented, Skeleton, Tag, Upload } from "antd";
 import { ImagePlus, Plus, X } from "lucide-react";
 import { api, errorText, formatRelative, uploadPhoto, useDashboardQuery } from "@/features/dashboard/api";
+import {
+  FEEDBACK_STATUS,
+  FEEDBACK_TYPE,
+  type FeedbackItem,
+  type FeedbackType,
+} from "@/features/dashboard/feedback";
 import { Callout, Card, EmptyState, ErrorState, PageHeader } from "@/features/dashboard/ui";
-
-type FeedbackType = "IDEA" | "BUG" | "OTHER";
-type FeedbackStatus = "RECEIVED" | "REVIEWING" | "RESPONDED";
-
-interface FeedbackItem {
-  id: string;
-  category: FeedbackType;
-  content: string;
-  imageUrl?: string | null;
-  status: FeedbackStatus;
-  adminReply?: string | null;
-  createdAt: string;
-}
-
-const TYPE_LABEL: Record<FeedbackType, string> = { IDEA: "Ý tưởng", BUG: "Báo lỗi", OTHER: "Khác" };
-const STATUS_TAG: Record<FeedbackStatus, { label: string; color: string }> = {
-  RECEIVED: { label: "Đã nhận", color: "default" },
-  REVIEWING: { label: "Đang xem", color: "gold" },
-  RESPONDED: { label: "Đã phản hồi", color: "green" },
-};
 
 const UPGRADE_TEXT = "Mình muốn nâng cấp gói dịch vụ lên ";
 
@@ -131,11 +117,11 @@ function FeedbackContent() {
         ) : (
           <div className="-mx-2 divide-y divide-line-subtle">
             {items.map((item) => {
-              const status = STATUS_TAG[item.status] ?? STATUS_TAG.RECEIVED;
+              const status = FEEDBACK_STATUS[item.status] ?? FEEDBACK_STATUS.RECEIVED;
               return (
                 <div key={item.id} className="px-2 py-3.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-ink-2">{TYPE_LABEL[item.category] ?? item.category}</span>
+                    <span className="text-[13px] font-semibold text-ink-2">{FEEDBACK_TYPE[item.category] ?? item.category}</span>
                     <span className="text-xs text-ink-4">· {formatRelative(item.createdAt)}</span>
                     <Tag color={status.color} className="m-0! ml-auto! rounded-full!">
                       {status.label}
@@ -173,7 +159,7 @@ function FeedbackContent() {
           <Form.Item label="Loại góp ý" name="category">
             <Segmented<FeedbackType>
               block
-              options={(Object.keys(TYPE_LABEL) as FeedbackType[]).map((key) => ({ value: key, label: TYPE_LABEL[key] }))}
+              options={(Object.keys(FEEDBACK_TYPE) as FeedbackType[]).map((key) => ({ value: key, label: FEEDBACK_TYPE[key] }))}
             />
           </Form.Item>
           <Form.Item
