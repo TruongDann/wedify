@@ -17,7 +17,7 @@ Khu dashboard người dùng (`/dashboard/**`) có thêm hướng dẫn riêng �
 Quy tắc:
 - Chỉ dùng **class token** (`text-ink`, `border-line`, `bg-surface-muted`…). Không viết hex tay, không dùng thang màu mặc định của Tailwind (`slate-*`, `gray-*`, `blue-*`…) cho giao diện ứng dụng.
 - Cần màu mới → thêm token vào **cả** `@theme` lẫn `appTheme` (nếu antd cần), rồi cập nhật bảng dưới.
-- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`). Ngoại lệ hiện có: khu admin (mục 10).
+- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`).
 
 ## 2. Màu
 
@@ -153,7 +153,6 @@ Khi sửa các chỗ này thì chuyển sang token; không nhân rộng thêm.
 
 | Chỗ | Lệch thế nào |
 |---|---|
-| `src/features/admin/**`, `src/app/admin` | Theme riêng màu hồng `#f25f7c`, font Inter — khu quản trị nội bộ, **giữ tách biệt** cho tới khi có quyết định khác |
 | `src/app/dashboard/invitations/[id]/guests`, `features/dashboard/components/InvitationActivityDrawer.tsx` | Dùng `slate-*`, `emerald-*`, `cyan-*`, `amber-*` thay vì token (các trang dashboard khác đã chuyển sang token) |
 | `src/app/login`, `register`, `page.tsx`, `create`, `features/invitation` | Còn màu Tailwind mặc định |
 | `src/features/editor/shared/EmptyState.tsx` | `text-gray-400` → nên là `text-ink-4`/`text-ink-3` |

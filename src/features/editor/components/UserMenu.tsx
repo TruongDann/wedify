@@ -14,6 +14,7 @@ import {
   LogIn,
   LogOut,
   Mails,
+  ShieldCheck,
   UserPlus,
   UserRound,
   type LucideIcon,
@@ -27,6 +28,7 @@ export interface UserMenuProfile {
   email: string;
   avatarUrl?: string | null;
   tier: PlanTierName;
+  isAdmin?: boolean;
 }
 
 export const PLAN_LABEL: Record<PlanTierName, string> = {
@@ -50,6 +52,7 @@ const readProfile = (): UserMenuProfile | null => {
     email: String(raw.email || ""),
     avatarUrl: typeof raw.avatarUrl === "string" ? raw.avatarUrl : null,
     tier: userAuth.getCurrentPlanTier(),
+    isAdmin: raw.role === "ADMIN",
   };
 };
 
@@ -72,6 +75,8 @@ const NAV_GROUPS: MenuLink[][] = [
     { href: "/dashboard/plan", label: "Gói dịch vụ của tôi", icon: Gem },
   ],
 ];
+
+const ADMIN_GROUP: MenuLink[] = [{ href: "/admin", label: "Trang quản trị", icon: ShieldCheck }];
 
 const GUEST_LINKS: MenuLink[] = [
   { href: "/login", label: "Đăng nhập", icon: LogIn },
@@ -151,7 +156,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottom
               )}
             </div>
           </div>
-          {NAV_GROUPS.map((group, i) => (
+          {(profile.isAdmin ? [...NAV_GROUPS, ADMIN_GROUP] : NAV_GROUPS).map((group, i) => (
             <React.Fragment key={i}>
               {divider}
               {group.map(renderLink)}

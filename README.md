@@ -55,7 +55,7 @@ Mở [http://localhost:3000](http://localhost:3000).
 ```
 wedify/
 ├── src/app/admin/           # Route Admin trong cùng Next.js frontend
-├── src/features/admin/      # Toàn bộ feature/component/lib/type riêng của Admin
+├── src/features/admin/      # Menu, kiểu dữ liệu và mảnh giao diện riêng của Admin (khung dùng chung với dashboard)
 ├── api/                     # NestJS + Prisma + MySQL
 │   ├── prisma/schema.prisma # Toàn bộ data model: User, Plan, Invitation, Guest, Rsvp, Wish,
 │   │                        # Gift, Wallet, Withdrawal, AffiliatePartner...
@@ -96,7 +96,8 @@ src/
 Quy ước: `app/` không chứa component; feature được import feature khác qua alias `@/features/...`; code dùng ở ≥ 2 feature đặt ở `components/ui`, `lib`, `utils`.
 
 Admin dùng chung Next.js app và package với frontend, truy cập tại `http://localhost:3000/admin`.
-Code quản trị được cô lập trong `src/features/admin/`; `src/app/admin/page.tsx` chỉ làm nhiệm vụ khai báo route.
+Đăng nhập ở `/login` bằng tài khoản có `role: ADMIN`; khung trang, thành phần và cách tải dữ liệu là của dashboard
+(xem mục cuối [`DASHBOARD.md`](DASHBOARD.md)).
 
 ## Việc còn phải làm trước khi lên production
 
@@ -107,6 +108,5 @@ Code quản trị được cô lập trong `src/features/admin/`; `src/app/admin
   thật — cần nối SMTP/SendGrid/SES khi có thông tin nhà cung cấp email.
 - **Import khách hàng loạt** (`POST /invitations/:id/guests/bulk`): backend chỉ nhận mảng JSON,
   việc đọc file Excel/CSV cần làm ở frontend trước khi gửi lên.
-- **Admin Panel giao diện**: mới có API (RolesGuard + @Roles(ADMIN)), chưa có giao diện quản trị.
-- Cần tạo 1 user có `role: ADMIN` thủ công trong DB (hoặc qua Prisma Studio) để test các endpoint
-  Admin, vì hiện chưa có UI/API "cấp quyền admin" (mặc định đăng ký luôn là `HOST`).
+- **Quản trị viên đầu tiên**: seed tạo sẵn, hoặc đổi `role` trong DB. Sau đó cấp quyền cho người khác ở
+  `/admin/users` (mặc định đăng ký luôn là `HOST`).
