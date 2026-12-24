@@ -1,77 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { App, Button, Input, Popconfirm, Skeleton, Tag } from "antd";
-import { ChevronLeft, LifeBuoy, SendHorizontal } from "lucide-react";
-import { errorText, formatDate, uploadPhoto, useDashboardQuery } from "@/features/dashboard/api";
+import { App, Button, Popconfirm, Skeleton, Tag } from "antd";
+import { ChevronLeft } from "lucide-react";
+import { errorText, formatDate, useDashboardQuery } from "@/features/dashboard/api";
 import {
   closeSupportTicket,
   fetchSupportTicket,
-  MAX_SUPPORT_IMAGES,
   replySupportTicket,
   SUPPORT_STATUS,
   SUPPORT_TOPIC,
-  type SupportMessage,
 } from "@/features/dashboard/support";
-import { ImageAttachments, type PendingImage } from "@/features/dashboard/components/ImageAttachments";
+import { MessageBubble, SupportComposer, useRefreshOnFocus } from "@/features/dashboard/components/SupportThread";
 import { Callout, Card, ErrorState } from "@/features/dashboard/ui";
-
-/** Hỏi lại cuộc hội thoại khi quay lại tab, để thấy câu trả lời mới của đội hỗ trợ */
-const useRefreshOnFocus = (refresh: () => void) => {
-  const ref = useRef(refresh);
-  useEffect(() => {
-    ref.current = refresh;
-  });
-  useEffect(() => {
-    const onFocus = () => ref.current();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, []);
-};
-
-const MessageBubble: React.FC<{ message: SupportMessage }> = ({ message }) => {
-  const mine = !message.fromStaff;
-  return (
-    <div className={`flex gap-2.5 ${mine ? "flex-row-reverse" : ""}`}>
-      {!mine && (
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
-          <LifeBuoy size={16} />
-        </span>
-      )}
-      <div className={`flex max-w-[min(560px,85%)] flex-col ${mine ? "items-end" : "items-start"}`}>
-        <div className="mb-1 text-xs text-ink-4">
-          {mine ? "Bạn" : <span className="font-semibold text-ink-2">Đội hỗ trợ Wedify</span>} ·{" "}
-          {formatDate(message.createdAt, true)}
-        </div>
-        <div
-          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 whitespace-pre-line break-words ${
-            mine ? "rounded-tr-md bg-primary-soft text-ink" : "rounded-tl-md border border-line bg-white text-ink"
-          }`}
-        >
-          {message.content}
-        </div>
-        {message.imageUrls && message.imageUrls.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {message.imageUrls.map((url) => (
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="Ảnh đính kèm" className="h-24 rounded-lg border border-line object-cover" />
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
 
 export default function SupportTicketPage() {
   const { id } = useParams<{ id: string }>();
   const { message } = App.useApp();
-  const [content, setContent] = useState("");
-  const [images, setImages] = useState<PendingImage[]>([]);
   const [sending, setSending] = useState(false);
   const [closing, setClosing] = useState(false);
 
@@ -79,22 +26,6 @@ export default function SupportTicketPage() {
   useRefreshOnFocus(() => {
     if (!sending) fetchSupportTicket(id).then(setData).catch(() => undefined);
   });
-
-  const send = async () => {
-    if (!content.trim()) return;
-    setSending(true);
-    try {
-      const imageUrls = await Promise.all(images.map((image) => uploadPhoto(image.file)));
-      setData(await replySupportTicket(id, { content: content.trim(), imageUrls }));
-      setContent("");
-      images.forEach((image) => URL.revokeObjectURL(image.preview));
-      setImages([]);
-    } catch (err) {
-      message.error(errorText(err, "Chưa gửi được tin nhắn, hãy thử lại"));
-    } finally {
-      setSending(false);
-    }
-  };
 
   const closeTicket = async () => {
     setClosing(true);
@@ -198,34 +129,11 @@ export default function SupportTicketPage() {
         <Callout className="mt-4">Yêu cầu đã đóng. Nếu vẫn cần giúp, cứ nhắn tiếp bên dưới, yêu cầu sẽ được mở lại.</Callout>
       )}
 
-      <Card className="mt-4">
-        <Input.TextArea
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void send();
-          }}
-          autoSize={{ minRows: 3, maxRows: 10 }}
-          maxLength={5000}
-          placeholder="Nhắn thêm cho đội hỗ trợ…"
-          disabled={sending}
-          variant="borderless"
-          className="px-0!"
-        />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3">
-          <ImageAttachments value={images} onChange={setImages} max={MAX_SUPPORT_IMAGES} disabled={sending} />
-          <Button
-            type="primary"
-            shape="round"
-            icon={<SendHorizontal size={16} />}
-            loading={sending}
-            disabled={!content.trim()}
-            onClick={send}
-          >
-            Gửi
-          </Button>
-        </div>
-      </Card>
+      <SupportComposer
+        placeholder="Nhắn thêm cho đội hỗ trợ…"
+        onSend={async (input) => setData(await replySupportTicket(id, input))}
+        onBusy={setSending}
+      />
     </>
   );
 }

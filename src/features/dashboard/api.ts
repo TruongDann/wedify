@@ -142,6 +142,13 @@ export interface Withdrawal {
   bankInfo?: { bankCode?: string; bankName?: string; accountNumber?: string; accountHolder?: string };
 }
 
+export const WITHDRAW_STATUS: Record<string, { label: string; color: string }> = {
+  PENDING: { label: "Đang xử lý", color: "gold" },
+  APPROVED: { label: "Đã duyệt", color: "blue" },
+  PAID: { label: "Đã thanh toán", color: "green" },
+  REJECTED: { label: "Từ chối", color: "red" },
+};
+
 /** Tài khoản ngân hàng nhận tiền rút từ ví (GET/PUT/DELETE /wallet/bank-account) */
 export interface BankAccount {
   bankCode: string;
@@ -275,14 +282,22 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
     loaderRef.current = loader;
   });
 
+  // Đổi bộ lọc liên tục (vd. gõ tìm kiếm): chỉ nhận kết quả của lần gọi mới nhất, bỏ kết quả cũ về muộn
+  const callRef = useRef(0);
+
   // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
-  const load = useCallback(
-    () =>
+  const load = useCallback(() => {
+    const call = ++callRef.current;
+    const isLatest = () => call === callRef.current;
+    return (
       Promise.resolve()
         .then(() => loaderRef.current())
         .then(
-          (result) => setData(result),
+          (result) => {
+            if (isLatest()) setData(result);
+          },
           (err) => {
+            if (!isLatest()) return;
             if (isAuthError(err)) {
               toLogin();
               return;
@@ -290,9 +305,11 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
             setError(errorText(err));
           },
         )
-        .finally(() => setLoading(false)),
-    [toLogin],
-  );
+        .finally(() => {
+          if (isLatest()) setLoading(false);
+        })
+    );
+  }, [toLogin]);
 
   // deps (hoặc `load`, vốn chỉ đổi theo toLogin) đổi thì tải lại: chuyển về trạng thái đang tải ngay khi render,
   // effect bên dưới chỉ việc gọi API
@@ -321,6 +338,15 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
 // Định dạng
 
 export const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
+/** Gắn vào `InputNumber` để số lớn hiện dấu chấm hàng nghìn khi nhập ("169.000") */
+export const groupedNumberInput = {
+  formatter: (value?: string | number) => `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, "."),
+  // Xoá trắng thì giữ trống (không thành 0) để quy tắc bắt buộc nhập còn tác dụng
+  parser: (value?: string) => {
+    const digits = (value ?? "").replace(/\D/g, "");
+    return digits ? Number(digits) : ("" as unknown as number);
+  },
+};
 export const formatVnd = (value: number) => `${formatNumber(value)}đ`;
 
 /** Phần trăm giá trị quà tim chủ thiệp nhận khi đổi tim ra tiền, theo gói */
