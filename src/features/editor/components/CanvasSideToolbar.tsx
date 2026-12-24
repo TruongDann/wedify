@@ -301,7 +301,8 @@ const CardColorList: React.FC<{ open: boolean }> = ({ open }) => {
                 <ColorPicker
                   key={original}
                   value={hex}
-                  disabledAlpha
+                  // Màu đang trong suốt (#rrggbbaa) phải giữ được độ trong khi đổi
+                  disabledAlpha={original.length === 7}
                   open={editing?.from === original}
                   onOpenChange={(next) => (next ? startEditing(original) : finishEditing())}
                   onChange={(color) => applyColor(color.toHexString())}

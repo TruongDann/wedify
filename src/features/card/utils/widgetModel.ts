@@ -325,9 +325,12 @@ export const reminderLinks = (el: WidgetElement) => {
   return { google, ics };
 };
 
-/** Ảnh QR chuyển khoản do VietQR tạo (img.vietqr.io). */
+/**
+ * Ảnh QR chuyển khoản do VietQR tạo (img.vietqr.io). Gọi thẳng .svg: bản .png bị chuyển hướng sang .svg
+ * mà bước chuyển hướng không có CORS, nên canvas của trình thiết kế không tải được.
+ */
 export const giftQrUrl = (gift: GiftSettings) =>
-  `https://img.vietqr.io/image/${encodeURIComponent(gift.bankCode)}-${encodeURIComponent(gift.accountNumber)}-qr_only.png` +
+  `https://img.vietqr.io/image/${encodeURIComponent(gift.bankCode)}-${encodeURIComponent(gift.accountNumber)}-qr_only.svg` +
   `?addInfo=${encodeURIComponent(gift.note)}&accountName=${encodeURIComponent(gift.accountName)}`;
 
 export const bankName = (code: string) => BANKS.find((b) => b.code === code)?.name ?? code;

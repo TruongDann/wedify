@@ -70,6 +70,39 @@ const openPublish = async (page: Page) => {
   return page.getByRole("dialog", { name: "Xuất bản thiệp" });
 };
 
+test("đổi màu đang trong suốt ở bảng Màu trên thiệp thì giữ nguyên độ trong", async ({ page }) => {
+  test.skip(isPhone(page), "bảng màu giống nhau, chỉ cần thử trên máy tính");
+  await page.goto("/editor?template=olive-grove");
+  await saved(page);
+  await page.getByRole("button", { name: "Màu trên thiệp" }).click();
+  const swatches = page.getByRole("button", { name: /^Đổi màu #/ });
+  await expect(swatches.first()).toBeVisible();
+  const colorOf = (label: string | null) => label!.match(/#[0-9a-f]+/)![0];
+  const labels = await swatches.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+  const index = labels.findIndex((label) => colorOf(label).length === 9);
+  const before = colorOf(labels[index]);
+
+  await swatches.nth(index).click();
+  const after = async () => colorOf(await swatches.nth(index).getAttribute("aria-label"));
+  // Bảng màu mở dần nên cú bấm đầu có thể trượt: bấm lại tới khi màu đổi
+  await expect(async () => {
+    await page.locator(".ant-color-picker-palette").click({ position: { x: 150, y: 30 }, timeout: 2000 });
+    await expect.poll(after, { timeout: 1000 }).not.toBe(before);
+  }).toPass();
+  expect((await after()).slice(7), "độ trong của màu mới").toBe(before.slice(7));
+});
+
+test("ảnh QR mừng cưới gọi thẳng bản SVG", async ({ page }) => {
+  // VietQR chuyển hướng .png sang .svg mà bước chuyển hướng thiếu CORS, nên canvas không tải được bản .png
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith("https://img.vietqr.io/")) urls.push(request.url());
+  });
+  await page.goto("/editor?template=olive-grove");
+  await expect.poll(() => urls.length).toBeGreaterThan(0);
+  expect(urls.map((url) => new URL(url).pathname).filter((path) => !path.endsWith(".svg"))).toEqual([]);
+});
+
 test("chưa đăng nhập mà xuất bản thì được mời đăng nhập", async ({ page }) => {
   await page.goto("/editor");
   await saved(page);
