@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { randomUUID } from 'crypto';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../common/email/email.service';
+import { RateLimitService } from '../common/security/rate-limit.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -26,15 +28,23 @@ import { OAuthLoginDto, OAuthProvider } from './dto/oauth-login.dto';
 const BCRYPT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 gio
 const EMAIL_VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+/** Sai mat khau qua so lan nay (cung email, cung IP) thi phai cho */
+const MAX_LOGIN_FAILURES = 10;
+const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+/** So sanh voi hash nay khi email khong ton tai, de thoi gian tra loi khong lo email nao da dang ky */
+const DUMMY_HASH = bcrypt.hashSync(randomUUID(), BCRYPT_ROUNDS);
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
     private config: ConfigService,
     private emailService: EmailService,
     private subscriptions: SubscriptionsService,
+    private limits: RateLimitService,
   ) {}
 
   private sanitizeUser<T extends { passwordHash: string | null }>(
@@ -57,6 +67,8 @@ export class AuthService {
       this.jwt.signAsync(payload, {
         secret: this.config.getOrThrow('JWT_REFRESH_SECRET'),
         expiresIn: this.config.get('JWT_REFRESH_EXPIRES_IN', '7d'),
+        // Hai ma tao trong cung mot giay van khac nhau, nen ma cu luon mat hieu luc sau khi lam moi
+        jwtid: randomUUID(),
       }),
     ]);
     return { accessToken, refreshToken };
@@ -127,20 +139,20 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, client?: ClientInfo) {
+    const failures = `login:${client?.ipAddress ?? 'unknown'}:${dto.email.trim().toLowerCase()}`;
+    this.limits.assert(failures, MAX_LOGIN_FAILURES);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: { plan: true },
     });
-    if (!user || !user.passwordHash) {
+    const isValid = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !user.passwordHash || !isValid) {
+      this.limits.hit(failures, LOGIN_FAILURE_WINDOW_SECONDS);
       // Cung 1 thong bao chung cho ca 2 truong hop (khong ton tai email / dang ky bang OAuth
       // khong co mat khau) - tranh lo thong tin email nao da ton tai trong he thong.
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
     }
-
-    const isValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isValid) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
-    }
+    this.limits.reset(failures);
     if (user.isLocked) {
       throw new UnauthorizedException(
         'Tài khoản đã bị khóa, vui lòng liên hệ quản trị viên',
@@ -191,6 +203,15 @@ export class AuthService {
             providerAccountId: profile.id,
           },
         });
+        // Email chua tung xac minh: co the nguoi khac da dang ky truoc bang email nay va dat san mat khau.
+        // Nha cung cap vua chung minh chu that cua email, nen bo mat khau va moi phien cu.
+        if (existing && !existing.emailVerified) {
+          await tx.session.deleteMany({ where: { userId: existing.id } });
+          await tx.user.update({
+            where: { id: existing.id },
+            data: { emailVerified: new Date(), passwordHash: null },
+          });
+        }
         return linkedUser;
       });
       user = await this.prisma.user.findUnique({
@@ -362,20 +383,23 @@ export class AuthService {
     await this.prisma.verificationToken.create({
       data: {
         identifier: user.email,
-        token,
+        token: this.hashToken(token),
         type: 'password_reset',
         expires: new Date(Date.now() + RESET_TOKEN_TTL_MS),
       },
     });
 
-    await this.emailService.sendPasswordResetEmail(user.email, token);
+    // Khong cho gui xong va khong nem loi: thoi gian hay ma loi khac nhau se lo email co ton tai
+    void this.emailService.sendPasswordResetEmail(user.email, token).catch((error: unknown) =>
+      this.logger.error(`Không gửi được email đặt lại mật khẩu: ${error instanceof Error ? error.message : error}`),
+    );
 
     return { message: 'Nếu email tồn tại, link đặt lại mật khẩu đã được gửi.' };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
     const record = await this.prisma.verificationToken.findFirst({
-      where: { token: dto.token, type: 'password_reset' },
+      where: { token: this.hashToken(dto.token), type: 'password_reset' },
     });
     if (!record || record.expires < new Date()) {
       throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
@@ -430,9 +454,17 @@ export class AuthService {
     return { message: 'Đã tạo mật khẩu' };
   }
 
-  async logout(userId: string, sessionId: string) {
-    if (sessionId) {
-      await this.prisma.session.deleteMany({ where: { id: sessionId, userId } });
+  /** Xoa phien ghi trong token, ke ca token da het han. Token sai chu ky thi bo qua. */
+  async logout(accessToken: string | null, refreshToken: string | null) {
+    const read = async (token: string | null, secretName: string) => {
+      if (!token) return null;
+      const secret = this.config.getOrThrow<string>(secretName);
+      return this.jwt.verifyAsync<JwtPayload>(token, { secret, ignoreExpiration: true }).catch(() => null);
+    };
+    const payload =
+      (await read(accessToken, 'JWT_ACCESS_SECRET')) ?? (await read(refreshToken, 'JWT_REFRESH_SECRET'));
+    if (payload?.sid) {
+      await this.prisma.session.deleteMany({ where: { id: payload.sid, userId: payload.sub } });
     }
     return { message: 'Đăng xuất thành công' };
   }
@@ -479,7 +511,7 @@ export class AuthService {
     await this.prisma.verificationToken.create({
       data: {
         identifier: user.email,
-        token,
+        token: this.hashToken(token),
         type: 'email_verify',
         expires: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS),
       },
@@ -490,7 +522,7 @@ export class AuthService {
 
   async verifyEmail(token: string) {
     const record = await this.prisma.verificationToken.findFirst({
-      where: { token, type: 'email_verify' },
+      where: { token: this.hashToken(token), type: 'email_verify' },
     });
     if (!record || record.expires < new Date()) {
       throw new UnauthorizedException('Token xác minh không hợp lệ hoặc đã hết hạn');

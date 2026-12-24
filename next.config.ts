@@ -48,7 +48,18 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // Khung xem trước trong editor nhúng trang cùng tên miền nên vẫn cho "self"
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "frame-ancestors 'self'",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self' https://accounts.google.com https://www.facebook.com",
+            ].join("; "),
+          },
+          // Cửa sổ đăng nhập Google / Facebook vẫn liên lạc được với trang
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         ],
       },
       // Ảnh trong public không có mã băm ở tên file: giữ 1 ngày, sau đó vừa dùng bản cũ vừa tải bản mới

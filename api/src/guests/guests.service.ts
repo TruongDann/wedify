@@ -114,8 +114,15 @@ export class GuestsService {
   async findByToken(token: string) {
     const guest = await this.prisma.guest.findUnique({
       where: { personalizedToken: token },
-      include: {
-        invitation: true,
+      // Khong tra so dien thoai, email va ghi chu rieng cua chu thiep ve khach
+      select: {
+        id: true,
+        name: true,
+        honorific: true,
+        personalizedToken: true,
+        invitationId: true,
+        viewedAt: true,
+        invitation: { select: { id: true, slug: true, title: true } },
         rsvp: true,
       },
     });

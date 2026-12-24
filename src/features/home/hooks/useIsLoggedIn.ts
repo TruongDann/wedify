@@ -14,7 +14,7 @@ export function useIsLoggedIn() {
     checking ??= userAuth.hydrateSession().finally(() => {
       checking = null;
     });
-    void checking.then(() => setIsLoggedIn(Boolean(userAuth.getAccess())));
+    void checking.then(() => setIsLoggedIn(userAuth.isLoggedIn()));
   }, []);
 
   return isLoggedIn;

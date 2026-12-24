@@ -57,7 +57,7 @@ export function useTemplateFavorites(onLikeChange?: (templateId: string, delta: 
       userAuth
         .hydrateSession()
         .then(async () => {
-          const hasSession = Boolean(userAuth.getAccess());
+          const hasSession = userAuth.isLoggedIn();
           setLoggedIn(hasSession);
           if (!hasSession) {
             setFavorites([]);
@@ -82,7 +82,7 @@ export function useTemplateFavorites(onLikeChange?: (templateId: string, delta: 
   }, [fetchFavorites]);
 
   useEffect(() => {
-    // Đọc phiên đăng nhập (localStorage / refresh token) chỉ chạy được phía trình duyệt
+    // Đọc phiên đăng nhập (localStorage, cookie) chỉ chạy được phía trình duyệt
     void fetchFavorites();
   }, [fetchFavorites]);
 

@@ -164,7 +164,8 @@ export default function ProfilePage() {
       );
       setPasswordOpen(false);
       passwordForm.resetFields();
-      await userAuth.logout();
+      // Đổi mật khẩu xong API đã xoá mọi phiên và cookie
+      userAuth.clear();
       message.success("Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.");
       router.replace("/login?next=/dashboard/profile");
     } catch (err) {

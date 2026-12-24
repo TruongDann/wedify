@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimationType, EditorElement, ElementAnimation, TextElement } from "@/types/editor";
 import { DEFAULT_APPEAR_DURATION } from "@/constants/animation";
 import { OPEN_GIFT_EVENT, getClickAction, scrollToElement } from "../utils/clickAction";
+import { safeHref } from "../utils/safeHref";
 
 type Animation = ElementAnimation | undefined;
 
@@ -110,15 +111,6 @@ const withClickAction = (element: EditorElement, children: React.ReactNode) => {
     default:
       return children;
   }
-};
-
-/** Chỉ cho phép liên kết an toàn (không cho javascript:, data:...). */
-export const safeHref = (href: string | undefined): string | null => {
-  if (!href) return null;
-  const value = href.trim();
-  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
-  if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(value)) return `https://${value}`;
-  return null;
 };
 
 interface ElementFrameProps {

@@ -187,7 +187,7 @@ export const MusicTab: React.FC = () => {
       // Chưa đăng nhập thì giữ file trong trình duyệt, lúc lưu thiệp mới tải lên
       const localSrc = createLocalMusic(file);
       const [src, length] = await Promise.all([
-        userAuth.getAccess() ? uploadAudio(file) : localSrc,
+        userAuth.isLoggedIn() ? uploadAudio(file) : localSrc,
         readDuration(localSrc),
       ]);
       setUploadedMusic((prev) => [

@@ -347,7 +347,7 @@ export class AdminService {
       config: {
         bankAccount: has('PLATFORM_BANK_NAME', 'PLATFORM_BANK_ACCOUNT'),
         sepayWebhook: has('SEPAY_WEBHOOK_API_KEY'),
-        paymentSandbox: this.config.get('NODE_ENV') !== 'production' || this.config.get('PAYMENT_SANDBOX') === 'true',
+        paymentSandbox: this.config.get('PAYMENT_SANDBOX') === 'true',
         googleLogin: has('GOOGLE_CLIENT_ID'),
         facebookLogin: has('FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET'),
         email: has('EMAIL_PROVIDER_URL', 'EMAIL_PROVIDER_TOKEN'),

@@ -28,6 +28,7 @@ export default function RegisterPage() {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
@@ -37,8 +38,7 @@ export default function RegisterPage() {
         throw new Error(data.message || "Đăng ký thất bại");
       }
 
-      userAuth.setTokens(data.accessToken, data.refreshToken);
-      userAuth.setProfile(data.user || null);
+      userAuth.startSession(data.user);
       router.push(nextPath());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng ký thất bại");

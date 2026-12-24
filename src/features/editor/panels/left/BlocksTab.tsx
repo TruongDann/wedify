@@ -31,7 +31,7 @@ const loadProfile = () =>
   userAuth
     .hydrateSession()
     .then(async () => {
-      if (!userAuth.getAccess()) return;
+      if (!userAuth.isLoggedIn()) return;
       const profile = await fetchWeddingProfile();
       profileCache = hasProfileData(profile) ? profile : null;
     })

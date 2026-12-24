@@ -20,7 +20,7 @@ export const OpenCardOverlay: React.FC<OpenCardOverlayProps> = ({ error, onRetry
         <h1 className="m-0 text-lg font-semibold text-ink">Không mở được thiệp</h1>
         <p className="m-0 text-sm text-ink-3">{error}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {userAuth.getAccess() ? (
+          {userAuth.isLoggedIn() ? (
             <Button type="primary" shape="round" icon={<RotateCw size={14} />} onClick={onRetry}>
               Thử lại
             </Button>

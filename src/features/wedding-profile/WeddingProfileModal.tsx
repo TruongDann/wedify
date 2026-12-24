@@ -44,7 +44,7 @@ export const WeddingProfileModal: React.FC<{ open: boolean; onClose: () => void 
     userAuth
       .hydrateSession()
       .then(async () => {
-        if (!userAuth.getAccess()) return setState({ status: "login" });
+        if (!userAuth.isLoggedIn()) return setState({ status: "login" });
         setState({ status: "ready", profile: await fetchWeddingProfile() });
       })
       .catch((err: unknown) =>

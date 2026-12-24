@@ -42,9 +42,11 @@ export class RsvpService {
   async submit(guestToken: string, dto: SubmitRsvpDto) {
     const guest = await this.prisma.guest.findUnique({
       where: { personalizedToken: guestToken },
-      include: { invitation: { select: { userId: true } }, rsvp: { select: { id: true } } },
+      include: { invitation: { select: { userId: true, status: true } }, rsvp: { select: { id: true } } },
     });
-    if (!guest) throw new NotFoundException('Link không hợp lệ');
+    if (!guest || guest.invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Link không hợp lệ');
+    }
 
     const rsvp = await this.prisma.rsvp.upsert({
       where: { guestId: guest.id },

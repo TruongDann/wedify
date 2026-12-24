@@ -6,6 +6,8 @@ import { UserRole } from '@prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { RateLimit, SkipRateLimit } from '../common/security/rate-limit.guard';
+import { HotlinkGuard } from './hotlink.guard';
 import { MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, RangeNotSatisfiableException, UploadedImage, UploadsService, VideoStream } from './uploads.service';
 
 @ApiTags('uploads')
@@ -16,6 +18,7 @@ export class UploadsController {
   @ApiBearerAuth()
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
+  @RateLimit(300, 600)
   @Post('images')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
   @ApiConsumes('multipart/form-data')
@@ -24,6 +27,7 @@ export class UploadsController {
 
   // Ảnh do khách hàng đã đăng nhập tải lên cho thiệp của mình (form nhập thông tin thiệp).
   @ApiBearerAuth()
+  @RateLimit(300, 600)
   @Post('photos')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
   @ApiConsumes('multipart/form-data')
@@ -32,6 +36,7 @@ export class UploadsController {
 
   // Video nền thiệp (MP4/WEBM, tối đa 30MB) của khách hàng đã đăng nhập.
   @ApiBearerAuth()
+  @RateLimit(30, 600)
   @Post('videos')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_VIDEO_BYTES, files: 1 } }))
   @ApiConsumes('multipart/form-data')
@@ -40,6 +45,7 @@ export class UploadsController {
 
   // Nhạc nền màn hình LED (MP3/M4A/OGG/WAV, tối đa 20MB) của khách hàng đã đăng nhập.
   @ApiBearerAuth()
+  @RateLimit(30, 600)
   @Post('audios')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_AUDIO_BYTES, files: 1 } }))
   @ApiConsumes('multipart/form-data')
@@ -47,6 +53,8 @@ export class UploadsController {
   uploadAudio(@UploadedFile() file?: UploadedImage) { return this.uploadsService.saveAudio(file); }
 
   @Public()
+  @SkipRateLimit()
+  @UseGuards(HotlinkGuard)
   @Get('videos/:filename')
   getVideo(
     @Param('filename') filename: string,
@@ -57,6 +65,8 @@ export class UploadsController {
   }
 
   @Public()
+  @SkipRateLimit()
+  @UseGuards(HotlinkGuard)
   @Get('audios/:filename')
   getAudio(
     @Param('filename') filename: string,
@@ -84,6 +94,8 @@ export class UploadsController {
   }
 
   @Public()
+  @SkipRateLimit()
+  @UseGuards(HotlinkGuard)
   @Get('images/:filename')
   @Header('Cache-Control', 'public, max-age=31536000, immutable')
   async getImage(@Param('filename') filename: string): Promise<StreamableFile> {

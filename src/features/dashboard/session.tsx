@@ -45,7 +45,7 @@ export const DashboardSessionProvider: React.FC<{ children: React.ReactNode }> =
   }, [setMe, toLogin]);
 
   useEffect(() => {
-    if (!userAuth.getAccess()) {
+    if (!userAuth.isLoggedIn()) {
       toLogin();
       return;
     }

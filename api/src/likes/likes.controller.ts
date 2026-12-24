@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/decorators/public.decorator';
+import { RateLimit } from '../common/security/rate-limit.guard';
 import { SetLikeDto } from './dto/set-like.dto';
 import { LikesService } from './likes.service';
 
@@ -17,6 +18,7 @@ export class LikesController {
   }
 
   @Public()
+  @RateLimit(120, 600)
   @Post()
   @HttpCode(200)
   set(@Param('slug') slug: string, @Body() dto: SetLikeDto) {

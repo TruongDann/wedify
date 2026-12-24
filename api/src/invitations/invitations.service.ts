@@ -224,7 +224,12 @@ export class InvitationsService {
     // Khong cho: khach khong phai doi, loi o day khong lam hong viec mo thiep
     void this.notifyViewUsage(invitation.userId);
 
-    return { ...invitation, hideBranding: await this.hidesBranding(invitation) };
+    // Chi nhung truong trang thiep can: khong lo ma chu thiep, luot xem, han goi
+    const { id, slug: currentSlug, title, templateId, eventDate, location, profileJson, contentJson } = invitation;
+    return {
+      id, slug: currentSlug, title, templateId, eventDate, location, profileJson, contentJson,
+      hideBranding: await this.hidesBranding(invitation),
+    };
   }
 
   // Bao chu thiep khi tong luot xem cac thiep cham 80% va 100% han muc (goi + mua them).

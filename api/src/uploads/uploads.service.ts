@@ -11,6 +11,7 @@ import { createReadStream } from 'fs';
 import { mkdir, stat, writeFile } from 'fs/promises';
 import { resolve } from 'path';
 import { randomUUID } from 'crypto';
+import { detectKind, stripJpegMetadata, type FileKind } from './file-content';
 
 export interface UploadedImage {
   originalname: string;
@@ -34,6 +35,11 @@ const AUDIO_EXTENSIONS: Record<string, string> = {
 };
 const AUDIO_TYPES: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav' };
 export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+
+/** Noi dung that phai khop kieu da khai: phan mo rong → kieu doc duoc tu file */
+const CONTENT_KINDS: Record<string, FileKind[]> = {
+  '.mp4': ['mp4'], '.webm': ['webm'], '.mp3': ['mp3'], '.m4a': ['mp4', 'aac'], '.ogg': ['ogg'], '.wav': ['wav'],
+};
 
 export interface VideoStream {
   file: StreamableFile;
@@ -59,11 +65,17 @@ export class UploadsService {
     return `${baseUrl}/uploads/${path}`;
   }
 
+  private assertContent(file: UploadedImage, extension: string, message: string) {
+    const kind = detectKind(file.buffer);
+    if (!kind || !CONTENT_KINDS[extension].includes(kind)) throw new BadRequestException(message);
+  }
+
   async saveVideo(file?: UploadedImage) {
     if (!file) throw new BadRequestException('Vui lòng chọn file video');
     const extension = VIDEO_EXTENSIONS[file.mimetype];
     if (!extension) throw new BadRequestException('Chỉ hỗ trợ video MP4 hoặc WEBM');
     if (file.size > MAX_VIDEO_BYTES) throw new BadRequestException('Video không được vượt quá 30MB');
+    this.assertContent(file, extension, 'File này không phải video MP4 hoặc WEBM');
     await mkdir(this.videoDir, { recursive: true });
     const filename = `${randomUUID()}${extension}`;
     await writeFile(resolve(this.videoDir, filename), file.buffer, { flag: 'wx' });
@@ -75,6 +87,7 @@ export class UploadsService {
     const extension = AUDIO_EXTENSIONS[file.mimetype];
     if (!extension) throw new BadRequestException('Chỉ hỗ trợ nhạc MP3, M4A, OGG hoặc WAV');
     if (file.size > MAX_AUDIO_BYTES) throw new BadRequestException('File nhạc không được vượt quá 20MB');
+    this.assertContent(file, extension, 'File này không phải nhạc MP3, M4A, OGG hoặc WAV');
     await mkdir(this.audioDir, { recursive: true });
     const filename = `${randomUUID()}${extension}`;
     await writeFile(resolve(this.audioDir, filename), file.buffer, { flag: 'wx' });
@@ -118,14 +131,18 @@ export class UploadsService {
 
   async saveImage(file?: UploadedImage) {
     if (!file) throw new BadRequestException('Vui lòng chọn file hình ảnh');
-    const extension = EXTENSIONS[file.mimetype];
-    if (!extension) throw new BadRequestException('Chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF');
+    // Trinh duyet khai kieu theo ten file nen anh doi duoi van hay gap: luu theo kieu that
+    const kind = detectKind(file.buffer);
+    const extension = kind ? EXTENSIONS[kind] : undefined;
+    if (!kind || !extension) throw new BadRequestException('Chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF');
     if (file.size > 10 * 1024 * 1024) throw new BadRequestException('Hình ảnh không được vượt quá 10MB');
     await mkdir(this.imageDir, { recursive: true });
     const filename = `${randomUUID()}${extension}`;
-    await writeFile(resolve(this.imageDir, filename), file.buffer, { flag: 'wx' });
-    return { filename, url: this.publicUrl(`images/${filename}`), size: file.size, mimeType: file.mimetype };
-  } 
+    // Anh chup bang dien thoai thuong kem vi tri nha khach, ma link anh thi cong khai
+    const data = kind === 'image/jpeg' ? stripJpegMetadata(file.buffer) : file.buffer;
+    await writeFile(resolve(this.imageDir, filename), data, { flag: 'wx' });
+    return { filename, url: this.publicUrl(`images/${filename}`), size: data.length, mimeType: kind };
+  }
 
   async openImage(filename: string) {
     if (!/^[a-f0-9-]+\.(jpg|png|webp|gif)$/.test(filename)) throw new NotFoundException('Không tìm thấy hình ảnh');

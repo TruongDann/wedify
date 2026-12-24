@@ -58,7 +58,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
   const save = async (publish: boolean) => {
     if (!title.trim()) return message.warning("Vui lòng nhập tên thiệp");
     if (!eventDate) return message.warning("Vui lòng chọn ngày tổ chức");
-    if (!userAuth.getAccess()) {
+    if (!userAuth.isLoggedIn()) {
       router.push(`/login?next=${encodeURIComponent("/editor" + (invitationId ? `?id=${invitationId}` : ""))}`);
       return;
     }

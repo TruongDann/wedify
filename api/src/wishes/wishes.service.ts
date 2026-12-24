@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { NotificationType } from '@prisma/client';
+import { InvitationStatus, NotificationType } from '@prisma/client';
 import { InvitationsService } from '../invitations/invitations.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -31,9 +31,11 @@ export class WishesService {
   async createByGuestToken(guestToken: string, dto: CreateWishDto) {
     const guest = await this.prisma.guest.findUnique({
       where: { personalizedToken: guestToken },
-      include: { invitation: { select: { userId: true } } },
+      include: { invitation: { select: { userId: true, status: true } } },
     });
-    if (!guest) throw new NotFoundException('Link không hợp lệ');
+    if (!guest || guest.invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Link không hợp lệ');
+    }
 
     const wish = await this.prisma.wish.create({
       data: {
@@ -52,7 +54,9 @@ export class WishesService {
     const invitation = await this.prisma.invitation.findUnique({
       where: { slug },
     });
-    if (!invitation) throw new NotFoundException('Không tìm thấy thiệp');
+    if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Không tìm thấy thiệp');
+    }
 
     const wish = await this.prisma.wish.create({
       data: {
@@ -71,7 +75,9 @@ export class WishesService {
     const invitation = await this.prisma.invitation.findUnique({
       where: { slug },
     });
-    if (!invitation) throw new NotFoundException('Không tìm thấy thiệp');
+    if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Không tìm thấy thiệp');
+    }
 
     return this.prisma.wish.findMany({
       where: { invitationId: invitation.id, isHidden: false },

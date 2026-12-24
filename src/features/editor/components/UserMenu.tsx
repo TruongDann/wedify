@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Dropdown } from "antd";
+import { App, Dropdown } from "antd";
 import {
   ArrowUpRight,
   FilePlus2,
@@ -22,6 +22,7 @@ import {
 import { ChevronDown, ChevronUp } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { userAuth, type PlanTierName } from "@/lib/auth";
+import { errorText } from "@/features/dashboard/api";
 
 export interface UserMenuProfile {
   name: string;
@@ -44,7 +45,7 @@ const PLAN_TONE: Record<PlanTierName, string> = {
 };
 
 const readProfile = (): UserMenuProfile | null => {
-  if (!userAuth.getAccess()) return null;
+  if (!userAuth.isLoggedIn()) return null;
   const raw = userAuth.getProfile() as Record<string, unknown> | null;
   if (!raw) return null;
   return {
@@ -97,6 +98,7 @@ interface UserMenuProps {
 /** Avatar ở góc phải header editor, bấm mở menu tài khoản. */
 export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottomRight" }) => {
   const router = useRouter();
+  const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<UserMenuProfile | null>(null);
 
@@ -118,7 +120,12 @@ export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottom
 
   const handleLogout = async () => {
     setOpen(false);
-    await userAuth.logout();
+    try {
+      await userAuth.logout();
+    } catch (err) {
+      message.error(errorText(err, "Chưa đăng xuất được, hãy thử lại"));
+      return;
+    }
     setProfile(null);
     router.push("/login");
   };
