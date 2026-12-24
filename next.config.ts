@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const PORTAL_FIX = "./src/vendor/rc-portal.tsx";
 
 const nextConfig: NextConfig = {
+  // Test tự động build vào thư mục riêng (e2e/servers/web.mjs) để không đè bản đang chạy
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   reactCompiler: true,
   poweredByHeader: false,
   // Không để `next dev` / `next build` tự chèn hướng dẫn cho AI agent vào AGENTS.md (file này do dự án tự viết)

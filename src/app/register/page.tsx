@@ -6,15 +6,10 @@ import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
 import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
+import { nextPath } from "@/features/auth/nextPath";
 import { legalHref } from "@/features/legal/links";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-
-// Quay lại trang đang xem (vd. thanh toán gói) nếu có ?next=, chỉ chấp nhận đường dẫn nội bộ.
-const nextPath = () => {
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -75,7 +70,7 @@ export default function RegisterPage() {
             <Input size="large" placeholder="0901 234 567" />
           </Form.Item>
 
-          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" }]}> 
+          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 8, message: "Mật khẩu tối thiểu 8 ký tự" }, { max: 72, message: "Mật khẩu tối đa 72 ký tự" }]}> 
             <Input.Password size="large" placeholder="••••••••" />
           </Form.Item>
 

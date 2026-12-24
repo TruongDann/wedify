@@ -97,7 +97,7 @@ function ResetPasswordContent() {
             <Form.Item
               name="newPassword"
               label="Mật khẩu mới"
-              rules={[{ required: true, message: "Vui lòng nhập mật khẩu mới" }, { min: 8, message: "Mật khẩu tối thiểu 8 ký tự" }]}
+              rules={[{ required: true, message: "Vui lòng nhập mật khẩu mới" }, { min: 8, message: "Mật khẩu tối thiểu 8 ký tự" }, { max: 72, message: "Mật khẩu tối đa 72 ký tự" }]}
             >
               <Input.Password placeholder="Nhập mật khẩu mới" size="large" />
             </Form.Item>
