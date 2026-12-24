@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Button, ColorPicker, Input, InputNumber, Segmented, Select, Slider, Tooltip } from "antd";
 import {
   BookHeart,
   CircleDot,
-  ImagePlus,
   Minus,
   RectangleHorizontal,
   Type,
@@ -17,9 +16,7 @@ import { DeleteOutlined } from "@ant-design/icons";
 import { PositionSection } from "@/features/editor/panels/right/TextPropertySections";
 import { LedTextProperties } from "./LedTextProperties";
 import {
-  backdropLook,
   LED_ASPECTS,
-  LED_BACKDROPS,
   LED_EFFECTS,
   LED_FONTS,
   LED_JOINERS,
@@ -137,74 +134,6 @@ export const TemplateTab: React.FC<{ draft: LedScreenData; kind: LedKind; onAppl
   );
 };
 
-/** Ảnh nền: tải ảnh riêng hoặc chọn trong thư viện */
-export const BackdropTab: React.FC<{
-  draft: LedScreenData;
-  onPick: (look: Partial<LedContent>, fit?: { x: number; y: number; width: number }) => void;
-  onUpload: (file: File) => void;
-  uploading: boolean;
-}> = ({ draft, onPick, onUpload, uploading }) => {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const { content } = draft;
-  const customBackdrop = Boolean(content.backdrop) && !LED_BACKDROPS.some((item) => item.src === content.backdrop);
-
-  return (
-    <div className="px-4 pt-3 pb-8">
-      <button
-        type="button"
-        onClick={() => fileInput.current?.click()}
-        disabled={uploading}
-        className="mb-5 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-dashed border-line-strong bg-surface-subtle text-[13px] font-medium text-link transition-colors hover:bg-surface-muted"
-      >
-        <ImagePlus size={17} strokeWidth={1.8} />
-        {uploading ? "Đang tải lên…" : "Tải ảnh của bạn"}
-      </button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onUpload(file);
-        }}
-      />
-
-      {customBackdrop && (
-        <section className="mb-5">
-          <SectionTitle title="Ảnh của bạn" />
-          <Tile selected title="Ảnh của bạn" onClick={() => undefined} className="block w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh người dùng tải lên */}
-            <img src={content.backdrop} alt="Ảnh của bạn" className="aspect-video w-full rounded-[9px] object-cover" />
-          </Tile>
-        </section>
-      )}
-
-      <section>
-        <SectionTitle title="Thư viện ảnh nền" />
-        <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Chữ tự dời vào chỗ trống của ảnh, màu chữ đổi cho hợp.</p>
-        <div className="grid grid-cols-2 gap-2">
-          {LED_BACKDROPS.map((item) => (
-            <div key={item.key}>
-              <Tile
-                title={item.label}
-                selected={content.backdrop === item.src}
-                onClick={() => onPick(backdropLook(item), { x: item.textX, y: item.textY, width: item.textWidth })}
-                className="block w-full"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh nhỏ trong thư viện */}
-                <img src={item.thumb} alt={item.label} loading="lazy" className="aspect-video w-full rounded-[9px] object-cover" />
-              </Tile>
-              <span className="mt-1 block truncate text-xs text-ink-2">{item.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-};
-
 /** Nền động: các cảnh nhiều lớp. Bản lưu từ trước đang dùng nền đã ngừng thì hiện thêm nền đó để biết mình đang ở đâu */
 export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedTheme) => void }> = ({ draft, onTheme }) => {
   const { content } = draft;
@@ -234,10 +163,12 @@ export const MotionTab: React.FC<{ draft: LedScreenData; onTheme: (theme: LedThe
   );
 };
 
-/** Hiệu ứng: hiệu ứng hạt chạy trên mọi nền; kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền */
+/** Hiệu ứng hạt chạy trên mọi nền. Kim tuyến / cánh hoa / đốm sáng chỉ phủ lên ảnh nền: chỉ còn hiện ở bản cũ dùng ảnh nền */
 export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
   const { content } = draft;
-  const current = content.effect ?? "sparkle";
+  const options = LED_EFFECTS.filter((item) => content.backdrop || !item.backdropOnly);
+  const effect = content.effect ?? "sparkle";
+  const current = options.some((item) => item.value === effect) ? effect : "none";
   const tile = (item: (typeof LED_EFFECTS)[number]) => (
     <Tile key={item.value} selected={current === item.value} className={OPTION} onClick={() => patchContent({ effect: item.value })}>
       <EffectArt name={item.value} />
@@ -246,15 +177,7 @@ export const EffectTab: React.FC<LedPanelProps> = ({ draft, patchContent }) => {
   );
   return (
     <div className="px-4 pt-3 pb-8">
-      <SectionTitle title="Chạy trên mọi nền" />
-      <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => !item.backdropOnly).map(tile)}</div>
-      <div className="mt-5">
-        <SectionTitle title="Trên ảnh nền" />
-        {!content.backdrop && (
-          <p className="-mt-1 mb-3 text-xs leading-4 text-ink-3">Nền động đã có chuyển động riêng, ba hiệu ứng này chạy khi bạn dùng ảnh nền.</p>
-        )}
-        <div className="grid grid-cols-2 gap-2">{LED_EFFECTS.filter((item) => item.backdropOnly).map(tile)}</div>
-      </div>
+      <div className="grid grid-cols-2 gap-2">{options.map(tile)}</div>
     </div>
   );
 };

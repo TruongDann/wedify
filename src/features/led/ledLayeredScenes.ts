@@ -41,6 +41,8 @@ interface Piece {
   middle?: number;
   /** Treo từ mép trên, đung đưa quanh điểm treo; `bottom` là chỗ đáy mảnh */
   hang?: boolean;
+  /** Đỉnh ảnh ghim vào mép trên khung (ảnh đã vẽ sẵn dây, cành chạm mép); gió lay phần dưới theo `wind` */
+  pinned?: boolean;
   /** Đẩy đáy xuống thêm, tính theo chiều cao mảnh */
   sink?: number;
   /** Độ gần: lớp càng gần càng dịch nhiều theo máy quay */
@@ -68,6 +70,8 @@ interface LayeredLook {
   base: [string, string];
   /** Phần của ảnh trời được giữ khi khung rộng hơn ảnh (0 trên – 1 dưới) */
   skyFocus: number;
+  /** Phần được giữ khi khung hẹp hơn ảnh (0 trái – 1 phải), mặc định giữa */
+  skySide?: number;
   back: Piece[];
   front: Piece[];
   rays: number;
@@ -90,7 +94,7 @@ interface LayeredLook {
   };
 }
 
-export type LayeredKey = "garden" | "meadow" | "swan" | "spring" | "garden-aisle" | "beach-vow" | "evening-party" | "silk-hall" | "glass-house" | "family-rite";
+export type LayeredKey = "garden" | "meadow" | "swan" | "spring" | "garden-aisle" | "beach-vow" | "evening-party" | "silk-hall" | "glass-house" | "family-rite" | "chapel" | "hoi-an" | "ballroom" | "boho";
 
 const LOOKS: Record<LayeredKey, LayeredLook> = {
   garden: {
@@ -273,6 +277,79 @@ const LOOKS: Record<LayeredKey, LayeredLook> = {
     butterflies: 0,
     bubbles: 0,
     natural: { petals: 0.45 },
+  },
+  chapel: {
+    sky: "chapel-sky",
+    base: ["#e6e0d4", "#cfc6b6"],
+    skyFocus: 0.7,
+    back: [],
+    front: [
+      { image: "chapel-right", place: "right", width: [0.44, 620], x: -0.02, bottom: 1, sink: 0.02, depth: 1.1, wind: 0.002, phase: 1.3 },
+      { image: "chapel-left", place: "left", width: [0.52, 680], x: -0.03, bottom: 1, sink: 0.03, depth: 1.4, wind: 0.004, phase: 0 },
+    ],
+    rays: 0,
+    raysColor: "255,255,255",
+    dust: "255,255,255",
+    swirl: 0,
+    petals: ["#ffffff", "#f7f1e6"],
+    butterflies: 0,
+    bubbles: 0,
+    natural: { petals: 0.35 },
+  },
+  "hoi-an": {
+    sky: "hoian-sky",
+    base: ["#e0a93f", "#8a4f34"],
+    skyFocus: 0.75,
+    back: [],
+    front: [
+      { image: "hoian-right", place: "right", width: [0.46, 640], x: -0.02, bottom: 1, sink: 0.02, depth: 1.1, wind: 0.002, phase: 1.3 },
+      { image: "hoian-left", place: "left", width: [0.5, 560], x: -0.02, bottom: 0, pinned: true, depth: 1.4, wind: 0.018, phase: 0 },
+    ],
+    rays: 0,
+    raysColor: "255,255,255",
+    dust: "255,255,255",
+    swirl: 0,
+    petals: ["#e0508c", "#f08ab0"],
+    butterflies: 0,
+    bubbles: 0,
+    natural: { petals: 0.35 },
+  },
+  ballroom: {
+    sky: "ballroom-sky",
+    base: ["#b0696a", "#8f5556"],
+    skyFocus: 0.1,
+    skySide: 0.92,
+    back: [],
+    front: [
+      { image: "ballroom-right", place: "right", width: [0.44, 620], x: -0.02, bottom: 1, sink: 0.02, depth: 1.1, phase: 1.3 },
+      { image: "ballroom-left", place: "left", width: [0.56, 720], x: -0.03, bottom: 1, sink: 0.02, depth: 1.4, wind: 0.002, phase: 0 },
+    ],
+    rays: 0,
+    raysColor: "255,255,255",
+    dust: "255,255,255",
+    swirl: 0,
+    petals: ["#f3d3cf", "#e3aeb0"],
+    butterflies: 0,
+    bubbles: 0,
+    natural: { petals: 0.3 },
+  },
+  boho: {
+    sky: "boho-sky",
+    base: ["#ecc6a5", "#a8784c"],
+    skyFocus: 0.7,
+    back: [],
+    front: [
+      { image: "boho-right", place: "right", width: [0.44, 620], x: -0.02, bottom: 1, sink: 0.02, depth: 1.1, wind: 0.002, phase: 1.3 },
+      { image: "boho-left", place: "left", width: [0.56, 720], x: -0.03, bottom: 1, sink: 0.03, depth: 1.4, wind: 0.008, phase: 0 },
+    ],
+    rays: 0,
+    raysColor: "255,255,255",
+    dust: "255,255,255",
+    swirl: 0,
+    petals: ["#f6e3cf", "#e6b08c"],
+    butterflies: 0,
+    bubbles: 0,
+    natural: { petals: 0.25, birds: 5, birdsAt: { y: 0.6, color: "rgba(96,62,44,0.5)" } },
   },
 };
 
@@ -510,6 +587,14 @@ export const layeredScene = (key: LayeredKey) => (): Scene => {
         ctx.restore();
         continue;
       }
+      if (piece.pinned) {
+        ctx.translate(baseX + camX * piece.depth, -14 * u);
+        ctx.scale(side, 1);
+        ctx.transform(1, 0, (piece.wind ?? 0) * (Math.sin(t * 0.7 + beat) + 0.4 * Math.sin(t * 1.7 + beat * 2)), 1, 0, 0);
+        ctx.drawImage(image, piece.x * width, 0, width, height);
+        ctx.restore();
+        continue;
+      }
       ctx.translate(baseX + camX * piece.depth + dx, baseY + camY * piece.depth + dy);
       if (piece.halo && glow) {
         const r = width * piece.halo;
@@ -623,7 +708,7 @@ export const layeredScene = (key: LayeredKey) => (): Scene => {
         const k = Math.max((w + 60 * u) / sky.naturalWidth, (h + 30 * u) / sky.naturalHeight);
         const sw = sky.naturalWidth * k;
         const sh = sky.naturalHeight * k;
-        ctx.drawImage(sky, (w - sw) / 2 + camX * 0.12, Math.min(0, Math.max(h - sh, (h - sh) * look.skyFocus + camY * 0.12)), sw, sh);
+        ctx.drawImage(sky, (w - sw) * (w < h ? (look.skySide ?? 0.5) : 0.5) + camX * 0.12, Math.min(0, Math.max(h - sh, (h - sh) * look.skyFocus + camY * 0.12)), sw, sh);
       } else {
         const g = ctx.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, look.base[0]);

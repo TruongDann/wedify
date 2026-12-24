@@ -200,6 +200,48 @@ const GLASS_DRESS: LedDress = {
   footer: { weight: 700, italic: true, size: 4.6 },
 };
 
+/** Nhà nguyện: chữ bút sắt cổ điển như thiệp mời khắc, dòng nhỏ có chân */
+const CHAPEL_DRESS: LedDress = {
+  center: 37,
+  font: "EB Garamond",
+  at: { eyebrow: -17.5, names: -2, date: 13, footer: 20.5 },
+  names: { font: "Imperial Script", size: 17, max: 62 },
+  eyebrow: { font: "Imperial Script", size: 9.6 },
+  date: { weight: 600, size: 5.4, spacing: 0.2 },
+  footer: { weight: 600, italic: true, size: 4.5 },
+};
+/** Hội An: chữ như sơn tay trên tường vôi, hai hàng */
+const HOIAN_DRESS: LedDress = {
+  center: 37.5,
+  font: "Lora",
+  at: { eyebrow: -23.5, names: -3.5, date: 15.5, lunar: 22, footer: 28.5 },
+  names: { font: "Yeseva One", size: 14.5, rows: 2, lineHeight: 1.02, max: 46, tall: 78 },
+  eyebrow: { font: "Yeseva One", size: 6.6 },
+  date: { weight: 700, size: 5.2, spacing: 0.16 },
+  lunar: { weight: 600, italic: true, size: 3.8 },
+  footer: { weight: 600, size: 4 },
+};
+/** Sảnh hồng: chữ ngà mảnh như bảng tên treo trước rèm, bóng đổ nhẹ lên vải */
+const BALLROOM_DRESS: LedDress = {
+  center: 39,
+  font: "Prata",
+  at: { eyebrow: -17.5, names: -2, date: 13, footer: 20.5 },
+  names: { font: "Allura", size: 17, max: 60, effect: cutout("#4a1f24") },
+  eyebrow: { font: "Allura", size: 9.6 },
+  date: { size: 4.8, spacing: 0.2 },
+  footer: { size: 3.7 },
+};
+/** Boho: nét cọ khô phóng khoáng, dòng nhỏ không chân */
+const BOHO_DRESS: LedDress = {
+  center: 32,
+  font: LED_FONTS.label,
+  at: { eyebrow: -17.5, names: -2, date: 13, footer: 20.5 },
+  names: { font: "Moon Dance", size: 17, max: 66 },
+  eyebrow: { font: "Moon Dance", size: 9 },
+  date: { weight: 600, size: 5, spacing: 0.24 },
+  footer: { weight: 600, size: 3.8, spacing: 0.04 },
+};
+
 export interface LedTemplate {
   key: string;
   label: string;
@@ -218,6 +260,10 @@ export const LED_TEMPLATES: LedTemplate[] = [
   { key: "vuon-thien-nga", label: "Vườn thiên nga", hint: "Khung hoa văn hồng, đôi thiên nga", group: "fairy", theme: "swan", dress: SWAN_DRESS },
   { key: "may-keo-hong", label: "Mây kẹo hồng", hint: "Đồi sóng hồng, bóng bay, thư tình", group: "fairy", theme: "cloud-candy", dress: CANDY_DRESS },
   { key: "bien-may-xanh", label: "Biển mây xanh", hint: "Mặt trời trên biển mây lam, hoa đào", group: "asian", theme: "cloud-sea", dress: SEA_DRESS },
+  { key: "nha-nguyen", label: "Nhà nguyện đá", hint: "Tường đá sáng, hoa trắng, nến trụ", group: "photo", theme: "chapel", dress: CHAPEL_DRESS },
+  { key: "san-hoi-an", label: "Sân nhà cổ Hội An", hint: "Tường vàng, đèn lồng lụa, hoa giấy", group: "photo", theme: "hoi-an", lunar: true, dress: HOIAN_DRESS },
+  { key: "sanh-hong", label: "Sảnh tiệc hồng", hint: "Rèm hồng trầm, đèn chùm, bánh cưới", group: "photo", theme: "ballroom", dress: BALLROOM_DRESS },
+  { key: "boho", label: "Lễ cưới boho", hint: "Cỏ lau, hoa màu đất, ghế mây", group: "photo", theme: "boho", dress: BOHO_DRESS },
   { key: "vuon-nang", label: "Vườn nắng", hint: "Mây vàng, hoa anh đào trong nắng", group: "fairy", theme: "spring", dress: SPRING_DRESS },
   { key: "vuon-cuoi", label: "Lễ cưới trong vườn", hint: "Lối cỏ cánh hồng, hoa cưới, vải voan", group: "photo", theme: "garden-aisle", dress: AISLE_DRESS },
   { key: "cuoi-bien", label: "Lễ cưới bên biển", hint: "Cổng gỗ vải lanh, hoa trắng, đèn nến", group: "photo", theme: "beach-vow", dress: BEACH_DRESS },

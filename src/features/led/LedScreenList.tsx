@@ -14,7 +14,6 @@ import {
   deleteLedScreen,
   fetchLedQuota,
   fetchLedScreens,
-  LED_BACKDROPS,
   LED_KIND_NOUN,
   LED_THEMES,
   ledDisplayPath,
@@ -28,9 +27,8 @@ import { LedStage } from "./LedStage";
 import { LedTemplateStage } from "./LedTemplateStage";
 import { templatesOf } from "./ledTemplates";
 
-/** Tên nền đang dùng: ảnh nền (có sẵn / tự tải lên) hoặc nền động */
-const backgroundLabel = ({ theme, content }: LedScreen) =>
-  content.backdrop ? (LED_BACKDROPS.find((item) => item.src === content.backdrop)?.label ?? "Ảnh của bạn") : (LED_THEMES[theme]?.label ?? theme);
+/** Tên nền đang dùng. Bản lưu từ trước có thể còn dùng ảnh nền (nay không còn cho chọn) */
+const backgroundLabel = ({ theme, content }: LedScreen) => (content.backdrop ? "Ảnh nền" : (LED_THEMES[theme]?.label ?? theme));
 
 const CARD_GRID = "grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3";
 
