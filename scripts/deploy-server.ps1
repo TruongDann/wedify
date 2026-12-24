@@ -26,6 +26,7 @@ param(
   [string]$SiteUrl = 'https://wedify.365home.vn',
   [string]$ApiUrl = 'https://api-wedify.365home.vn/api/v1',
   [string]$RequirePremium = 'false',
+  [string]$BlogEnabled = 'false',  # 'true' once WordPress is connected (WORDPRESS_URL in the server's .env)
   [switch]$SkipBackup,
   [switch]$NoCache,
   [switch]$DryRun
@@ -150,6 +151,7 @@ try {
       '--build-arg', "NEXT_PUBLIC_API_URL=$ApiUrl",
       '--build-arg', "NEXT_PUBLIC_SITE_URL=$SiteUrl",
       '--build-arg', "NEXT_PUBLIC_REQUIRE_PREMIUM=$RequirePremium",
+      '--build-arg', "NEXT_PUBLIC_BLOG_ENABLED=$BlogEnabled",
       '--build-arg', "NEXT_PUBLIC_GOOGLE_CLIENT_ID=$($envLocal['NEXT_PUBLIC_GOOGLE_CLIENT_ID'])",
       '--build-arg', "NEXT_PUBLIC_FACEBOOK_APP_ID=$($envLocal['NEXT_PUBLIC_FACEBOOK_APP_ID'])",
       '-t', "wedify-web:$tag", $wt))

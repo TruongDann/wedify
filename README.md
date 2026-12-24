@@ -50,6 +50,8 @@ npm run dev
 
 Mở [http://localhost:3000](http://localhost:3000).
 
+Bài viết ở `/blog` soạn trong WordPress: xem [`wordpress/README.md`](wordpress/README.md). Không nối WordPress thì trang vẫn chạy, `/blog` trống.
+
 ## Kiến trúc tổng quan
 
 ```
@@ -84,6 +86,7 @@ src/
 │   ├── card/         # Hiển thị thiệp bằng HTML (trang xem/preview): components, utils, context
 │   ├── invitation/   # Trang thiệp công khai, bìa thiệp, quà mừng
 │   ├── dashboard/    # Thành phần riêng của dashboard người dùng
+│   ├── blog/         # Trang /blog, dữ liệu lấy từ WordPress
 │   ├── seo/          # Dữ liệu có cấu trúc (JSON-LD); metadata dùng `pageMetadata` ở lib/site.ts
 │   └── admin/        # Khu quản trị (route ở src/app/admin)
 ├── components/ui/    # UI dùng chung, không gắn với feature nào

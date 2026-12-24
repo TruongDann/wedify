@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "ship": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ship.ps1",
     "deploy:server": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-server.ps1",
-    "prepare": "node scripts/setup-git-hooks.mjs"
+    "prepare": "node scripts/setup-git-hooks.mjs",
+    "wordpress": "php -S localhost:18190 -t wordpress/local/site wordpress/local/router.php"
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.0",
@@ -38,6 +39,7 @@
     "mediabunny": "1.66.8",
     "morphicons": "^2.0.2",
     "next": "16.5.1",
+    "parse5": "^7.3.0",
     "qrcode.react": "^4.2.0",
     "react": "19.2.3",
     "react-colorful": "^5.6.1",

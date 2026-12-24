@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide
 import { ButtonLink, buttonClass } from "@/components/ui/ButtonLink";
 import { FaqList, type FaqItem } from "@/components/ui/FaqList";
 import { LEGAL_LINKS, legalHref } from "@/features/legal/links";
+import { BLOG_LINKS } from "../blogLinks";
 import { MemberLink } from "./MemberLink";
 
 const IMG = "/assets/images";
@@ -317,6 +318,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Tài nguyên",
     links: [
+      ...BLOG_LINKS,
       { label: "Hướng dẫn sử dụng", href: "/guides" },
       { label: "Câu hỏi thường gặp", href: "/#faq" },
       { label: "Khám phá sản phẩm", href: "/#products" },
