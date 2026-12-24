@@ -14,8 +14,9 @@ export const TemplateFullPreview: React.FC<{ templateId: string }> = ({ template
   if (!template) return null;
 
   return (
-    <main className="min-h-screen bg-renderer-gray sm:py-6">
+    <main className="min-h-screen bg-renderer-gray sm:py-6 print:hidden">
       <CardViewer canvasSettings={{ ...template.canvasSettings, isMusicPlaying: false }} elements={elements} />
+      <div className="template-watermark fixed! z-[999]" aria-hidden />
 
       <div className="pointer-events-none fixed inset-x-0 top-0 z-[1000] flex items-center justify-between gap-2 p-3">
         <Link
