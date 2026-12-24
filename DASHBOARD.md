@@ -168,6 +168,9 @@ Mọi quy tắc ở trên áp dụng cho cả `/admin`.
 | `/admin/orders` | `GET /admin/subscriptions\|addon-purchases\|heart-topups`, `POST …/:id/confirm`, `POST …/:id/refund` |
 | `/admin/transactions` | `GET /admin/bank-transactions`, `POST …/:id/match`, `POST …/:id/resolve` |
 | `/admin/withdrawals` | `GET /admin/withdrawals`, `PATCH /admin/withdrawals/:id` |
+| `/admin/invitations`, `/admin/led`, `/admin/wishes` | `/admin/invitations`, `/admin/led-screens`, `/admin/wishes` |
+| `/admin/plans`, `/admin/addons`, `/admin/gifts` | `/plans`, `/admin/addons`, `/admin/gifts`, `/admin/gift-items` |
+| `/admin/templates` | Mẫu trong code + `GET /template-stats` (chỉ xem) |
 | `/admin/support`, `/admin/feedback` | `/admin/support/tickets`, `/admin/feedback` |
 | `/admin/affiliates`, `/admin/system` | `/affiliates`, `GET /admin/system/health` |
 
