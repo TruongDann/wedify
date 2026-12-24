@@ -128,7 +128,7 @@ model Feedback {
 
 - Thêm quan hệ ngược `feedbacks Feedback[]` vào `model User`, và hai enum `FeedbackType`, `FeedbackStatus`.
 - `POST /feedback` (người dùng), `GET /feedback/mine`; admin: `GET /admin/feedback`, `PATCH /admin/feedback/:id` (đổi trạng thái, trả lời).
-- Thêm migration Prisma, cập nhật Postman collection (`api/postman/`), thêm trang quản lý trong `src/features/admin`.
+- Thêm migration Prisma, cập nhật Postman collection (`api/postman/`), trang quản lý ở `/admin/feedback`.
 
 Các số liệu tổng hợp nhiều thiệp (Tổng quan, Lời chúc, Tham dự) **làm phía frontend trước** bằng cách gọi API từng thiệp
 (`Promise.all`). Khi số thiệp lớn mới thêm endpoint tổng hợp (`GET /me/summary`) — ghi lại thành issue riêng.
@@ -144,3 +144,31 @@ Các số liệu tổng hợp nhiều thiệp (Tổng quan, Lời chúc, Tham d�
    thử ở 1440px và 375px, `npm run typecheck` + `npm run build` qua, không thêm lỗi lint.
 4. Trang dashboard đang dùng `slate-*` (nợ thiết kế ở DESIGN.md mục 10): khi làm lại trang nào thì chuyển hết sang token;
    làm xong cả khu thì xoá dòng đó khỏi DESIGN.md.
+
+---
+
+## 7. Trang quản trị (`/admin/**`)
+
+Khu quản trị dùng **đúng khung, thành phần, phiên đăng nhập và cách tải dữ liệu của dashboard**, không có theme riêng.
+Mọi quy tắc ở trên áp dụng cho cả `/admin`.
+
+| Phần | Ở đâu |
+|---|---|
+| Khung trang | `DashboardShell` nhận một `DashboardArea` (`src/features/dashboard/area.ts`): menu, ô thanh đáy, nhãn. Dashboard dùng `USER_AREA`, quản trị dùng `ADMIN_AREA` (`src/features/admin/area.ts`). Thêm trang quản trị = thêm một mục vào `ADMIN_AREA`. |
+| Quyền | `AdminShell` kiểm tra `me.role`; tài khoản thường thấy lời nhắn và menu dashboard của họ. API tự kiểm tra lại bằng `RolesGuard`. |
+| Danh sách | `useAdminList(path, { search, …bộ lọc })` trả `items`, `total`, `pagination` cho `DataTable`; API trả `{ items, total, page, pageSize }`. |
+| Ô bảng | `src/features/admin/components/cells.tsx`: `UserCell`, `StatusTag`, `TierTag`, `TimeCell`, `CopyText`, `RowMenu`, `searchField`. |
+| Việc quan trọng | `useConfirmAction()`: hỏi lại bằng câu nói rõ hậu quả, chạy, báo kết quả. Dùng cho tiền, xoá, khoá, gỡ thiệp. |
+| Trang có việc chờ | Tab đầu là việc cần xử lý, kèm số đếm (đối soát, rút tiền, hỗ trợ, góp ý). |
+
+| Trang | API |
+|---|---|
+| `/admin` | `GET /admin/dashboard?days=7\|30\|90` |
+| `/admin/users`, `/admin/users/[id]` | `GET /users`, `GET /users/:id`, `PATCH /users/:id/lock`, `POST\|PATCH\|DELETE /admin/users`, `POST /admin/users/:id/plan` |
+| `/admin/orders` | `GET /admin/subscriptions\|addon-purchases\|heart-topups`, `POST …/:id/confirm`, `POST …/:id/refund` |
+| `/admin/transactions` | `GET /admin/bank-transactions`, `POST …/:id/match`, `POST …/:id/resolve` |
+| `/admin/withdrawals` | `GET /admin/withdrawals`, `PATCH /admin/withdrawals/:id` |
+| `/admin/support`, `/admin/feedback` | `/admin/support/tickets`, `/admin/feedback` |
+| `/admin/affiliates`, `/admin/system` | `/affiliates`, `GET /admin/system/health` |
+
+Hoàn tiền chỉ **đánh dấu** đơn và rút lại quyền lợi; người vận hành tự chuyển trả tiền trước.

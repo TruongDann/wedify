@@ -86,6 +86,7 @@ const PARENT_OVERRIDES: Record<string, string> = {
 export const isNavItemActive = (href: string, pathname: string | null) => {
   if (!pathname) return false;
   const path = Object.entries(PARENT_OVERRIDES).find(([child]) => pathname.startsWith(child))?.[1] ?? pathname;
-  if (href === "/dashboard") return path === "/dashboard";
+  // Trang chủ của mỗi khu là tiền tố của mọi trang con nên chỉ sáng khi khớp chính xác
+  if (href === "/dashboard" || href === "/admin") return path === href;
   return path === href || path.startsWith(`${href}/`);
 };
