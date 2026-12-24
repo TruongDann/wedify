@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LegalPage } from "@/features/legal/components/LegalPage";
 import { findLegalDocument, LEGAL_DOCUMENTS, parseLegal } from "@/features/legal/documents";
+import { legalHref } from "@/features/legal/links";
+import { pageMetadata } from "@/lib/site";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -15,7 +17,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const doc = findLegalDocument((await params).slug);
   if (!doc) return {};
-  return { title: `${doc.title} – Wedify`, description: doc.summary };
+  return pageMetadata({ title: `${doc.title} – Wedify`, description: doc.summary, path: legalHref(doc.slug) });
 }
 
 export default async function LegalDocumentPage({ params }: Params) {

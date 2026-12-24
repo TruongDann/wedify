@@ -1,11 +1,11 @@
 import React from "react";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { CalendarClock, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import type { ContentBlock } from "@/features/content/markdown";
 import { MarkdownBlocks } from "@/features/content/MarkdownBlocks";
 import { findGuideGroup, GUIDE_GROUPS, guideHref, GUIDES, neighbourGuides, type Guide } from "../guides";
 import { formatGuideDate, GuideHelpCard } from "./GuideParts";
-import { GuidesShell } from "./GuidesShell";
+import { SiteShell } from "@/features/home/components/SiteShell";
 
 /** Trang một bài hướng dẫn: danh sách bài theo nhóm bên trái (máy tính), nội dung, bài trước / sau */
 export function GuidePage({ guide, blocks }: { guide: Guide; blocks: ContentBlock[] }) {
@@ -14,7 +14,7 @@ export function GuidePage({ guide, blocks }: { guide: Guide; blocks: ContentBloc
   const sections = blocks.filter((b): b is Extract<ContentBlock, { id: string }> => b.type === "h2");
 
   return (
-    <GuidesShell>
+    <SiteShell>
       <main className="mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-20 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 lg:px-6 lg:pt-12">
         <nav aria-label="Bài hướng dẫn" className="hidden min-w-0 lg:sticky lg:top-24 lg:block lg:self-start">
           <div className="flex flex-col gap-6">
@@ -120,6 +120,6 @@ export function GuidePage({ guide, blocks }: { guide: Guide; blocks: ContentBloc
           <GuideHelpCard className="mt-6" />
         </div>
       </main>
-    </GuidesShell>
+    </SiteShell>
   );
 }

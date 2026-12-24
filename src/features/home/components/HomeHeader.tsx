@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Drawer, Dropdown } from "antd";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
+import { useRouter } from "next/navigation";
 import { ChevronDown, Mail, Menu, Search, Sparkles } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { useIsLoggedIn } from "../hooks/useIsLoggedIn";
 
 /** Menu con của "Sản phẩm" trên thanh ngang; trong menu điện thoại hiện thẳng từng dòng */
 const PRODUCT_LINKS = [
@@ -23,11 +25,6 @@ const NAV_LINKS = [
   { href: "/pricing", label: "Bảng giá" },
   { href: "/guides", label: "Hướng dẫn" },
 ];
-
-interface HomeHeaderProps {
-  isLoggedIn: boolean;
-  onSearch: (query: string) => void;
-}
 
 /** Ô tìm mẫu thiệp (Enter để tìm) */
 export const TemplateSearch: React.FC<{ onSearch: (query: string) => void; size?: "md" | "lg"; className?: string }> = ({
@@ -69,7 +66,9 @@ export const TemplateSearch: React.FC<{ onSearch: (query: string) => void; size?
 };
 
 /** Thanh trên trang chủ: viên kính nổi bo tròn, thu hẹp lại khi cuộn; nút chính phồng bóng theo logo. */
-export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) => {
+export const HomeHeader: React.FC = () => {
+  const router = useRouter();
+  const isLoggedIn = useIsLoggedIn();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -125,13 +124,24 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) 
               </Link>
             );
             return link.href === PRODUCTS_HREF ? (
-              <Dropdown
-                key={link.href}
-                placement="bottom"
-                menu={{ items: PRODUCT_LINKS.map((product) => ({ key: product.href, label: <Link href={product.href}>{product.label}</Link> })) }}
-              >
+              <div key={link.href} className="group/menu relative">
                 {item}
-              </Dropdown>
+                {/* Khoảng đệm trên nối liền với nút để đưa chuột xuống không bị đóng */}
+                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 transition-[opacity,visibility] group-focus-within/menu:visible group-focus-within/menu:opacity-100 group-hover/menu:visible group-hover/menu:opacity-100">
+                  <ul className="m-0 list-none rounded-2xl border border-line bg-white p-1.5 shadow-lg">
+                    {PRODUCT_LINKS.map((product) => (
+                      <li key={product.href}>
+                        <Link
+                          href={product.href}
+                          className="block whitespace-nowrap rounded-xl px-3.5 py-2 text-sm text-ink-2! transition-colors hover:bg-primary-soft hover:text-link!"
+                        >
+                          {product.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             ) : (
               item
             );
@@ -179,15 +189,15 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) 
         </div>
       </div>
 
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="right" size={300} title="Wedify">
+      <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} placement="right" title="Menu">
         <TemplateSearch
           onSearch={(q) => {
             setMenuOpen(false);
-            onSearch(q);
+            router.push(`/templates${q ? `?q=${encodeURIComponent(q)}` : ""}`);
           }}
           className="mb-4"
         />
-        <nav className="flex flex-col gap-1">
+        <nav aria-label="Menu" className="flex flex-col gap-1">
           {NAV_LINKS.flatMap((link) => (link.href === PRODUCTS_HREF ? PRODUCT_LINKS.slice(1) : [link])).map((link) => (
             <Link
               key={link.href}
@@ -208,7 +218,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ isLoggedIn, onSearch }) 
             </Link>
           )}
         </nav>
-      </Drawer>
+      </Dialog>
     </header>
   );
 };

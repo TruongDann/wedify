@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
-import { userAuth } from "@/lib/auth";
 import { HomeHeader } from "@/features/home/components/HomeHeader";
 import { HomeFooter } from "@/features/home/components/HomeSections";
 import type { ContentBlock } from "@/features/content/markdown";
@@ -27,13 +25,7 @@ const formatDate = (iso: string) => {
 
 /** Trang văn bản pháp lý: menu các văn bản bên trái (hàng cuộn ngang trên điện thoại), nội dung bên phải */
 export function LegalPage({ slug, title, summary, updatedAt, blocks }: LegalPageProps) {
-  const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const activeRef = useRef<HTMLAnchorElement>(null);
-
-  useEffect(() => {
-    void userAuth.hydrateSession().then(() => setIsLoggedIn(Boolean(userAuth.getAccess())));
-  }, []);
 
   // Điện thoại: menu là hàng cuộn ngang, đưa văn bản đang xem vào tầm nhìn
   useEffect(() => {
@@ -44,7 +36,7 @@ export function LegalPage({ slug, title, summary, updatedAt, blocks }: LegalPage
 
   return (
     <div id="top" className="min-h-screen bg-surface-subtle">
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(q) => router.push(`/templates${q ? `?q=${encodeURIComponent(q)}` : ""}`)} />
+      <HomeHeader />
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-20 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 lg:px-6 lg:pt-12">
         <nav aria-label="Văn bản pháp lý" className="min-w-0 lg:sticky lg:top-24 lg:self-start">

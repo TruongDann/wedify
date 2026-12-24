@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import { AntdProvider } from "@/components/AntdProvider";
 
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
@@ -10,7 +11,7 @@ export default function LedLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <style>{"html,body{background:#000}"}</style>
-      {children}
+      <AntdProvider>{children}</AntdProvider>
     </>
   );
 }

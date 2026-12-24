@@ -2,7 +2,6 @@
 
 import React, { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button, Tooltip } from "antd";
 import { ChevronRight, Eye, Heart, Maximize2, PenLine, Send, WandSparkles } from "lucide-react";
 import TemplatePreview from "@/features/invitation/components/TemplatePreview";
@@ -40,7 +39,6 @@ const previewWidth = () => Math.min(PREVIEW_WIDTH, window.innerWidth - 32);
 
 /** Trang chi tiết mẫu: xem trước trong khung điện thoại, thông tin, "Có trong mẫu này", 3 bước và mẫu liên quan. */
 export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId }) => {
-  const router = useRouter();
   const frameWidth = useSyncExternalStore(subscribeResize, previewWidth, () => PREVIEW_WIDTH);
   const template = getEditorTemplate(templateId);
   const { stats, setStats } = useTemplateStats();
@@ -60,10 +58,7 @@ export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId })
 
   return (
     <div className="min-h-screen bg-surface-subtle">
-      <HomeHeader
-        isLoggedIn={Boolean(favorites.loggedIn)}
-        onSearch={(value) => router.push(`/templates${value ? `?q=${encodeURIComponent(value)}` : ""}`)}
-      />
+      <HomeHeader />
 
       <main className="mx-auto max-w-7xl px-4 pt-8 pb-20 lg:px-6">
         <nav aria-label="Đường dẫn" className="mb-6 flex items-center gap-1 text-[13px] leading-5 text-ink-3">

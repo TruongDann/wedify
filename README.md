@@ -43,7 +43,7 @@ Các script hữu ích khác trong `api/`:
 ## 2. Chạy Frontend (Next.js)
 
 ```bash
-cp .env.local.example .env.local   # chỉnh NEXT_PUBLIC_API_URL nếu API chạy ở địa chỉ khác
+cp .env.example .env.local   # chỉnh NEXT_PUBLIC_API_URL nếu API chạy ở địa chỉ khác
 npm install
 npm run dev
 ```
@@ -84,6 +84,7 @@ src/
 │   ├── card/         # Hiển thị thiệp bằng HTML (trang xem/preview): components, utils, context
 │   ├── invitation/   # Trang thiệp công khai, bìa thiệp, quà mừng
 │   ├── dashboard/    # Thành phần riêng của dashboard người dùng
+│   ├── seo/          # Dữ liệu có cấu trúc (JSON-LD); metadata dùng `pageMetadata` ở lib/site.ts
 │   └── admin/        # Khu quản trị (route ở src/app/admin)
 ├── components/ui/    # UI dùng chung, không gắn với feature nào
 ├── lib/              # Hạ tầng: API client, auth, storage, upload, worker

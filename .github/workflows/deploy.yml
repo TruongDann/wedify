@@ -47,6 +47,7 @@ jobs:
           tags: ${{ env.IMAGE_PREFIX }}-web:${{ steps.meta.outputs.tag }},${{ env.IMAGE_PREFIX }}-web:main
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.SELFHOST_API_URL }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.SELFHOST_SITE_URL || 'https://wedify.365home.vn' }}
             NEXT_PUBLIC_REQUIRE_PREMIUM=${{ vars.SELFHOST_REQUIRE_PREMIUM || 'false' }}
             NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
             NEXT_PUBLIC_FACEBOOK_APP_ID=${{ vars.NEXT_PUBLIC_FACEBOOK_APP_ID }}

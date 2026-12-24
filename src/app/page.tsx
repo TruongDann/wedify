@@ -1,44 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import { HomeContent } from "@/features/home/components/HomeContent";
+import { JsonLd } from "@/features/seo/JsonLd";
+import { siteSchema } from "@/features/seo/schema";
+import { pageMetadata } from "@/lib/site";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { userAuth } from "@/lib/auth";
-import { HomeHeader } from "@/features/home/components/HomeHeader";
-import {
-  HomeAnnouncement,
-  HomeCta,
-  HomeFaq,
-  HomeFooter,
-  HomeHosting,
-  HomeProducts,
-  HomeQuickActions,
-} from "@/features/home/components/HomeSections";
+export const metadata: Metadata = pageMetadata({
+  title: "Tạo thiệp cưới online, gửi khách bằng một link – Wedify",
+  description:
+    "Tạo thiệp cưới online từ mẫu có sẵn hoặc tự thiết kế: nhạc nền, bản đồ, xác nhận tham dự, sổ lời chúc và mừng cưới qua QR. Bắt đầu miễn phí.",
+  path: "/",
+});
 
 export default function HomePage() {
-  const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    const syncSession = async () => {
-      await userAuth.hydrateSession();
-      setIsLoggedIn(Boolean(userAuth.getAccess()));
-    };
-
-    void syncSession();
-  }, []);
-
   return (
-    <div id="top" className="min-h-screen bg-surface-subtle">
-      <HomeAnnouncement />
-      <HomeHeader isLoggedIn={isLoggedIn} onSearch={(query) => router.push(`/templates${query ? `?q=${encodeURIComponent(query)}` : ""}`)} />
-      <main>
-        <HomeQuickActions />
-        <HomeProducts isLoggedIn={isLoggedIn} />
-        <HomeHosting />
-        <HomeFaq />
-        <HomeCta isLoggedIn={isLoggedIn} />
-      </main>
-      <HomeFooter />
-    </div>
+    <>
+      <JsonLd data={siteSchema()} />
+      <HomeContent />
+    </>
   );
 }

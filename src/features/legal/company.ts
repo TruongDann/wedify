@@ -1,10 +1,12 @@
+import { SITE_URL } from "@/lib/site";
+
 /**
  * Thông tin doanh nghiệp vận hành Wedify, dùng trong các văn bản pháp lý (`{{tên}}` trong nội dung).
  * Ô nào còn `null` thì trang hiện "đang cập nhật": điền đủ trước khi bật thanh toán thật.
  */
 export const COMPANY = {
   brand: "Wedify",
-  website: "https://wedify.365home.vn",
+  website: SITE_URL,
   /** Tên doanh nghiệp / hộ kinh doanh theo giấy đăng ký */
   legalName: null as string | null,
   /** Mã số doanh nghiệp / mã số thuế */

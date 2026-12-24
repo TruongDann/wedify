@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/ui/SiteLink";
 import { Gem, LifeBuoy, MessageSquareHeart, Palette, Rocket, Send, type LucideIcon } from "lucide-react";
 import { Illustration } from "@/features/dashboard/ui/Illustration";
 import type { GuideGroupKey } from "../guides";

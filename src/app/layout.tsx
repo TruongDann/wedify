@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-// Font giao diện SN Pro (bản variable, có bộ chữ tiếng Việt)
-import "@fontsource-variable/sn-pro";
 import "./globals.css";
-import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { ConfigProvider } from "antd";
-import { appTheme } from "@/constants/theme";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Wedding Card Editor - Tạo thiệp cưới online",
-  description: "Tạo thiệp cưới đẹp và chuyên nghiệp trực tuyến miễn phí",
+  metadataBase: new URL(SITE_URL),
+  title: "Wedify – Tạo thiệp cưới online",
+  description: "Tạo thiệp cưới online có nhạc nền, bản đồ và xác nhận tham dự, gửi khách bằng một đường link.",
+  applicationName: SITE_NAME,
 };
 
 export default function RootLayout({
@@ -18,11 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body>
-        <AntdRegistry>
-          <ConfigProvider theme={appTheme}>{children}</ConfigProvider>
-        </AntdRegistry>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

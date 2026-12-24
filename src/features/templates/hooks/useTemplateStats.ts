@@ -5,18 +5,23 @@ import type { TemplateStats, TemplateStatsMap } from "../catalog";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
-/** Thống kê mọi mẫu (công khai). Lỗi mạng thì để trống: thẻ mẫu vẫn hiện, chỉ thiếu số liệu. */
-export function useTemplateStats() {
-  const [stats, setStats] = useState<TemplateStatsMap>({});
+/**
+ * Thống kê mọi mẫu (công khai). Lỗi mạng thì để trống: thẻ mẫu vẫn hiện, chỉ thiếu số liệu.
+ * `initial`: số liệu server đã lấy sẵn, có rồi thì không gọi lại.
+ */
+export function useTemplateStats(initial?: TemplateStatsMap) {
+  const [stats, setStats] = useState<TemplateStatsMap>(initial ?? {});
+  const loaded = Boolean(initial);
 
   useEffect(() => {
+    if (loaded) return;
     const controller = new AbortController();
     fetch(`${API_BASE_URL}/template-stats`, { signal: controller.signal })
       .then((res) => (res.ok ? (res.json() as Promise<TemplateStatsMap>) : {}))
       .then(setStats)
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [loaded]);
 
   return { stats, setStats };
 }
