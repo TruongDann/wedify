@@ -73,12 +73,15 @@ export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId })
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-14">
           <div className="flex flex-col items-center gap-3 lg:sticky lg:top-28 lg:self-start">
-            <TemplatePreview
-              template={template}
-              width={frameWidth}
-              height={Math.round((frameWidth * PREVIEW_HEIGHT) / PREVIEW_WIDTH)}
-              autoScroll
-            />
+            <div className="relative overflow-hidden rounded-[28px]">
+              <TemplatePreview
+                template={template}
+                width={frameWidth}
+                height={Math.round((frameWidth * PREVIEW_HEIGHT) / PREVIEW_WIDTH)}
+                autoScroll
+              />
+              <div className="template-watermark" aria-hidden />
+            </div>
             <Link href={`${templateDetailHref(template.id)}/preview`} target="_blank">
               <Button type="text" shape="round" icon={<Maximize2 size={15} />}>
                 Xem toàn màn hình

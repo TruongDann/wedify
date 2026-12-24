@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AntdProvider } from "@/components/AntdProvider";
+import { CopyGuard } from "@/components/CopyGuard";
 import { assertInvitationExists, invitationShareMetadata } from "@/features/invitation/shareMetadata";
 
 interface InvitationLayoutProps {
@@ -14,5 +15,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function InvitationLayout({ children, params }: InvitationLayoutProps) {
   await assertInvitationExists((await params).slug);
-  return <AntdProvider>{children}</AntdProvider>;
+  return (
+    <AntdProvider>
+      <CopyGuard />
+      {children}
+    </AntdProvider>
+  );
 }
