@@ -61,7 +61,7 @@ export const Chip: React.FC<{
 );
 
 /**
- * Hàng chip cuộn ngang. Có nút mũi tên hai bên (chỉ hiện khi còn chip bị khuất), lăn chuột dọc
+ * Hàng chip (hoặc ảnh nhỏ) cuộn ngang. Có nút mũi tên hai bên (chỉ hiện khi còn chip bị khuất), lăn chuột dọc
  * hoặc kéo chuột đều cuộn ngang được — thanh cuộn bị ẩn nên không có nút thì máy tính không cuộn được.
  */
 export const ChipRow: React.FC<{ children: React.ReactNode }> = ({
@@ -89,8 +89,11 @@ export const ChipRow: React.FC<{ children: React.ReactNode }> = ({
     return () => observer.disconnect();
   }, [update, children]);
 
-  const scrollBy = (direction: 1 | -1) =>
-    ref.current?.scrollBy({ left: direction * 180, behavior: "smooth" });
+  // Hàng rộng (thanh Thay ảnh nhanh) thì mỗi lần bấm đi gần hết phần đang thấy
+  const scrollBy = (direction: 1 | -1) => {
+    const node = ref.current;
+    node?.scrollBy({ left: direction * Math.max(180, node.clientWidth * 0.8), behavior: "smooth" });
+  };
 
   const arrow =
     "absolute top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line-strong shadow-sm flex items-center justify-center text-ink-2 hover:bg-surface-muted";

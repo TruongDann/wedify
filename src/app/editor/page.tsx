@@ -505,7 +505,7 @@ const EditorPage: React.FC = () => {
         ) : (
           <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
             {/* Left Sidebar - Toolbox with vertical tabs */}
-            <EditorSidebar activeTab={activeTab} onTabChange={handleTabChange} />
+            <EditorSidebar activeTab={activeTab} onTabChange={handleTabChange} helpHref="/guides" />
 
             {/* Left Panel - Content (tablet: lớp phủ nằm trong vùng canvas bên dưới) */}
             {!isCompact && (

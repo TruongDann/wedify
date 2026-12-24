@@ -5,6 +5,7 @@ import { Tooltip } from "antd";
 import { ImagePlay, Replace } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
+import { ChipRow } from "@/features/editor/panels/left/ui";
 import { EditorElement, ImageElement } from "@/types/editor";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 
@@ -112,23 +113,26 @@ export const QuickReplaceBar: React.FC<QuickReplaceBarProps> = ({
       </div>
 
       <div
+        inert={!open}
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-smooth ${
           open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
       >
         <div className="overflow-hidden">
-          <div className="mt-2 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+          <div className="mt-2">
             {imageElements.length > 0 ? (
-              imageElements.map((el) => (
-                <ImageThumbnail
-                  key={el.id}
-                  src={el.src}
-                  alt="Quick replace"
-                  onClick={() => handleImageClick(el)}
-                />
-              ))
+              <ChipRow>
+                {imageElements.map((el) => (
+                  <ImageThumbnail
+                    key={el.id}
+                    src={el.src}
+                    alt="Quick replace"
+                    onClick={() => handleImageClick(el)}
+                  />
+                ))}
+              </ChipRow>
             ) : (
-              <span className="py-4 text-xs text-ink-2">
+              <span className="block py-4 text-xs text-ink-2">
                 Chưa có ảnh nào trong thiệp
               </span>
             )}
