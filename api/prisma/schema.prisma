@@ -655,6 +655,9 @@ model BankTransaction {
   matchedType     String? // "SUBSCRIPTION" | "HEART_TOPUP" | "ADDON"
   matchedId       String?
   status          BankTransactionStatus
+  // Admin da xu ly tay (gan vao don, hoan tien ngoai he thong...): khong con nam trong danh sach can doi soat
+  resolvedAt      DateTime?
+  resolvedNote    String?               @db.VarChar(255)
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 

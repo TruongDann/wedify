@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UserRole, WithdrawalStatus } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -54,8 +54,11 @@ export class WalletsController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('admin/withdrawals')
-  findAllWithdrawals(@Query('status') status?: WithdrawalStatus) {
-    return this.walletsService.findAllWithdrawals(status);
+  @ApiQuery({ name: 'status', enum: ['OPEN', ...Object.values(WithdrawalStatus)], required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  findAllWithdrawals(@Query('status') status?: string, @Query('search') search?: string, @Query('page') page?: string) {
+    return this.walletsService.findAllWithdrawals({ status, search, page: Math.max(1, Math.trunc(Number(page)) || 1) });
   }
 
   @UseGuards(RolesGuard)

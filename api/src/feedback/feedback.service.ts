@@ -45,7 +45,7 @@ export class FeedbackService {
       ...(status && Object.values(FeedbackStatus).includes(status) ? { status } : {}),
       ...(category && Object.values(FeedbackType).includes(category) ? { category } : {}),
     };
-    const [items, total] = await Promise.all([
+    const [items, total, counts] = await Promise.all([
       this.prisma.feedback.findMany({
         where,
         skip: (page - 1) * PAGE_SIZE,
@@ -54,8 +54,15 @@ export class FeedbackService {
         include: { user: userSelect },
       }),
       this.prisma.feedback.count({ where }),
+      this.prisma.feedback.groupBy({ by: ['status'], _count: { _all: true } }),
     ]);
-    return { items, total, page, pageSize: PAGE_SIZE };
+    return {
+      items,
+      total,
+      page,
+      pageSize: PAGE_SIZE,
+      counts: Object.fromEntries(counts.map((row) => [row.status, row._count._all])),
+    };
   }
 
   async update(id: string, dto: UpdateFeedbackDto) {

@@ -241,6 +241,102 @@ export class SubscriptionsService {
     return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: sub.id };
   }
 
+  // ---- Quan tri -----------------------------------------------------------------------------
+
+  /** Admin xac nhan da nhan tien: cung luong voi chuyen khoan tu dong, ke ca don khach da huy. */
+  async confirmByAdmin(id: string) {
+    const result = await this.settle({ id }, [PaymentStatus.PENDING, PaymentStatus.FAILED]);
+    if (result.alreadyPaid) throw new BadRequestException('Đơn này không còn chờ thanh toán');
+    return result.subscription;
+  }
+
+  /**
+   * Danh dau da hoan tien (tien do Admin tu chuyen lai) va rut lai thoi han goi don nay da cong:
+   * con han cua lan mua truoc thi giu, het thi ve goi khac con han hoac FREE.
+   */
+  async refundByAdmin(id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const sub = await tx.subscription.findUnique({ where: { id }, include: { plan: true, user: true } });
+      if (!sub) throw new NotFoundException('Không tìm thấy đơn đăng ký');
+      const claimed = await tx.subscription.updateMany({
+        where: { id, paymentStatus: PaymentStatus.PAID },
+        data: { paymentStatus: PaymentStatus.REFUNDED },
+      });
+      if (claimed.count === 0) throw new BadRequestException('Chỉ hoàn tiền được đơn đã thanh toán');
+
+      const now = new Date();
+      const { user } = sub;
+      if (user.planId === sub.planId && user.planExpiresAt && user.planExpiresAt > now) {
+        const remaining = new Date(user.planExpiresAt.getTime() - (sub.expiresAt.getTime() - sub.startedAt.getTime()));
+        let next: { planId: string | null; planExpiresAt: Date | null } = { planId: sub.planId, planExpiresAt: remaining };
+        if (remaining <= now) {
+          const other = await tx.subscription.findFirst({
+            where: { userId: user.id, id: { not: id }, paymentStatus: PaymentStatus.PAID, expiresAt: { gt: now } },
+            orderBy: [{ plan: { price: 'desc' } }, { expiresAt: 'desc' }],
+          });
+          const free = await tx.plan.findUnique({ where: { tier: PlanTier.FREE } });
+          next = other
+            ? { planId: other.planId, planExpiresAt: other.expiresAt }
+            : { planId: free?.id ?? null, planExpiresAt: null };
+        }
+        await tx.user.update({ where: { id: user.id }, data: next });
+      }
+      await this.notifications.create(
+        {
+          userId: user.id,
+          type: NotificationType.PAYMENT,
+          title: `Đơn gói ${sub.plan.name} đã được hoàn tiền`,
+          body: 'Thời hạn gói đã được cập nhật lại theo đơn hoàn tiền.',
+          link: '/dashboard/plan',
+          refId: sub.id,
+        },
+        tx,
+      );
+      return { id, paymentStatus: PaymentStatus.REFUNDED };
+    });
+  }
+
+  /**
+   * Admin tang / doi goi khong thu tien: tao don 0đ de co lich su, cong noi tiep neu dang dung cung goi con han.
+   * FREE = go goi tra phi ngay.
+   */
+  async grantByAdmin(userId: string, tier: PlanTier, months = 12) {
+    const [plan, user] = await Promise.all([
+      this.prisma.plan.findUnique({ where: { tier } }),
+      this.prisma.user.findUnique({ where: { id: userId } }),
+    ]);
+    if (!plan) throw new NotFoundException('Không tìm thấy gói dịch vụ');
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    if (tier === PlanTier.FREE) {
+      await this.prisma.user.update({ where: { id: userId }, data: { planId: plan.id, planExpiresAt: null } });
+      return { tier, planExpiresAt: null };
+    }
+
+    const now = new Date();
+    const renews = user.planId === plan.id && user.planExpiresAt !== null && user.planExpiresAt > now;
+    const startedAt = renews ? user.planExpiresAt! : now;
+    const expiresAt = addMonths(startedAt, months);
+    await this.prisma.$transaction(async (tx) => {
+      const sub = await tx.subscription.create({
+        data: { userId, planId: plan.id, amountPaid: 0, paymentStatus: PaymentStatus.PAID, paidAt: now, startedAt, expiresAt },
+      });
+      await tx.user.update({ where: { id: userId }, data: { planId: plan.id, planExpiresAt: expiresAt } });
+      await this.notifications.create(
+        {
+          userId,
+          type: NotificationType.PAYMENT,
+          title: `Bạn được tặng gói ${plan.name}`,
+          body: `Gói có hiệu lực đến ${expiresAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`,
+          link: '/dashboard/plan',
+          refId: sub.id,
+        },
+        tx,
+      );
+    });
+    return { tier, planExpiresAt: expiresAt };
+  }
+
   /** Goi tra phi het han → chuyen ve FREE (goi khi doc thong tin user) */
   async expireIfNeeded(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { plan: true } });
