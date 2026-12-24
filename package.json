@@ -9,6 +9,8 @@
     "lint": "eslint",
     "graphics:manifest": "node scripts/generate-graphics-manifest.mjs",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --project=visual --update-snapshots",
     "ship": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ship.ps1",
     "deploy:server": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-server.ps1",
     "prepare": "node scripts/setup-git-hooks.mjs",
@@ -53,6 +55,8 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "1.9.0",
     "@types/node": "^20",

@@ -6,14 +6,9 @@ import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
 import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
+import { nextPath } from "@/features/auth/nextPath";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-
-// Quay lại trang đang xem (vd. thanh toán gói) nếu có ?next=, chỉ chấp nhận đường dẫn nội bộ.
-const nextPath = () => {
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-};
 
 export default function LoginPage() {
   const router = useRouter();
