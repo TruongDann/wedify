@@ -3,11 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { App, Skeleton } from "antd";
-import { AlignCenter, Film, Image as ImageIcon, LayoutTemplate, Music, SlidersHorizontal, Type, WandSparkles } from "lucide-react";
+import { AlignCenter, Film, LayoutTemplate, Music, SlidersHorizontal, Type, WandSparkles } from "lucide-react";
 import { errorText, useDashboardQuery } from "@/features/dashboard/api";
 import { ErrorState } from "@/features/dashboard/ui";
 import { fetchWeddingProfile } from "@/features/wedding-profile/profile";
-import { uploadPhoto } from "@/lib/upload";
 import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { EditorSidebar, bottomButton, type TabConfig } from "@/features/editor/components/EditorSidebar";
 import { ZoomControl } from "@/features/editor/components/CanvasSideToolbar";
@@ -61,7 +60,6 @@ import { LedVideoExport } from "./LedVideoExport";
 import { LedCanvasEditor, type LedChangeMode } from "./LedCanvasEditor";
 import { LedEditorHeader, type LedSaveStatus } from "./LedEditorHeader";
 import {
-  BackdropTab,
   EffectTab,
   ELEMENT_TITLES,
   LayoutTab,
@@ -82,11 +80,10 @@ const formatProfileDate = (value: string) => {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : "";
 };
 
-type LedTab = "template" | "backdrop" | "motion" | "effect" | "text" | "layout" | "music";
+type LedTab = "template" | "motion" | "effect" | "text" | "layout" | "music";
 
 const TABS: TabConfig<LedTab>[] = [
   { key: "template", icon: LayoutTemplate, label: "Mẫu", tooltip: "Mẫu hoàn chỉnh: nền, màu và bố cục chữ" },
-  { key: "backdrop", icon: ImageIcon, label: "Ảnh nền", tooltip: "Ảnh phía sau chữ" },
   { key: "motion", icon: Film, label: "Nền động", tooltip: "Phông nền chuyển động có sẵn" },
   { key: "effect", icon: WandSparkles, label: "Hiệu ứng", tooltip: "Pháo hoa, tim bay, giấy màu, tuyết…" },
   { key: "text", icon: Type, label: "Văn bản", tooltip: "Tên, ngày và lời chào" },
@@ -101,7 +98,6 @@ const TABS_OF: Record<LedKind, TabConfig<LedTab>[]> = {
 
 const PANEL_META: Record<LedTab, { title: string; description?: string }> = {
   template: { title: "Mẫu", description: "Đổi cả nền, màu và bố cục, giữ nguyên tên và ngày." },
-  backdrop: { title: "Ảnh nền", description: "Bấm vào ảnh để đặt phía sau chữ." },
   motion: { title: "Nền động", description: "Phông nền chuyển động, màu chữ đổi theo nền." },
   effect: { title: "Hiệu ứng", description: "Hiệu ứng chạy phía trước nền, sau chữ." },
   text: { title: "Văn bản", description: "Bấm để thêm chữ vào khung." },
@@ -123,31 +119,6 @@ const snapshot = (draft: LedScreenData) => JSON.stringify(normalize(draft));
 
 /** Thời điểm sửa gần nhất: gộp các lần sửa liên tiếp thành một bước hoàn tác */
 const editClock = () => Date.now();
-
-const clampPct = (value: number) => Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
-
-/**
- * Đo vùng chữ đang hiện trên khung (% khung) để dời và phóng cả nhóm vào chỗ trống của ảnh nền.
- * Trả về null nếu chưa có gì để đo.
- */
-const measureGroup = () => {
-  const stage = document.querySelector<HTMLElement>("[data-led-main] [data-led-stage]");
-  const inks = stage ? Array.from(stage.querySelectorAll<HTMLElement>("[data-led-ink]")) : [];
-  if (!stage || !inks.length) return null;
-  const frame = stage.getBoundingClientRect();
-  const rects = inks.map((ink) => ink.getBoundingClientRect()).filter((rect) => rect.width && rect.height);
-  if (!rects.length) return null;
-  const left = Math.min(...rects.map((rect) => rect.left));
-  const right = Math.max(...rects.map((rect) => rect.right));
-  const top = Math.min(...rects.map((rect) => rect.top));
-  const bottom = Math.max(...rects.map((rect) => rect.bottom));
-  return {
-    cx: (((left + right) / 2 - frame.left) / frame.width) * 100,
-    cy: (((top + bottom) / 2 - frame.top) / frame.height) * 100,
-    width: ((right - left) / frame.width) * 100,
-    height: ((bottom - top) / frame.height) * 100,
-  };
-};
 
 const isTyping = (target: EventTarget | null) => {
   const el = target as HTMLElement | null;
@@ -176,7 +147,6 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{ json: string; text: string } | null>(null);
   const [filling, setFilling] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   // Hoàn tác / làm lại
   const [past, setPast] = useState<LedScreenData[]>([]);
@@ -374,24 +344,6 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
     message.success(`Đã đổi sang mẫu ${template.label}. Bấm Ctrl+Z nếu muốn quay lại`);
   };
 
-  /** Chọn ảnh nền có sẵn: đổi màu chữ cho hợp và dời cả nhóm chữ vào chỗ trống của ảnh */
-  const pickBackdrop = (look: Partial<LedContent>, fit?: { x: number; y: number; width: number }) => {
-    if (!view) return;
-    const group = fit ? measureGroup() : null;
-    let next = texts;
-    if (fit && group && group.width > 0 && group.height > 0) {
-      const k = Math.min(fit.width / group.width, 62 / group.height, 1.6);
-      next = texts.map((element) => ({
-        ...element,
-        x: clampPct(fit.x + (element.x - group.cx) * k),
-        y: clampPct(fit.y + (element.y - group.cy) * k),
-        width: Math.min(100, Math.round(element.width * k * 100) / 100),
-        size: element.kind === "line" ? element.size : Math.round(element.size * k * 100) / 100,
-      }));
-    }
-    applyView({ ...view, content: { ...view.content, ...look, texts: next } }, true);
-  };
-
   /** Hoàn tác một thay đổi ở trang khác thì mở trang đó để thấy */
   const showChange = (from: LedScreenData, to: LedScreenData) => {
     const changed = changedPage(from, to);
@@ -414,7 +366,7 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
     lastEditAt.current = 0;
   };
 
-  // Đổi nền động thì đổi luôn màu chữ hợp với nền đó (vẫn chỉnh lại được) và bỏ ảnh nền.
+  // Đổi nền động thì đổi luôn màu chữ hợp với nền đó (vẫn chỉnh lại được). Bản cũ đang dùng ảnh nền thì bỏ ảnh.
   const setTheme = (theme: LedTheme) =>
     view &&
     applyView({
@@ -428,32 +380,11 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
       },
     }, true);
 
-  // Tải ảnh, đọc hồ sơ mất vài giây: khi xong phải ghép vào bản nháp mới nhất, không phải bản lúc bấm
-  const latest = useRef<{ patchContent: typeof patchContent; setWedding: typeof setWedding } | null>(null);
+  // Đọc hồ sơ mất vài giây: khi xong phải ghép vào bản nháp mới nhất, không phải bản lúc bấm
+  const latest = useRef<{ setWedding: typeof setWedding } | null>(null);
   useEffect(() => {
-    latest.current = { patchContent, setWedding };
+    latest.current = { setWedding };
   });
-
-  const uploadBackdrop = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      message.error("Hãy chọn một tệp ảnh (JPG, PNG, WEBP)");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      message.error("Ảnh tối đa 10MB");
-      return;
-    }
-    setUploading(true);
-    try {
-      const url = await uploadPhoto(file);
-      latest.current?.patchContent({ backdrop: url, backdropX: 50, backdropY: 50 }, true);
-      message.success("Đã tải ảnh nền lên. Kéo chữ vào chỗ trống của ảnh, thêm khung mờ ở tab Văn bản nếu chữ khó đọc");
-    } catch (err) {
-      message.error(errorText(err, "Chưa tải được ảnh, hãy thử lại"));
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const fillFromProfile = async () => {
     setFilling(true);
@@ -705,9 +636,6 @@ export const LedEditor: React.FC<{ kind: LedKind }> = ({ kind }) => {
   const leftContent = (
     <>
       {activeTab === "template" && <TemplateTab draft={view} kind={kind} onApply={applyTemplate} />}
-      {activeTab === "backdrop" && (
-        <BackdropTab draft={view} onPick={pickBackdrop} onUpload={(file) => void uploadBackdrop(file)} uploading={uploading} />
-      )}
       {activeTab === "motion" && <MotionTab draft={view} onTheme={setTheme} />}
       {activeTab === "effect" && <EffectTab {...panelProps} />}
       {activeTab === "text" && (

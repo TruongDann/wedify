@@ -34,6 +34,10 @@ export type LedTheme =
   | "silk-hall"
   | "glass-house"
   | "family-rite"
+  | "chapel"
+  | "hoi-an"
+  | "ballroom"
+  | "boho"
   | "fan-moon"
   // Mây minh hoạ phẳng nhiều lớp
   | "cloud-candy"
@@ -197,6 +201,10 @@ export const LED_THEMES: Record<LedTheme, { label: string; description: string; 
   "silk-hall": { label: "Sảnh rèm lụa", description: "Rèm lụa ngà, hoa trắng, chân nến đồng", textColor: "#4d4038", accentColor: "#94694a", layered: true },
   "glass-house": { label: "Nhà kính hoa", description: "Nhà kính trắng ngập sáng, hoa leo và dương xỉ", textColor: "#35493c", accentColor: "#96604f", layered: true },
   "family-rite": { label: "Lễ gia tiên", description: "Phông lụa đỏ, tráp cưới, trầu cau, nến và hoa", textColor: "#fbe7c4", accentColor: "#f0c683", layered: true },
+  chapel: { label: "Nhà nguyện đá", description: "Tường đá sáng, hoa trắng, nến trụ và cánh hoa trên lối đi", textColor: "#45463a", accentColor: "#7a6440", layered: true },
+  "hoi-an": { label: "Sân nhà cổ Hội An", description: "Tường vàng, đèn lồng lụa, hoa giấy và quả cưới đỏ", textColor: "#7a1d1a", accentColor: "#5c2b16", layered: true },
+  ballroom: { label: "Sảnh tiệc hồng", description: "Rèm hồng trầm, đèn chùm, bánh cưới và hoa hồng", textColor: "#fff3e6", accentColor: "#ffdfbf", layered: true },
+  boho: { label: "Lễ cưới boho", description: "Cỏ lau, hoa màu đất, ghế mây trong trời chiều", textColor: "#803a22", accentColor: "#7d4a2a", layered: true },
   "fan-moon": { label: "Đêm trăng quạt lụa", description: "Trăng tròn, vòng hồi văn vàng, quạt lụa hoa mai trên sóng", textColor: "#fff6de", accentColor: "#f6d68c", layered: true },
   "cloud-candy": { label: "Mây kẹo hồng", description: "Trời hồng, đồi sóng uốn lượn, bóng bay và thư tình", textColor: "#a02c5a", accentColor: "#c23d6c", layered: true },
   "cloud-sea": { label: "Biển mây xanh", description: "Mặt trời trên biển mây lam, hoa đào, bánh xe hoa văn", textColor: "#1b3566", accentColor: "#8a4a1c", layered: true },
@@ -229,77 +237,6 @@ export const LED_PANELS: Array<{ value: LedPanel; label: string }> = [
   { value: "light", label: "Nền sáng" },
   { value: "dark", label: "Nền tối" },
 ];
-
-export interface LedBackdrop {
-  key: string;
-  label: string;
-  src: string;
-  /** Ảnh nhỏ 480×270 cho lưới chọn */
-  thumb: string;
-  /** Màu và vị trí chữ đề xuất: đặt chữ vào khoảng trống của ảnh (lòng vòm, khoảng trời…) */
-  textColor: string;
-  accentColor: string;
-  textX: number;
-  textY: number;
-  textWidth: number;
-  /** Cỡ chữ đề xuất để cả khối chữ nằm gọn trong khoảng trống của ảnh */
-  fontScale: number;
-  panel: LedPanel;
-  effect: LedEffect;
-}
-
-const backdrop = (
-  key: string,
-  label: string,
-  look: Pick<LedBackdrop, "textColor" | "accentColor" | "effect"> & Partial<Pick<LedBackdrop, "textX" | "textY" | "textWidth" | "fontScale" | "panel">>,
-): LedBackdrop => ({
-  key,
-  label,
-  src: `/assets/images/led/${key}.webp`,
-  thumb: `/assets/images/led/thumbs/${key}.webp`,
-  textX: 50,
-  textY: 50,
-  textWidth: 70,
-  fontScale: 0.85,
-  panel: "none",
-  ...look,
-});
-
-/** Ảnh đều là tông pastel sáng nên chữ dùng màu đậm, không dùng chữ trắng */
-const ROSE = { textColor: "#7a2e3b", accentColor: "#9a6a12" };
-const DUSK = { textColor: "#4a4470", accentColor: "#9a6a12" };
-const OLIVE = { textColor: "#4a5a3c", accentColor: "#8f6f24" };
-
-/** Thư viện ảnh nền vẽ minh hoạ (tạo riêng cho Wedify), mỗi ảnh có sẵn vị trí chữ hợp với khoảng trống của ảnh. */
-export const LED_BACKDROPS: LedBackdrop[] = [
-  backdrop("rose-arch", "Cổng hoa hồng", { ...ROSE, effect: "petals", textY: 48, textWidth: 46 }),
-  backdrop("cloud-columns", "Cột trắng trên mây", { ...ROSE, effect: "bokeh", textY: 48, textWidth: 56 }),
-  backdrop("garden-pavilion", "Vòm vườn trắng", { ...DUSK, effect: "petals", textY: 46, textWidth: 48 }),
-  backdrop("pink-clouds", "Mây hồng bay", { ...ROSE, effect: "bokeh", textY: 48, textWidth: 62 }),
-  backdrop("pink-podium", "Bục hồng vòm sáng", { ...ROSE, effect: "sparkle", textY: 44, textWidth: 48 }),
-  backdrop("cloud-room", "Ban công mây hồng", { ...ROSE, effect: "petals", textY: 44, textWidth: 46 }),
-  backdrop("meadow-sunset", "Đồng hoa hoàng hôn", { ...DUSK, effect: "bokeh", textY: 38, textWidth: 64 }),
-  backdrop("misty-arches", "Lối vòm sương", { ...ROSE, effect: "sparkle", textY: 42, textWidth: 46 }),
-  backdrop("greenhouse", "Nhà kính hoa cúc", { ...OLIVE, effect: "bokeh", textY: 46, textWidth: 50 }),
-  backdrop("blossom-garden", "Vườn đào bên hồ", { ...ROSE, effect: "petals", textY: 40, textWidth: 52 }),
-  backdrop("golden-stage", "Sân khấu mây vàng", { ...ROSE, effect: "sparkle", textY: 40, textWidth: 60 }),
-  backdrop("forest-columns", "Rừng cột đá", { ...OLIVE, effect: "sparkle", textY: 42, textWidth: 56 }),
-];
-
-/** Màu, vị trí chữ đề xuất khi chọn một ảnh nền có sẵn */
-export const backdropLook = (item: LedBackdrop): Partial<LedContent> => ({
-  backdrop: item.src,
-  backdropX: 50,
-  backdropY: 50,
-  effect: item.effect,
-  textColor: item.textColor,
-  accentColor: item.accentColor,
-  textX: item.textX,
-  textY: item.textY,
-  textWidth: item.textWidth,
-  fontScale: item.fontScale,
-  panel: item.panel,
-});
 
 export const LED_LAYOUTS: Array<{ value: LedLayout; label: string; hint: string }> = [
   { value: "script", label: "Viết tay", hint: "Tên cô dâu chú rể viết tay, mềm mại" },
