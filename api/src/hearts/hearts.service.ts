@@ -229,6 +229,13 @@ export class HeartsService implements OnModuleInit {
     return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: topup.id };
   }
 
+  /** Admin xac nhan da nhan tien nap tim (ke ca don da huy). */
+  async confirmTopupByAdmin(id: string) {
+    const result = await this.settleTopup({ id }, [HeartTopupStatus.PENDING, HeartTopupStatus.CANCELLED]);
+    if (result.alreadyPaid) throw new BadRequestException('Đơn này không còn chờ thanh toán');
+    return result.topup;
+  }
+
   // ---- Tang qua -----------------------------------------------------------------------------
 
   async sendGift(userId: string, slug: string, dto: SendGiftDto) {

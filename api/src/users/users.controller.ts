@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { PlanTier, UserRole } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { UseGuards } from '@nestjs/common';
@@ -46,8 +46,17 @@ export class UsersController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get()
-  findAll(@Query('search') search?: string, @Query('page') page?: string) {
-    return this.usersService.findAll(search, page ? Number(page) : 1);
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'tier', enum: PlanTier, required: false })
+  @ApiQuery({ name: 'state', enum: ['locked', 'admin', 'deleting'], required: false })
+  @ApiQuery({ name: 'page', required: false })
+  findAll(
+    @Query('search') search?: string,
+    @Query('tier') tier?: string,
+    @Query('state') state?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.usersService.findAll({ search, tier, state, page: Math.max(1, Math.trunc(Number(page)) || 1) });
   }
 
   @UseGuards(RolesGuard)
@@ -60,7 +69,7 @@ export class UsersController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Patch(':id/lock')
-  setLocked(@Param('id') id: string, @Body() dto: SetLockedDto) {
-    return this.usersService.setLocked(id, dto.isLocked);
+  setLocked(@CurrentUser() actor: JwtPayload, @Param('id') id: string, @Body() dto: SetLockedDto) {
+    return this.usersService.setLocked(id, dto.isLocked, actor.sub);
   }
 }

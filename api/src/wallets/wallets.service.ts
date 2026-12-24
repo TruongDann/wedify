@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { NotificationType, WithdrawalStatus } from '@prisma/client';
+import { NotificationType, Prisma, WithdrawalStatus } from '@prisma/client';
 import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BankAccountDto } from './dto/bank-account.dto';
@@ -37,6 +37,8 @@ const toBankInfo = (account: BankAccountDto) => ({
 
 /** Yêu cầu đã đến trạng thái này thì không đổi được nữa (tránh hoàn tiền hai lần hoặc chi lại khoản đã hoàn). */
 const FINAL_STATUSES: WithdrawalStatus[] = [WithdrawalStatus.PAID, WithdrawalStatus.REJECTED];
+
+const ADMIN_PAGE_SIZE = 20;
 
 @Injectable()
 export class WalletsService {
@@ -123,12 +125,35 @@ export class WalletsService {
 
   // ---- Admin (muc 3.15: "Quan ly vi/qua ao va yeu cau rut tien cua Host: duyet payout") ----
 
-  findAllWithdrawals(status?: WithdrawalStatus) {
-    return this.prisma.withdrawal.findMany({
-      where: status ? { status } : {},
-      include: { wallet: { include: { user: { select: { email: true, name: true } } } } },
-      orderBy: { requestedAt: 'desc' },
-    });
+  /** `status = OPEN`: các yêu cầu chưa xong (chờ duyệt + đã duyệt chờ chuyển), cũ nhất trước để chi trả theo thứ tự. */
+  async findAllWithdrawals(options: { status?: string; search?: string; page: number }) {
+    const { page } = options;
+    const q = options.search?.trim();
+    const isOpen = options.status === 'OPEN';
+    const status = Object.values(WithdrawalStatus).find((value) => value === options.status);
+    const open: Prisma.WithdrawalWhereInput = { status: { in: [WithdrawalStatus.PENDING, WithdrawalStatus.APPROVED] } };
+    const where: Prisma.WithdrawalWhereInput = {
+      ...(isOpen ? open : status ? { status } : {}),
+      ...(q ? { wallet: { user: { OR: [{ email: { contains: q } }, { name: { contains: q } }] } } } : {}),
+    };
+    const [rows, total, waiting] = await Promise.all([
+      this.prisma.withdrawal.findMany({
+        where,
+        include: { wallet: { select: { user: { select: { id: true, email: true, name: true } } } } },
+        orderBy: { requestedAt: isOpen ? 'asc' : 'desc' },
+        skip: (page - 1) * ADMIN_PAGE_SIZE,
+        take: ADMIN_PAGE_SIZE,
+      }),
+      this.prisma.withdrawal.count({ where }),
+      this.prisma.withdrawal.aggregate({ where: open, _count: true, _sum: { amount: true } }),
+    ]);
+    return {
+      items: rows.map(({ wallet, ...row }) => ({ ...row, user: wallet.user })),
+      total,
+      page,
+      pageSize: ADMIN_PAGE_SIZE,
+      open: { count: waiting._count, amount: waiting._sum.amount ?? 0 },
+    };
   }
 
   async updateWithdrawalStatus(id: string, status: WithdrawalStatus) {
@@ -147,23 +172,20 @@ export class WalletsService {
     }
 
     // Tu choi -> hoan tien lai vao vi (da tru luc request), cac trang thai khac khong dong den balance.
-    if (status === WithdrawalStatus.REJECTED) {
-      await this.prisma.$transaction([
-        this.prisma.wallet.update({
-          where: { id: withdrawal.walletId },
-          data: { balance: { increment: withdrawal.amount } },
-        }),
-        this.prisma.withdrawal.update({
-          where: { id },
-          data: { status, processedAt: new Date() },
-        }),
-      ]);
-    } else {
-      await this.prisma.withdrawal.update({
-        where: { id },
+    // Doi trang thai co dieu kien: hai Admin bam cung luc thi chi mot nguoi thanh cong, khong hoan tien hai lan.
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.withdrawal.updateMany({
+        where: { id, status: withdrawal.status },
         data: { status, processedAt: new Date() },
       });
-    }
+      if (claimed.count === 0) throw new BadRequestException('Yêu cầu vừa được người khác xử lý, hãy tải lại trang');
+      if (status === WithdrawalStatus.REJECTED) {
+        await tx.wallet.update({
+          where: { id: withdrawal.walletId },
+          data: { balance: { increment: withdrawal.amount } },
+        });
+      }
+    });
 
     if (status !== withdrawal.status && status !== WithdrawalStatus.PENDING) {
       const amount = `${formatVnNumber(withdrawal.amount)}đ`;

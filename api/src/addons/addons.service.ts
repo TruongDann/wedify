@@ -280,4 +280,62 @@ export class AddonsService implements OnModuleInit {
     const result = await this.settle(purchase.id, [PaymentStatus.PENDING, PaymentStatus.FAILED]);
     return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: purchase.id };
   }
+
+  // ---- Quan tri -----------------------------------------------------------------------------
+
+  /** Admin xac nhan da nhan tien: cung luong cong han muc voi chuyen khoan tu dong. */
+  async confirmByAdmin(id: string) {
+    const purchase = await this.prisma.addonPurchase.findUnique({
+      where: { id },
+      include: { ledScreen: { select: { upgradedAt: true } } },
+    });
+    if (!purchase) throw new NotFoundException('Không tìm thấy đơn mua thêm');
+    const upgrade = LED_UPGRADES[purchase.kind];
+    if (upgrade && (!purchase.ledScreen || purchase.ledScreen.upgradedAt)) {
+      throw new BadRequestException(`Bản ${upgrade.noun} của đơn này đã bị xoá hoặc đã nâng cấp`);
+    }
+    const result = await this.settle(id, [PaymentStatus.PENDING, PaymentStatus.FAILED]);
+    if (result.alreadyPaid) throw new BadRequestException('Đơn này không còn chờ thanh toán');
+    return result.purchase;
+  }
+
+  /**
+   * Danh dau da hoan tien (tien do Admin tu chuyen lai) va rut lai han muc da cong.
+   * MONTHS: thoi han da cong vao goi va tung thiep nen giu nguyen, Admin tu chinh neu can.
+   */
+  async refundByAdmin(id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const purchase = await tx.addonPurchase.findUnique({ where: { id }, include: { user: true } });
+      if (!purchase) throw new NotFoundException('Không tìm thấy đơn mua thêm');
+      const claimed = await tx.addonPurchase.updateMany({
+        where: { id, paymentStatus: PaymentStatus.PAID },
+        data: { paymentStatus: PaymentStatus.REFUNDED },
+      });
+      if (claimed.count === 0) throw new BadRequestException('Chỉ hoàn tiền được đơn đã thanh toán');
+
+      const { user, amount } = purchase;
+      const take = (current: number) => Math.max(0, current - amount);
+      if (purchase.kind === AddonKind.VIEWS) {
+        await tx.user.update({ where: { id: user.id }, data: { bonusViews: take(user.bonusViews) } });
+      } else if (purchase.kind === AddonKind.IMAGES) {
+        await tx.user.update({ where: { id: user.id }, data: { bonusImages: take(user.bonusImages) } });
+      } else if (purchase.kind === AddonKind.INVITATIONS) {
+        await tx.user.update({ where: { id: user.id }, data: { bonusInvitations: take(user.bonusInvitations) } });
+      } else if (LED_UPGRADES[purchase.kind] && purchase.ledScreenId) {
+        await tx.$executeRaw`UPDATE led_screens SET upgradedAt = NULL WHERE id = ${purchase.ledScreenId}`;
+      }
+      await this.notifications.create(
+        {
+          userId: user.id,
+          type: NotificationType.PAYMENT,
+          title: `Đơn mua thêm ${formatVnNumber(amount)} ${ADDON_UNIT[purchase.kind]} đã được hoàn tiền`,
+          body: purchase.kind === AddonKind.MONTHS ? null : 'Phần hạn mức của đơn này đã được rút lại.',
+          link: '/dashboard/addons',
+          refId: id,
+        },
+        tx,
+      );
+      return { id, paymentStatus: PaymentStatus.REFUNDED };
+    });
+  }
 }
