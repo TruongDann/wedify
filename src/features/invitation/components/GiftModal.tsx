@@ -7,6 +7,7 @@ import { Copy, Heart } from "lucide-react";
 import { userAuth } from "@/lib/auth";
 import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import { GiftArt } from "@/features/invitation/giftArt";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import type { InvitationProfile } from "@/types/editor";
 
 const fmt = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
@@ -281,6 +282,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
             <Button type="primary" block size="large" className="mt-3!" loading={sending} disabled={!loggedIn || !selectedGift} onClick={send}>
               {sending ? "Đang tặng…" : selectedGift ? `Tặng ${selectedGift.name} · ${fmt(selectedGift.heartPrice)} tim` : "Chọn quà để tặng"}
             </Button>
+            <PrivacyNote className="mt-2 text-center text-xs leading-4 text-ink-3">Tên và lời chúc có thể hiện trên thiệp, được xử lý theo</PrivacyNote>
           </>
         ) : hasBank ? (
           <div className="flex flex-col items-center gap-3 text-center">

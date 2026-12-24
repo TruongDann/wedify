@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Form, Input, Typography } from "antd";
+import { Alert, Button, Card, Checkbox, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
 import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
-import { legalHref } from "@/features/legal/links";
+import { ConsentText } from "@/features/auth/ConsentText";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
@@ -21,7 +21,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const onSubmit = async (values: { name: string; email: string; password: string; phone?: string }) => {
+  const onSubmit = async (values: { name: string; email: string; password: string; phone?: string; acceptTerms: boolean }) => {
     setLoading(true);
     setError(null);
 
@@ -75,24 +75,24 @@ export default function RegisterPage() {
             <Input size="large" placeholder="0901 234 567" />
           </Form.Item>
 
-          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" }]}> 
+          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 8, message: "Mật khẩu tối thiểu 8 ký tự" }]}> 
             <Input.Password size="large" placeholder="••••••••" />
+          </Form.Item>
+
+          <Form.Item
+            name="acceptTerms"
+            valuePropName="checked"
+            className="mb-3!"
+            rules={[{ validator: (_, checked) => (checked ? Promise.resolve() : Promise.reject(new Error("Hãy tích vào ô này để tạo tài khoản"))) }]}
+          >
+            <Checkbox className="[&_.ant-checkbox]:mt-0.5 [&_.ant-checkbox]:self-start!">
+              <ConsentText />
+            </Checkbox>
           </Form.Item>
 
           <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2!">
             Tạo tài khoản
           </Button>
-          <p className="mt-3 mb-0 text-center text-xs leading-5 text-ink-3">
-            Khi tạo tài khoản, bạn đồng ý với{" "}
-            <Link href={legalHref("dieu-khoan-dich-vu")} className="text-link! hover:underline">
-              Điều khoản dịch vụ
-            </Link>{" "}
-            và{" "}
-            <Link href={legalHref("chinh-sach-bao-mat")} className="text-link! hover:underline">
-              Chính sách bảo mật
-            </Link>
-            .
-          </p>
         </Form>
 
         <div className="mt-5 text-center text-sm text-slate-500">

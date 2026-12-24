@@ -1,11 +1,11 @@
 const content = `
-Chính sách này cho biết Wedify ({{legalName}}) thu thập dữ liệu cá nhân nào, dùng vào việc gì và bạn có những quyền gì, theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
+Chính sách này cho biết Wedify ({{legalName}}) thu thập dữ liệu cá nhân nào, dùng vào việc gì và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15.
 
 ## 1. Dữ liệu chúng tôi thu thập
 
 **Của chủ thiệp (người có tài khoản)**
 
-- Tài khoản: email, tên, số điện thoại (nếu nhập), ảnh đại diện, mật khẩu đã mã hoá một chiều; hoặc định danh từ Google / Facebook nếu bạn đăng nhập bằng các dịch vụ đó.
+- Tài khoản: email, tên, số điện thoại (nếu nhập), ảnh đại diện, mật khẩu đã mã hoá một chiều; hoặc định danh từ Google / Facebook nếu bạn đăng nhập bằng các dịch vụ đó; thời điểm bạn đồng ý với điều khoản và chính sách này.
 - Hồ sơ cưới và nội dung thiệp: tên cô dâu chú rể, cha mẹ hai bên, ngày giờ và địa điểm các lễ, ảnh, nhạc, video, chữ trên thiệp.
 - Thanh toán: gói đã mua, số tiền, mã nội dung chuyển khoản, thời điểm thanh toán. Wedify **không** nhận hay lưu số thẻ, mật khẩu hay mã OTP ngân hàng.
 - Ví và rút tiền: số dư tim, lịch sử quà, thông tin tài khoản ngân hàng nhận tiền (tên ngân hàng, số tài khoản, chủ tài khoản).
@@ -18,6 +18,8 @@ Chính sách này cho biết Wedify ({{legalName}}) thu thập dữ liệu cá n
 - Lượt xem thiệp theo đường dẫn riêng (thời điểm mở thiệp).
 
 Chủ thiệp chịu trách nhiệm có sự đồng ý của khách trước khi nhập thông tin của họ vào Wedify.
+
+Khi khách tự gửi phản hồi, lời chúc hoặc quà, biểu mẫu có ghi thông tin được chuyển tới đâu kèm liên kết tới chính sách này.
 
 ## 2. Mục đích sử dụng
 
@@ -49,11 +51,31 @@ Wedify không bán dữ liệu cá nhân. Dữ liệu chỉ được chia sẻ v
 
 Bạn có quyền được biết, đồng ý hoặc rút lại đồng ý, xem và sửa dữ liệu, yêu cầu xoá, hạn chế xử lý, nhận bản sao dữ liệu, phản đối xử lý và khiếu nại. Phần lớn có thể tự làm trong trang Hồ sơ và Quản lý thiệp; những yêu cầu khác gửi về {{email}}, chúng tôi trả lời trong vòng 72 giờ làm việc.
 
+Khi tạo tài khoản, bạn tự tích vào ô đồng ý trước khi Wedify lưu dữ liệu. Muốn rút lại đồng ý, bạn xoá tài khoản trong trang Hồ sơ hoặc gửi yêu cầu về {{email}}; Wedify cần những dữ liệu này để cung cấp dịch vụ nên khi rút lại, tài khoản sẽ ngừng hoạt động.
+
 Khách mời muốn sửa hoặc xoá thông tin của mình có thể liên hệ chủ thiệp, hoặc gửi yêu cầu về {{email}} kèm đường dẫn thiệp.
 
 ## 6. Cookie và lưu trữ trên trình duyệt
 
-Chúng tôi dùng cookie và bộ nhớ trình duyệt để giữ đăng nhập, lưu bản nháp thiệp đang thiết kế và ghi nhớ lựa chọn của bạn. Wedify không dùng cookie quảng cáo của bên thứ ba.
+Wedify chỉ đặt hai cookie, đều dùng để giữ bạn đăng nhập. Không có cookie quảng cáo hay cookie đo lường. Khách mời mở thiệp mà không đăng nhập thì không bị đặt cookie nào của Wedify.
+
+| Cookie | Dùng để | Thời hạn |
+| --- | --- | --- |
+| wedify_access | Nhận ra bạn đã đăng nhập | 15 phút, tự làm mới |
+| wedify_refresh | Làm mới cookie trên | 7 ngày từ lần dùng gần nhất |
+
+Hai cookie này bị xoá khi bạn đăng xuất. Nếu chặn chúng, bạn vẫn xem được trang và thiệp nhưng không đăng nhập được.
+
+Bộ nhớ của trình duyệt (local storage) lưu thêm những thứ sau trên chính máy của bạn, cho tới khi bạn xoá dữ liệu trang web trong trình duyệt:
+
+- Bản nháp thiệp, mẫu đã thích và các tuỳ chọn hiển thị khi thiết kế.
+- Tên, email và gói của tài khoản để hiện nhanh trên trang; được xoá khi đăng xuất.
+- Với khách mời: tên đã nhập, phản hồi tham dự đã gửi và một mã ngẫu nhiên để mỗi trình duyệt chỉ thích thiệp một lần. Mã này không dùng để theo dõi bạn trên trang khác.
+- Việc bạn đã đóng thông báo cookie.
+
+Một số nội dung được tải từ dịch vụ bên ngoài: phông chữ từ Google Fonts, một số ảnh mẫu từ Unsplash, bản đồ Google Maps và video YouTube nếu thiệp có dùng, mã QR ngân hàng từ VietQR, nút đăng nhập Google hoặc Facebook khi bạn bấm vào. Các dịch vụ này nhận địa chỉ IP của bạn và có thể đặt cookie riêng theo chính sách của họ.
+
+Nếu sau này dùng thêm cookie đo lường hoặc quảng cáo, chúng tôi sẽ hỏi ý kiến bạn trước và bạn có thể từ chối.
 
 ## 7. Trẻ em
 

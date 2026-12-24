@@ -28,7 +28,7 @@ const CONTENT: Record<LegalSlug, Omit<LegalDocument, "slug" | "title">> = {
   },
   "chinh-sach-bao-mat": {
     summary: "Dữ liệu nào được thu thập, dùng vào việc gì và cách bạn kiểm soát dữ liệu của mình.",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-24",
     body: privacy,
   },
   "chinh-sach-thanh-toan": {

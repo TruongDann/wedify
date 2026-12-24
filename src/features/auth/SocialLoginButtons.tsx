@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "antd";
+import { Button, Checkbox, Modal } from "antd";
 import { userAuth } from "@/lib/auth";
+import { ConsentText } from "./ConsentText";
 import { FacebookIcon, GoogleIcon } from "./ProviderIcons";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
@@ -104,26 +105,39 @@ interface SocialLoginButtonsProps {
   disabled?: boolean;
 }
 
-/** Nút "Tiếp tục với Google / Facebook": lấy access token qua popup → POST /auth/oauth → lưu phiên. */
+/**
+ * Nút "Tiếp tục với Google / Facebook": lấy access token qua popup → POST /auth/oauth → lưu phiên.
+ * Tài khoản chưa có thì API trả CONSENT_REQUIRED: hỏi đồng ý rồi gửi lại cùng mã đó. */
 export function SocialLoginButtons({ onSuccess, onError, disabled }: SocialLoginButtonsProps) {
   const [pending, setPending] = useState<Provider | null>(null);
 
-  const signIn = async (provider: Provider) => {
+  /** Lần đầu đăng nhập: giữ mã của Google / Facebook trong lúc chờ người dùng đồng ý */
+  const [consent, setConsent] = useState<{ provider: Provider; accessToken: string } | null>(null);
+  const [accepted, setAccepted] = useState(false);
+
+  const signIn = async (provider: Provider, consentedToken?: string) => {
     setPending(provider);
     onError(null);
     try {
-      const accessToken = provider === "google" ? await getGoogleToken() : await getFacebookToken();
+      const accessToken = consentedToken ?? (provider === "google" ? await getGoogleToken() : await getFacebookToken());
       const response = await fetch(`${API_BASE_URL}/auth/oauth`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, accessToken }),
+        body: JSON.stringify({ provider, accessToken, acceptTerms: consentedToken ? true : undefined }),
       });
       const data = await response.json().catch(() => ({}));
+      if (data.code === "CONSENT_REQUIRED") {
+        setAccepted(false);
+        setConsent({ provider, accessToken });
+        return;
+      }
+      setConsent(null);
       if (!response.ok) throw new Error(data.message || "Đăng nhập thất bại");
       userAuth.startSession(data.user);
       onSuccess();
     } catch (err) {
+      setConsent(null);
       onError(
         err instanceof TypeError
           ? "Không kết nối được máy chủ Wedify. Hãy kiểm tra mạng rồi thử lại."
@@ -158,6 +172,29 @@ export function SocialLoginButtons({ onSuccess, onError, disabled }: SocialLogin
       >
         Facebook
       </Button>
+      <Modal
+        title="Tạo tài khoản Wedify"
+        open={consent !== null}
+        onCancel={() => setConsent(null)}
+        okText="Tạo tài khoản"
+        cancelText="Hủy"
+        okButtonProps={{ disabled: !accepted }}
+        cancelButtonProps={{ disabled: pending !== null }}
+        closable={pending === null}
+        maskClosable={false}
+        confirmLoading={pending !== null}
+        onOk={() => consent && signIn(consent.provider, consent.accessToken)}
+        centered
+        width={440}
+      >
+        <p className="mt-0 mb-4 text-sm leading-5 text-ink-3">
+          Tài khoản {consent?.provider === "facebook" ? "Facebook" : "Google"} này chưa dùng Wedify lần nào. Hãy đọc và đồng ý để
+          tạo tài khoản mới.
+        </p>
+        <Checkbox className="[&_.ant-checkbox]:mt-0.5 [&_.ant-checkbox]:self-start!" checked={accepted} onChange={(event) => setAccepted(event.target.checked)}>
+          <ConsentText />
+        </Checkbox>
+      </Modal>
     </div>
   );
 }

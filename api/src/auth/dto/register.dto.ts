@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'host@example.com' })
@@ -23,4 +23,8 @@ export class RegisterDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+
+  @ApiProperty({ example: true, description: 'Nguoi dung tu tich dong y dieu khoan va chinh sach bao mat' })
+  @Equals(true, { message: 'Bạn cần đồng ý với Điều khoản dịch vụ và Chính sách bảo mật' })
+  acceptTerms!: boolean;
 }
