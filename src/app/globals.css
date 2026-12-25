@@ -282,6 +282,17 @@ button:not(:disabled):active,
   animation: homeFloat 6s ease-in-out infinite;
 }
 
+/* Trang chủ: hàng thiệp ở màn đầu trượt lên khi mở trang (không làm mờ để ảnh hiện ngay) */
+@keyframes homeCardRise {
+  from {
+    transform: translateY(72px);
+  }
+}
+
+.home-card-rise {
+  animation: homeCardRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 /*
  * Trang chủ: hiệu ứng "clay" phồng bóng theo logo (phong bì 3D xanh chàm, tim lavender).
  * - .home-clay-btn: nút chính phồng, có vệt sáng trên và bóng đổ màu chủ đạo
@@ -349,6 +360,7 @@ button:not(:disabled):active,
 
 @media (prefers-reduced-motion: reduce) {
   .home-float,
+  .home-card-rise,
   .editor-stage-in,
   .editor-fade-in,
   .page-enter {

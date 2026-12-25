@@ -119,7 +119,7 @@ export const HomeHeader: React.FC = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] font-medium text-ink-2! transition-colors hover:bg-primary-soft hover:text-link!"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[15px] xl:px-3.5 font-medium text-ink-2! transition-colors hover:bg-primary-soft hover:text-link!"
               >
                 {link.label}
                 {link.href === PRODUCTS_HREF && <ChevronDown size={15} aria-hidden />}

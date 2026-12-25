@@ -5,14 +5,15 @@
  * Montserrat giãn chữ cho nhãn) và cùng một kiểu tiêu đề phần.
  *
  * Họa tiết trong public/assets/images/templates/olive-grove (nhành, vòng lá, con dấu tạo bằng ảnh AI rồi tách nền;
- * giấy kem và nỉ ô liu sinh bằng script), ảnh cưới từ Unsplash (giấy phép Unsplash);
+ * giấy kem và nỉ ô liu sinh bằng script), ảnh cưới mẫu là nhân vật tạo bằng AI (templates/couple);
  * tên, ngày, địa chỉ là nội dung mẫu để người dùng thay.
  */
 
 import type { Template } from "@/types/editor";
 import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestNameToken";
+import { DEFAULT_MEDIA } from "@/features/card/utils/widgetModel";
 import { DEFAULT_RSVP_SETTINGS, createWidgetElement } from "@/features/editor/store/helpers/elementHelpers";
-import { type Box, createBuilder, unsplash } from "./templateBuilder";
+import { type Box, COUPLE_ALBUM, couplePhoto, createBuilder } from "./templateBuilder";
 
 const asset = (name: string) => `/assets/images/templates/olive-grove/${name}.webp`;
 
@@ -26,7 +27,7 @@ const PAPER = "#f4efe4";
 
 const SHADOW = { enabled: true, x: 0, y: 6, blur: 14, color: "rgba(52,58,30,0.28)" };
 const SOFT_SHADOW = { enabled: true, x: 0, y: 2, blur: 6, color: "rgba(52,58,30,0.2)" };
-const WARM = { brightness: 102, contrast: 98, saturation: 88, blur: 0, grayscale: 0 };
+const WARM = { brightness: 102, contrast: 98, saturation: 100, blur: 0, grayscale: 0 };
 const round = (r: number) => ({ topLeft: r, topRight: r, bottomLeft: r, bottomRight: r });
 /** Vòm: bo tròn hai góc trên. */
 const arch = (w: number) => ({ topLeft: w / 2, topRight: w / 2, bottomLeft: 6, bottomRight: 6 });
@@ -37,11 +38,11 @@ const SERIF = "Playfair Display";
 const LABEL = "Montserrat";
 
 const PHOTO = {
-  cover: unsplash("1532712938310-34cb3982ef74", 600),
-  firstMeet: unsplash("1460978812857-470ed1c77af0", 500),
-  proposal: unsplash("1516589178581-6cd7833ae3b2", 500),
-  bride: unsplash("1583939003579-730e3918a45a", 500),
-  groom: unsplash("1519741497674-611481863552", 500),
+  cover: couplePhoto("cover"),
+  firstMeet: couplePhoto("walk"),
+  proposal: couplePhoto("lake"),
+  bride: couplePhoto("bride"),
+  groom: couplePhoto("groom"),
 };
 
 const WEDDING_DATE = "2027-12-18T17:30";
@@ -219,7 +220,7 @@ y += 350;
 // 6. Album ảnh
 // ===========================================================================
 y = heading(y, "OUR MOMENTS", "Khoảnh khắc của chúng mình");
-widget("album", [20, y, 460, 306], { animation: { enabled: true, continuous: false, type: "fadeIn", duration: 1.3, delay: 0.2 } });
+widget("album", [20, y, 460, 306], { media: { ...DEFAULT_MEDIA, images: COUPLE_ALBUM }, animation: { enabled: true, continuous: false, type: "fadeIn", duration: 1.3, delay: 0.2 } });
 y += 340;
 
 // ===========================================================================
@@ -299,7 +300,7 @@ y += 220;
 export const oliveGroveTemplate: Template = {
   id: "olive-grove",
   name: "Vườn ô liu",
-  thumbnail: asset("thumbnail"),
+  thumbnail: asset("cover"),
   category: "wedding",
   accent: OLIVE,
   code: "W002",

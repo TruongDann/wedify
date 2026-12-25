@@ -5,14 +5,15 @@
  * (Cinzel cho chữ Latin in hoa, Pinyon Script cho tiêu đề viết tay, Cormorant Garamond cho nội dung)
  * và cùng một kiểu tiêu đề phần.
  *
- * Họa tiết trong public/assets/images/templates/villa-balbiano (đã tách nền), ảnh cưới từ Unsplash
- * (giấy phép Unsplash); tên, ngày, địa chỉ là nội dung mẫu để người dùng thay.
+ * Họa tiết trong public/assets/images/templates/villa-balbiano (đã tách nền), ảnh cưới mẫu là nhân vật
+ * tạo bằng AI (templates/couple); tên, ngày, địa chỉ là nội dung mẫu để người dùng thay.
  */
 
 import type { Template } from "@/types/editor";
 import { GUEST_NAME_TOKEN } from "@/features/card/utils/guestNameToken";
+import { DEFAULT_MEDIA } from "@/features/card/utils/widgetModel";
 import { DEFAULT_RSVP_SETTINGS, createWidgetElement } from "@/features/editor/store/helpers/elementHelpers";
-import { type Box, createBuilder, unsplash } from "./templateBuilder";
+import { type Box, COUPLE_ALBUM, couplePhoto, createBuilder } from "./templateBuilder";
 
 const asset = (name: string) => `/assets/images/templates/villa-balbiano/${name}.webp`;
 
@@ -27,7 +28,7 @@ const CREAM_TEXT = "#f4ece0";
 const SHADOW = { enabled: true, x: 0, y: 4, blur: 10, color: "rgba(60,45,30,0.28)" };
 const SOFT_SHADOW = { enabled: true, x: 0, y: 2, blur: 6, color: "rgba(60,45,30,0.18)" };
 const GRAYSCALE = { brightness: 100, contrast: 105, saturation: 100, blur: 0, grayscale: 100 };
-const SOFT_COLOR = { brightness: 102, contrast: 96, saturation: 80, blur: 0, grayscale: 0 };
+const SOFT_COLOR = { brightness: 102, contrast: 96, saturation: 92, blur: 0, grayscale: 0 };
 const round = (r: number) => ({ topLeft: r, topRight: r, bottomLeft: r, bottomRight: r });
 
 // Font chung
@@ -36,15 +37,15 @@ const SCRIPT = "Pinyon Script";
 const SERIF = "Cormorant Garamond";
 
 const PHOTO = {
-  strip1: unsplash("1550005809-91ad75fb315f", 400),
-  strip2: unsplash("1511285560929-80b456fea0bc", 400),
-  strip3: unsplash("1520854221256-17451cc331bf", 400),
-  walk: unsplash("1532712938310-34cb3982ef74", 600),
-  record: unsplash("1606800052052-a08af7148866", 300),
-  firstMeet: unsplash("1460978812857-470ed1c77af0", 500),
-  proposal: unsplash("1516589178581-6cd7833ae3b2", 500),
-  bride: unsplash("1583939003579-730e3918a45a", 500),
-  groom: unsplash("1519741497674-611481863552", 500),
+  strip1: couplePhoto("faces"),
+  strip2: couplePhoto("hands"),
+  strip3: couplePhoto("smile"),
+  walk: couplePhoto("lake"),
+  record: couplePhoto("bouquet"),
+  firstMeet: couplePhoto("walk-square"),
+  proposal: couplePhoto("lake-square"),
+  bride: couplePhoto("bride"),
+  groom: couplePhoto("groom"),
 };
 
 const WEDDING_DATE = "2027-10-20T11:00";
@@ -86,12 +87,12 @@ const heading = (y: number, latin: string, title: string) => {
   return y + 104;
 };
 
-/** Ảnh in kiểu polaroid: khung giấy trắng, ảnh đen trắng, chú thích viết tay. */
+/** Ảnh in kiểu polaroid: khung giấy trắng, ảnh màu dịu, chú thích viết tay. */
 const polaroid = (group: Box, angle: number, src: string, caption: string, id: string) => {
   const from = elements.length;
   const [, , w, h] = group;
   shape("rectangle", tilt(group, angle, [0, 0, w, h]), { fill: PAPER, stroke: "#e7e1d6", strokeWidth: 1, shadow: SHADOW });
-  photo(src, tilt(group, angle, [10, 10, w - 20, h - 56]), "fadeIn", 0.3, { filters: GRAYSCALE });
+  photo(src, tilt(group, angle, [10, 10, w - 20, h - 56]), "fadeIn", 0.3, { filters: SOFT_COLOR });
   text(caption, tilt(group, angle, [0, h - 42, w, 32]), { font: SCRIPT, size: 22, color: INK }, "fadeIn", 0.4);
   groupFrom(from, id);
 };
@@ -172,7 +173,7 @@ groupFrom(from, "ivk-heart");
 
 from = elements.length;
 ornament("vinyl", [236, 420, 160, 160], { shadow: SHADOW }, 0.4);
-photo(PHOTO.record, [289.5, 473.5, 53, 53], "fadeIn", 0.5, { filters: GRAYSCALE, borderRadius: round(26.5) });
+photo(PHOTO.record, [289.5, 473.5, 53, 53], "fadeIn", 0.5, { filters: SOFT_COLOR, borderRadius: round(26.5) });
 groupFrom(from, "ivk-vinyl");
 
 from = elements.length;
@@ -252,7 +253,7 @@ y += 344;
 // ===========================================================================
 ornament("lace-corner", [394, y - 20, 130, 161], { opacity: 0.85, flipX: true });
 y = heading(y, "OUR MOMENTS", "Album ảnh cưới");
-widget("album", [20, y, 460, 306], { animation: { enabled: true, continuous: false, type: "fadeIn", duration: 1.3, delay: 0.2 } });
+widget("album", [20, y, 460, 306], { media: { ...DEFAULT_MEDIA, images: COUPLE_ALBUM }, animation: { enabled: true, continuous: false, type: "fadeIn", duration: 1.3, delay: 0.2 } });
 y += 340;
 
 // ===========================================================================
@@ -321,7 +322,7 @@ y += 290;
 export const ivoryKeepsakeTemplate: Template = {
   id: "ivory-keepsake",
   name: "Kỷ vật ngà",
-  thumbnail: asset("thumbnail"),
+  thumbnail: asset("cover"),
   category: "wedding",
   code: "W001",
   tier: "FREE",

@@ -13,11 +13,12 @@ const SAMPLE: Record<LedKind, LedPreviewInfo> = {
 };
 
 /** Khung xem trước một mẫu với tên minh hoạ. Đợi font tải xong mới dựng chữ vì cỡ chữ đo theo font. */
-export const LedTemplateStage: React.FC<{ template: LedTemplate; kind: LedKind; paused?: boolean; className?: string }> = ({
+export const LedTemplateStage: React.FC<{ template: LedTemplate; kind: LedKind; paused?: boolean; className?: string; placeholder?: React.ReactNode }> = ({
   template,
   kind,
   paused,
   className = "",
+  placeholder = <div className={`aspect-video animate-pulse bg-surface-muted ${className}`} />,
 }) => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -28,5 +29,5 @@ export const LedTemplateStage: React.FC<{ template: LedTemplate; kind: LedKind; 
     };
   }, []);
   const screen = useMemo(() => (ready ? previewTemplate(template, SAMPLE[kind]) : null), [ready, template, kind]);
-  return screen ? <LedStage screen={screen} paused={paused} className={className} /> : <div className={`aspect-video animate-pulse bg-surface-muted ${className}`} />;
+  return screen ? <LedStage screen={screen} paused={paused} className={className} /> : <>{placeholder}</>;
 };
