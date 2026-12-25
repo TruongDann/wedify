@@ -27,6 +27,21 @@ export const INK = "#1f1f1f";
 export const unsplash = (id: string, width = 1000) =>
   `https://images.unsplash.com/photo-${id}?w=${width}&q=80&auto=format&fit=crop`;
 
+/** Ảnh cưới mẫu: cùng một cặp đôi (nhân vật tạo bằng AI), đã cắt sẵn theo từng kiểu khung. */
+export const couplePhoto = (
+  name: "cover" | "walk" | "walk-square" | "lake" | "lake-square" | "bride" | "groom" | "faces" | "hands" | "smile" | "bouquet",
+) => `/assets/images/templates/couple/${name}.webp`;
+
+/** Sáu ảnh vuông cho khối album */
+export const COUPLE_ALBUM = [
+  couplePhoto("cover"),
+  couplePhoto("walk-square"),
+  couplePhoto("bouquet"),
+  couplePhoto("hands"),
+  couplePhoto("lake-square"),
+  couplePhoto("bride"),
+];
+
 /** [left, top, width, height, rotation?] — toạ độ như CSS: phần tử xoay quanh tâm. */
 export type Box = [number, number, number, number, number?];
 

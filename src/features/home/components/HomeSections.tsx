@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { SiteLink as Link } from "@/components/ui/SiteLink";
-import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
+import { ArrowUp, Facebook, Instagram, Mail, Sparkles } from "lucide-react";
 import { CookieNotice } from "@/components/CookieNotice";
 import { ButtonLink, buttonClass } from "@/components/ui/ButtonLink";
 import { FaqList, type FaqItem } from "@/components/ui/FaqList";
@@ -41,7 +41,7 @@ export const SectionTitle: React.FC<{
 }> = ({ eyebrow, title, description, center = true, as: Heading = "h2" }) => (
   <div className={`mb-10 ${center ? "mx-auto max-w-3xl text-center" : "max-w-2xl"}`}>
     {eyebrow && <div className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-link">{eyebrow}</div>}
-    <Heading className="m-0 text-[28px] font-semibold leading-[1.2] text-ink lg:text-[36px]">
+    <Heading className="m-0 text-balance text-[28px] font-semibold leading-[1.2] text-ink lg:text-[36px]">
       {title}
       {!/[?!.]$/.test(title) && <span className="text-primary">.</span>}
     </Heading>
@@ -64,166 +64,6 @@ export const HomeAnnouncement: React.FC = () => (
       Thử ngay
     </Link>
   </div>
-);
-
-/* ------------------------------------------------------------------ Bạn muốn làm gì hôm nay */
-
-const QUICK_ACTIONS = [
-  {
-    title: "Chọn mẫu dựng sẵn",
-    description: "Điền tên, ngày, địa điểm là có thiệp hoàn chỉnh.",
-    img: `${IMG}/dashboard/template-library.webp`,
-    bg: "bg-primary-soft",
-    href: "/templates",
-  },
-  {
-    title: "Tự thiết kế",
-    description: "Kéo thả chữ, ảnh, khung và hiệu ứng theo ý bạn.",
-    img: `${IMG}/home/home-step-design.webp`,
-    bg: "bg-lavender/30",
-    href: "/editor",
-  },
-  {
-    title: "Gửi và quản lý khách",
-    description: "Link mời riêng từng khách, xem ai xác nhận tham dự.",
-    img: `${IMG}/home/home-step-share.webp`,
-    bg: "bg-surface-muted",
-    href: "/dashboard/invitations",
-  },
-];
-
-export const HomeQuickActions: React.FC = () => (
-  <section className={`${container} ${sectionY}`}>
-    <SectionTitle title="Bạn muốn làm gì hôm nay?" />
-    <div className="grid gap-4 md:grid-cols-3">
-      {QUICK_ACTIONS.map((action) => (
-        <Link
-          key={action.title}
-          href={action.href}
-          className={`group flex flex-col items-center rounded-3xl px-6 pt-8 pb-6 text-center ${action.bg}`}
-        >
-          <h3 className="m-0 text-xl font-semibold text-ink">{action.title}</h3>
-          <p className="mt-1.5 mb-0 text-sm text-ink-2">{action.description}</p>
-          <Art src={action.img} size={200} className="mt-4" />
-          <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-link">
-            Bắt đầu <ArrowRight size={15} />
-          </span>
-        </Link>
-      ))}
-    </div>
-  </section>
-);
-
-/* ------------------------------------------------------------------ Khám phá sản phẩm (bento) */
-
-export const HomeProducts: React.FC = () => (
-  <section id="products" className={`scroll-mt-28 ${container} ${sectionY}`}>
-    <SectionTitle eyebrow="Khám phá" title="Mọi thứ cho một đám cưới trọn vẹn" />
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="relative grid items-center gap-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-primary to-accent p-8 text-white md:col-span-2 md:grid-cols-[1fr_auto] lg:p-10">
-        <div>
-          <h3 className="m-0 text-[28px] font-semibold text-white lg:text-[34px]">Thiệp cưới online</h3>
-          <p className="mt-2 mb-6 max-w-lg text-[15px] leading-6 text-white/80">
-            Mẫu thiệp có sẵn hiệu ứng, nhạc nền, bản đồ và xác nhận tham dự, hiển thị đẹp trên mọi điện thoại.
-          </p>
-          <ButtonLink href="/templates" variant="white" size="lg">
-            Xem mẫu thiệp
-          </ButtonLink>
-        </div>
-        <Art src={`${IMG}/home/home-hero.webp`} size={260} className="mx-auto" />
-      </div>
-
-      {[
-        {
-          title: "Trình thiết kế",
-          description: "Tự thiết kế với chữ, ảnh, khung cắt, hình trang trí và hiệu ứng — miễn phí.",
-          img: `${IMG}/home/home-step-design.webp`,
-          bg: "bg-lavender/30",
-          cta: "Mở trình thiết kế",
-          href: "/editor",
-        },
-        {
-          title: "Gói Premium",
-          description: "Mở mọi mẫu dựng sẵn, thêm số thiệp và tiện ích nâng cao.",
-          img: `${IMG}/dashboard/upgrade-premium.webp`,
-          bg: "bg-primary-soft",
-          cta: "Xem các gói",
-          href: "/pricing",
-          memberHref: "/dashboard/plan",
-        },
-        {
-          title: "Sổ lời chúc và quà mừng",
-          description: "Khách gửi lời chúc, tặng tim; bạn đổi tim sang tiền và rút về ngân hàng.",
-          img: `${IMG}/dashboard/hearts-exchange.webp`,
-          bg: "bg-surface-muted",
-          cta: "Xem lời chúc",
-          href: "/register",
-          memberHref: "/dashboard/wishes",
-        },
-        {
-          title: "Danh sách khách mời",
-          description: "Chia nhóm khách, tạo link mời riêng và gửi qua Zalo, Messenger.",
-          img: `${IMG}/dashboard/empty-invitations.webp`,
-          bg: "bg-white border border-line",
-          cta: "Quản lý khách",
-          href: "/register",
-          memberHref: "/dashboard/invitations",
-        },
-        {
-          title: "Video dạm ngõ",
-          description: "Video nền giấy đỏ vàng, sen hồng, đêm trăng có tên hai bạn, tải về chiếu trên TV.",
-          img: `${IMG}/dashboard/video-engagement.webp`,
-          bg: "bg-primary-soft",
-          cta: "Xem mẫu video",
-          href: "/video-dam-ngo",
-        },
-        {
-          title: "Màn hình LED",
-          description: "Tên cô dâu chú rể trên màn sân khấu với pháo hoa, tim bay và danh sách nhạc.",
-          img: `${IMG}/dashboard/led-screen.webp`,
-          bg: "bg-lavender/30",
-          cta: "Xem mẫu màn hình",
-          href: "/man-hinh-led-dam-cuoi",
-        },
-      ].map((card) => (
-        <div key={card.title} className={`flex items-center gap-4 overflow-hidden rounded-[28px] p-7 ${card.bg}`}>
-          <div className="min-w-0 flex-1">
-            <h3 className="m-0 text-[22px] font-semibold text-ink">{card.title}</h3>
-            <p className="mt-1.5 mb-5 text-sm leading-6 text-ink-2">{card.description}</p>
-            <MemberLink href={card.href} memberHref={card.memberHref ?? card.href} className={buttonClass()}>
-              {card.cta}
-            </MemberLink>
-          </div>
-          <Art src={card.img} size={132} className="hidden sm:block" />
-        </div>
-      ))}
-    </div>
-  </section>
-);
-
-/* ------------------------------------------------------------------ Tổ chức tiệc */
-
-const HOSTING = [
-  { img: `${IMG}/home/home-step-share.webp`, title: "Gửi theo cách của bạn", description: "Chia sẻ link qua Zalo, Messenger, tin nhắn hoặc mã QR chỉ trong vài giây." },
-  { img: `${IMG}/dashboard/empty-rsvp.webp`, title: "Biết ai sẽ đến", description: "Theo dõi xác nhận tham dự theo thời gian thực và số người đi cùng." },
-  { img: `${IMG}/home/home-organize.webp`, title: "Luôn ngăn nắp", description: "Khách mời, lời chúc, quà mừng và thống kê từng thiệp ở một nơi." },
-];
-
-export const HomeHosting: React.FC = () => (
-  <section className={`bg-white ${sectionY}`}>
-    <div className={container}>
-      <SectionTitle title="Tổ chức đám cưới còn nhiều việc hơn một tấm thiệp. Wedify lo phần đó." />
-      <div className="grid gap-8 md:grid-cols-3">
-        {HOSTING.map((item) => (
-          <div key={item.title} className="flex flex-col items-center text-center">
-            <Art src={item.img} size={140} />
-            <h3 className="mt-4 mb-0 text-lg font-semibold text-ink">{item.title}</h3>
-            <p className="mt-1.5 mb-0 max-w-xs text-sm leading-6 text-ink-3">{item.description}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
 );
 
 /* ------------------------------------------------------------------ Câu hỏi thường gặp */
@@ -265,7 +105,14 @@ export const HomeFaq: React.FC<{ items?: FaqItem[] }> = ({ items = FAQ }) => (
           </Link>
           .
         </p>
-        <Art src={`${IMG}/dashboard/empty-feedback.webp`} size={160} className="mt-6 hidden lg:block" />
+        <Image
+          src={`${IMG}/home/scene-faq.webp`}
+          alt=""
+          width={1200}
+          height={800}
+          unoptimized
+          className="mt-7 hidden h-auto w-full rounded-[28px] lg:block"
+        />
       </div>
       <FaqList items={items} />
     </div>
@@ -276,25 +123,26 @@ export const HomeFaq: React.FC<{ items?: FaqItem[] }> = ({ items = FAQ }) => (
 
 export const HomeCta: React.FC = () => (
   <section className="px-4 pb-16 lg:px-6 lg:pb-20">
-    <div className="relative mx-auto grid max-w-7xl items-center gap-6 overflow-hidden rounded-[32px] bg-gradient-to-br from-primary to-accent px-6 py-10 sm:px-10 md:grid-cols-[1fr_auto] lg:px-14 lg:py-14">
-      <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-      <div className="relative">
-        <h2 className="m-0 text-[28px] font-semibold leading-[1.2] text-white lg:text-[36px]">
+    <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-canvas lg:flex lg:min-h-[420px] lg:items-center">
+      <div className="px-6 pt-10 pb-2 sm:px-10 lg:w-[54%] lg:py-14 lg:pl-14">
+        <h2 className="m-0 text-balance text-[28px] font-semibold leading-[1.2] text-ink lg:text-[36px]">
           Sẵn sàng gửi lời mời đến những người thương?
         </h2>
-        <p className="mt-3 mb-0 max-w-xl text-[15px] leading-6 text-white/80">
-          Bắt đầu miễn phí — chỉ mất vài phút để có tấm thiệp đầu tiên.
+        <p className="mt-3 mb-0 max-w-xl text-[15px] leading-6 text-ink">
+          Bắt đầu miễn phí, chỉ mất vài phút để có tấm thiệp đầu tiên.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <ButtonLink href="/templates" variant="white" size="lg">
+          <ButtonLink href="/templates" variant="primary" size="lg">
             Chọn mẫu thiệp
           </ButtonLink>
-          <MemberLink href="/register" memberHref="/dashboard" memberLabel="Vào bảng điều khiển" className={buttonClass("ghost", "lg")}>
+          <MemberLink href="/register" memberHref="/dashboard" memberLabel="Vào bảng điều khiển" className={buttonClass("default", "lg")}>
             Đăng ký tài khoản
           </MemberLink>
         </div>
       </div>
-      <Art src={`${IMG}/home/home-cheers.webp`} size={220} className="relative mx-auto hidden md:block" />
+      <div className="relative -mt-2 h-72 max-lg:[mask-image:linear-gradient(to_bottom,transparent,black_35%)] sm:-mt-24 sm:h-96 sm:-z-10 lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+        <Image src={`${IMG}/home/scene-cta.webp`} alt="" fill unoptimized className="object-cover object-right" />
+      </div>
     </div>
   </section>
 );
