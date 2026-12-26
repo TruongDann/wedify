@@ -35,7 +35,7 @@ const TEMPLATES = [
 export const HomeTemplates: React.FC = () => (
   <section className={`bg-white ${sectionY}`}>
     <div className={container}>
-      <SectionTitle title="Chọn mẫu rồi thay tên hai bạn" description="Cả hai mẫu đều dùng được với tài khoản miễn phí, sửa được từng dòng chữ và từng tấm ảnh." />
+      <SectionTitle title="Chọn mẫu rồi thay tên hai bạn" description="Mẫu nào trong kho cũng dùng được với tài khoản miễn phí, sửa được từng dòng chữ và từng tấm ảnh." />
       <div className="grid gap-5 lg:grid-cols-2">
         {TEMPLATES.map(({ template, text, scene, front, back }) => (
           <article key={template.id} className="relative isolate h-[520px] overflow-hidden rounded-[28px] bg-canvas sm:h-[440px]">

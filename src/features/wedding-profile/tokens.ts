@@ -1,5 +1,6 @@
 import type { EditorElement, TextElement, WidgetElement } from "@/types/editor";
 import { mapDirectionsUrl } from "@/features/card/utils/widgetModel";
+import { lunarText } from "@/utils/lunarDate";
 import type { WeddingProfile } from "./profile";
 
 /**
@@ -31,10 +32,17 @@ const dateTokens = (value: string, prefix: string, suffix: string): Record<strin
     [`${prefix}${suffix}`]: date,
     [`giờ${suffix}`]: time,
     [`thứ${suffix}`]: d.weekday,
+    [`âm lịch${suffix}`]: lunarText(date) ?? "",
     ...(suffix === ""
       ? { ngày: pad(d.day), tháng: pad(d.month), năm: String(d.year) }
       : {}),
   };
+};
+
+/** Tên gọi (chữ cuối của họ tên) và chữ cái đầu của tên gọi, dùng cho chữ lồng: "Phan Đức Huy" → "Huy", "H". */
+const shortName = (role: string, name: string): Record<string, string> => {
+  const last = name.trim().split(/\s+/).at(-1) ?? "";
+  return { [`tên gọi ${role}`]: last, [`chữ cái ${role}`]: last.charAt(0).toLocaleUpperCase("vi") };
 };
 
 /** Giá trị cho mọi mã (khoá viết thường). Mã không có giá trị thì không có trong bảng. */
@@ -42,6 +50,8 @@ export const profileTokenValues = (profile: WeddingProfile): Record<string, stri
   const values: Record<string, string> = {
     "cô dâu": profile.brideName,
     "chú rể": profile.groomName,
+    ...shortName("cô dâu", profile.brideName),
+    ...shortName("chú rể", profile.groomName),
     "bố cô dâu": profile.brideFather,
     "mẹ cô dâu": profile.brideMother,
     "bố chú rể": profile.groomFather,
@@ -70,14 +80,14 @@ export const profileTokenValues = (profile: WeddingProfile): Record<string, stri
 
 /** Danh sách mã để hiện trong hộp "Hồ sơ cưới" (người dùng chép vào chữ). */
 export const PROFILE_TOKEN_GROUPS: { title: string; tokens: string[] }[] = [
-  { title: "Tên", tokens: ["cô dâu", "chú rể", "bố cô dâu", "mẹ cô dâu", "bố chú rể", "mẹ chú rể"] },
-  { title: "Ngày cưới", tokens: ["ngày cưới", "thứ", "giờ", "ngày", "tháng", "năm"] },
-  { title: "Các lễ (đổi số theo thứ tự lễ)", tokens: ["tên lễ 1", "giờ lễ 1", "ngày lễ 1", "thứ lễ 1", "địa điểm lễ 1", "địa chỉ lễ 1"] },
+  { title: "Tên", tokens: ["cô dâu", "chú rể", "bố cô dâu", "mẹ cô dâu", "bố chú rể", "mẹ chú rể", "tên gọi cô dâu", "tên gọi chú rể", "chữ cái cô dâu", "chữ cái chú rể"] },
+  { title: "Ngày cưới", tokens: ["ngày cưới", "thứ", "giờ", "ngày", "tháng", "năm", "âm lịch"] },
+  { title: "Các lễ (đổi số theo thứ tự lễ)", tokens: ["tên lễ 1", "giờ lễ 1", "ngày lễ 1", "thứ lễ 1", "âm lịch lễ 1", "địa điểm lễ 1", "địa chỉ lễ 1"] },
   { title: "Tài khoản mừng", tokens: ["stk cô dâu", "chủ tk cô dâu", "ngân hàng cô dâu", "stk chú rể", "chủ tk chú rể", "ngân hàng chú rể"] },
 ];
 
 const TOKEN_RE = /\{([^{}\n]{1,30})\}/g;
-const KNOWN_TOKEN = /^(cô dâu|chú rể|(bố|mẹ) (cô dâu|chú rể)|ngày cưới|thứ|ngày|tháng|năm|giờ|(tên|giờ|ngày|thứ|địa điểm|địa chỉ) lễ [1-6]|(stk|chủ tk|ngân hàng) (cô dâu|chú rể))$/;
+const KNOWN_TOKEN = /^(cô dâu|chú rể|(bố|mẹ|tên gọi|chữ cái) (cô dâu|chú rể)|ngày cưới|thứ|ngày|tháng|năm|giờ|âm lịch|(tên|giờ|ngày|thứ|âm lịch|địa điểm|địa chỉ) lễ [1-6]|(stk|chủ tk|ngân hàng) (cô dâu|chú rể))$/;
 
 const isUpper = (s: string) => s === s.toLocaleUpperCase("vi") && s !== s.toLocaleLowerCase("vi");
 

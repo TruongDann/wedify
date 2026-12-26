@@ -24,6 +24,7 @@ import WidgetElementComponent from "../elements/WidgetElement";
 import ToolElementComponent from "../elements/ToolElement";
 import { EditorElement, TextElement } from "@/types/editor";
 import BackgroundVideoShape from "@/features/editor/elements/BackgroundVideoShape";
+import { elementFonts } from "@/features/card/utils/elementFonts";
 import { loadGoogleFont } from "@/utils/fontLoader";
 import {
   useSnapLines,
@@ -233,11 +234,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
   // Tải font của mọi phần tử chữ (kể cả khi mở bản nháp / template), rồi cho Konva đo lại chữ:
   // Konva tính sẵn độ rộng từng dòng, nếu đo lúc font chưa tải thì chữ bị lệch khi font về.
   const fontKey = Array.from(
-    new Set(
-      elements.flatMap((el) =>
-        el.type === "text" || el.type === "widget" ? [el.fontFamily] : [],
-      ),
-    ),
+    new Set(elements.flatMap(elementFonts)),
   ).join("|");
   useEffect(() => {
     if (!fontKey) return;

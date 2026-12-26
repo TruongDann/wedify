@@ -88,10 +88,56 @@
   animation: wc-gate-press 0.28s ease-out both;
 }
 
+/* Màn mở phong thư: cả cảnh trôi nhẹ lên và mờ đi */
+.wc-letter {
+  position: absolute;
+  inset: 0;
+  transition-property: opacity, transform;
+  transition-timing-function: ease;
+}
+.wc-letter-open {
+  opacity: 0;
+  transform: translateY(-28px);
+}
+
+/* Phong bì chạm để mở trong thân thiệp: bồng bềnh, có bóng dưới chân; mở ra thì tim bay lên */
+@keyframes wc-envelope-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-9px); }
+}
+.wc-envelope-float {
+  animation: wc-envelope-float 1.9s ease-in-out infinite alternate;
+}
+@keyframes wc-envelope-shadow {
+  from { transform: scaleX(1); opacity: 0.5; }
+  to { transform: scaleX(0.86); opacity: 0.3; }
+}
+.wc-envelope-shadow {
+  animation: wc-envelope-shadow 1.9s ease-in-out infinite alternate;
+}
+@keyframes wc-envelope-heart {
+  0% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+.wc-envelope-heart {
+  opacity: 0;
+  animation: wc-envelope-heart 2.6s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wc-anim,
-  .wc-gate-hint {
+  .wc-gate-hint,
+  .wc-envelope-float,
+  .wc-envelope-shadow {
     animation: none !important;
+  }
+  .wc-letter-open {
+    transform: none;
+  }
+  .wc-envelope-heart {
+    display: none;
   }
 }
 

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { fillGuestName, useGuestName } from "@/features/card/utils/guestName";
 import type { Template } from "@/types/editor";
 
 const PublicCanvas = dynamic(() => import("./PublicCanvas"), { ssr: false });
@@ -27,6 +28,12 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
+  const guestName = useGuestName();
+  // Bản xem trước hiện "Quý khách" như trang thiệp thật, không để lộ mã {khách mời}
+  const elements = useMemo(
+    () => template?.elements.map((el) => (el.type === "text" ? { ...el, content: fillGuestName(el.content, guestName) } : el)) ?? [],
+    [template, guestName],
+  );
   // Vùng nhìn thấy cao bằng khung (prop height), nên chỉ cần lưu vị trí cuộn
   const [scrollTop, setScrollTop] = useState(0);
 
@@ -77,7 +84,7 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       >
         {template ? (
           <PublicCanvas
-            elements={template.elements}
+            elements={elements}
             canvasSettings={template.canvasSettings}
             displayWidth={width}
             scrollTop={scrollTop}

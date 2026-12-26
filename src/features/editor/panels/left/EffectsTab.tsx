@@ -18,6 +18,8 @@ import type {
 import { FALLING_KINDS } from "@/features/card/components/FallingEffectLayer";
 import { DEFAULT_INTRO, IntroOverlay, normalizeIntroStyle } from "@/features/card/components/IntroOverlay";
 import { GATE_INTROS } from "@/features/card/components/GateIntro";
+import { LETTER_INTROS, LetterScene, isLetterIntro } from "@/features/card/components/LetterIntro";
+import { COUPLE_TITLE, letterCover, letterTitle } from "@/features/card/utils/letterCover";
 import { PropertyRow } from "@/features/editor/shared";
 import { EffectArt, SectionTitle, Tile } from "./ui";
 
@@ -118,6 +120,8 @@ export const EffectsTab: React.FC = () => {
   const intro = canvasSettings.intro ?? null;
   // Thiệp cũ còn lưu "envelope"/"curtain": đánh dấu đúng ô ảnh đang được dùng thay thế
   const introStyle = normalizeIntroStyle(intro?.style);
+  const cover = letterCover(elements);
+  const coupleTitle = letterTitle(COUPLE_TITLE, cover);
 
   const setFalling = (patch: Partial<FallingEffect> | null) =>
     setCanvasSettings({
@@ -246,13 +250,26 @@ export const EffectsTab: React.FC = () => {
                 <EffectArt name="none" />
                 Không
               </Tile>
+              {LETTER_INTROS.map((letter) => (
+                <Tile
+                  key={letter.style}
+                  title={letter.label}
+                  selected={Boolean(intro) && introStyle === letter.style}
+                  className="p-0.5"
+                  onClick={() => setIntro({ style: letter.style, title: COUPLE_TITLE, subtitle: "Thiệp mời", buttonText: "Nhấp để mở" })}
+                >
+                  <span className="relative block aspect-9/16 w-full overflow-hidden rounded-lg bg-white">
+                    <LetterScene style={letter.style} title={coupleTitle} photo={cover.photo} />
+                  </span>
+                </Tile>
+              ))}
               {GATE_INTROS.map((gate) => (
                 <Tile
                   key={gate.style}
                   title={gate.label}
                   selected={Boolean(intro) && introStyle === gate.style}
                   className="p-0.5"
-                  onClick={() => setIntro({ style: gate.style })}
+                  onClick={() => setIntro({ style: gate.style, ...(isLetterIntro(intro?.style) && { buttonText: DEFAULT_INTRO.buttonText }) })}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={gate.image} alt={gate.label} className="block aspect-9/16 w-full rounded-lg object-cover" />
@@ -261,9 +278,20 @@ export const EffectsTab: React.FC = () => {
             </div>
             {intro && (
               <>
-                <PropertyRow label="Nút">
+                <PropertyRow label={isLetterIntro(introStyle) ? "Dòng trên" : "Nút"}>
                   <Input value={intro.buttonText} onChange={(e) => setIntro({ buttonText: e.target.value })} />
                 </PropertyRow>
+                {isLetterIntro(introStyle) && (
+                  <>
+                    <PropertyRow label="Dòng dưới">
+                      <Input value={intro.subtitle} onChange={(e) => setIntro({ subtitle: e.target.value })} />
+                    </PropertyRow>
+                    <PropertyRow label="Tên">
+                      <Input value={letterTitle(intro.title, cover)} onChange={(e) => setIntro({ title: e.target.value })} />
+                    </PropertyRow>
+                    <p className="text-xs text-ink-3">Ảnh trên phong thư là ảnh cưới đầu tiên trong thiệp, đổi ảnh đó thì phong thư đổi theo.</p>
+                  </>
+                )}
                 <Modal
                   open={previewIntro}
                   onCancel={() => setPreviewIntro(false)}
@@ -274,7 +302,7 @@ export const EffectsTab: React.FC = () => {
                 >
                   <div style={{ position: "relative", height: 640, marginTop: 28, overflow: "hidden", borderRadius: 8, background: "#fff" }}>
                     <div className="flex items-center justify-center h-full text-gray-400 text-sm">Thiệp hiện ra ở đây</div>
-                    <IntroOverlay intro={intro} preview />
+                    <IntroOverlay intro={intro} elements={elements} preview />
                   </div>
                 </Modal>
               </>

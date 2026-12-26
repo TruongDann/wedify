@@ -919,6 +919,7 @@ export default function PublicInvitationPage() {
         // Thiệp đã cấu hình màn hình mở đầu (phong bì / rèm) trong editor: dùng đúng cấu hình đó
         <IntroOverlay
           intro={canvasSettings.intro}
+          elements={elements}
           onDone={() => {
             handleCoverOpen();
             setCoverOpen(true);

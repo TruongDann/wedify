@@ -1,20 +1,23 @@
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { templateDetailHref } from "@/features/templates/catalog";
 import { container } from "./HomeSections";
 
 const HERO_POINTS = ["Miễn phí để bắt đầu", "Khách không cần cài ứng dụng", "Gửi rồi vẫn sửa được"];
 
 /**
- * Bảy bìa thiệp minh hoạ phong cách (ảnh tạo bằng AI, tên hai bạn là tên mẫu), chưa phải mẫu trong kho nên không gắn link.
+ * Bảy bìa thiệp. Ba tấm giữa có `template` là ảnh chụp mẫu trong kho, bấm vào mở trang mẫu; bốn tấm ngoài chỉ minh hoạ
+ * phong cách (ảnh tạo bằng AI) nên không gắn link.
  * Tấm giữa cao nhất, hai bên thấp và nghiêng dần.
  */
-const FAN = [
+const FAN: { image: string; className: string; template?: { id: string; name: string } }[] = [
   { image: "lotus", className: "mt-24 -rotate-6 lg:mt-28" },
   { image: "papercut", className: "mt-14 -rotate-4 lg:mt-16" },
-  { image: "pressed", className: "mt-6 -rotate-2 lg:mt-7" },
-  { image: "photo", className: "" },
-  { image: "velvet", className: "mt-6 rotate-2 lg:mt-7" },
+  { image: "calla-letter", className: "mt-6 -rotate-2 lg:mt-7", template: { id: "calla-letter", name: "Thư hoa calla" } },
+  { image: "green-meadow", className: "", template: { id: "green-meadow", name: "Đồng cỏ xanh" } },
+  { image: "daisy-envelope", className: "mt-6 rotate-2 lg:mt-7", template: { id: "daisy-envelope", name: "Phong bì hoa cúc" } },
   { image: "wisteria", className: "mt-14 rotate-4 lg:mt-16" },
   { image: "toile", className: "mt-24 rotate-6 lg:mt-28" },
 ];
@@ -52,17 +55,13 @@ export const HomeHero: React.FC = () => (
     </div>
 
     {/* Tràn hai mép màn hình và cắt ở đáy như xấp thiệp đang rút lên */}
-    <div
-      role="img"
-      aria-label="Bìa thiệp cưới online theo nhiều phong cách: ảnh cưới, hoa ép khô, giấy cắt lớp, nhung đỏ mận, cổng hoa tử đằng, hoa sen"
-      className="mt-9 flex h-[296px] items-start justify-center gap-3 lg:mt-10 lg:h-[412px] lg:gap-5"
-    >
-      {FAN.map(({ image, className }, index) => (
-        <div
-          key={image}
-          style={{ animationDelay: `${Math.abs(index - 3) * 70}ms` }}
-          className={`home-card-rise w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 lg:w-[218px] lg:rounded-[20px] ${className}`}
-        >
+    <div className="mt-9 flex h-[296px] items-start justify-center gap-3 lg:mt-10 lg:h-[412px] lg:gap-5">
+      {FAN.map(({ image, className, template }, index) => {
+        const card = {
+          style: { animationDelay: `${Math.abs(index - 3) * 70}ms` },
+          className: `home-card-rise block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 lg:w-[218px] lg:rounded-[20px] ${className}`,
+        };
+        const picture = (
           <Image
             src={`/assets/images/home/hero-card-${image}.webp`}
             alt=""
@@ -73,8 +72,23 @@ export const HomeHero: React.FC = () => (
             loading="eager"
             className="block h-auto w-full"
           />
-        </div>
-      ))}
+        );
+        return template ? (
+          <Link
+            key={image}
+            href={templateDetailHref(template.id)}
+            aria-label={`Xem mẫu ${template.name}`}
+            {...card}
+            className={`${card.className} focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary`}
+          >
+            {picture}
+          </Link>
+        ) : (
+          <div key={image} aria-hidden {...card}>
+            {picture}
+          </div>
+        );
+      })}
     </div>
   </section>
 );

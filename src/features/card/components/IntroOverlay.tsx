@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
-import type { IntroSettings, IntroStyle } from "@/types/editor";
+import type { EditorElement, IntroSettings, IntroStyle } from "@/types/editor";
+import { letterCover } from "../utils/letterCover";
 import { GateIntro, isGateIntro } from "./GateIntro";
+import { LetterIntro, isLetterIntro } from "./LetterIntro";
 
 export const DEFAULT_INTRO: IntroSettings = {
   style: "gate-ivory",
@@ -20,13 +22,24 @@ const LEGACY_STYLE: Partial<Record<IntroStyle, IntroStyle>> = {
 };
 
 export const normalizeIntroStyle = (style?: IntroStyle | null): IntroStyle =>
-  style && isGateIntro(style) ? style : (style && LEGACY_STYLE[style]) || DEFAULT_INTRO.style;
+  style && (isGateIntro(style) || isLetterIntro(style)) ? style : (style && LEGACY_STYLE[style]) || DEFAULT_INTRO.style;
 
 /**
- * Màn chào khách trước khi vào thiệp: khách chạm thì hai cánh (ảnh) mở ra.
+ * Màn chào khách trước khi vào thiệp: khách chạm thì hai cánh (ảnh) mở ra, hoặc phong thư mờ đi.
  * Lần chạm này cũng là "tương tác đầu tiên" nên nhạc nền bắt đầu phát luôn.
- * `preview` = hiển thị trong khung nhỏ của editor (không khoá cuộn trang).
+ * `elements` = nội dung thiệp, để màn phong thư lấy ảnh và tên. `preview` = hiển thị trong khung nhỏ của editor
+ * (không khoá cuộn trang).
  */
-export const IntroOverlay: React.FC<{ intro: IntroSettings; preview?: boolean; onDone?: () => void }> = ({ intro, ...rest }) => (
-  <GateIntro intro={{ ...intro, style: normalizeIntroStyle(intro.style) }} {...rest} />
-);
+export const IntroOverlay: React.FC<{
+  intro: IntroSettings;
+  elements: EditorElement[];
+  preview?: boolean;
+  onDone?: () => void;
+}> = ({ intro, elements, ...rest }) => {
+  const settings = { ...intro, style: normalizeIntroStyle(intro.style) };
+  return isLetterIntro(settings.style) ? (
+    <LetterIntro intro={settings} cover={letterCover(elements)} {...rest} />
+  ) : (
+    <GateIntro intro={settings} {...rest} />
+  );
+};
