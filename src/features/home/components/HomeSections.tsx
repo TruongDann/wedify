@@ -141,7 +141,7 @@ export const HomeCta: React.FC = () => (
         </div>
       </div>
       <div className="relative -mt-2 h-72 max-lg:[mask-image:linear-gradient(to_bottom,transparent,black_35%)] sm:-mt-24 sm:h-96 sm:-z-10 lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
-        <Image src={`${IMG}/home/scene-cta.webp`} alt="" fill unoptimized className="object-cover object-right" />
+        <Image src={`${IMG}/home/scene-closing.webp`} alt="" fill unoptimized className="object-cover object-right" />
       </div>
     </div>
   </section>
