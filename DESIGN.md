@@ -17,7 +17,8 @@ Khu dashboard người dùng (`/dashboard/**`) có thêm hướng dẫn riêng �
 Quy tắc:
 - Chỉ dùng **class token** (`text-ink`, `border-line`, `bg-surface-muted`…). Không viết hex tay, không dùng thang màu mặc định của Tailwind (`slate-*`, `gray-*`, `blue-*`…) cho giao diện ứng dụng.
 - Cần màu mới → thêm token vào **cả** `@theme` lẫn `appTheme` (nếu antd cần), rồi cập nhật bảng dưới.
-- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`). Ngoại lệ hiện có: khu admin (mục 10).
+- Không bọc thêm `ConfigProvider theme=…` ở trang con (trừ `locale`): theme nằm ở `AntdProvider`, đặt trong layout của từng khu có dùng antd. Thêm khu mới dùng antd thì thêm `AntdProvider` vào layout của khu đó.
+- Trang công khai (trang chủ, blog, hướng dẫn, pháp lý, bảng giá, giới thiệu video và LED, 404) **không dùng antd** để tải nhanh. Dùng `src/components/ui/`: `ButtonLink` / `buttonClass`, `FaqList`, `Dialog`, `SiteLink` (thay `next/link` khi dẫn tới editor, dashboard, kho mẫu, đăng nhập).
 
 ## 2. Màu
 
@@ -30,6 +31,7 @@ Chủ đạo xanh tím, phối lavender, nền trắng.
 | `accent` | `#5865F2` | Hover nút chính; điểm cuối gradient (`from-primary to-accent`) cho nút đặc biệt (vd. "Xóa nền (AI)") |
 | `primary-soft` | `#EFEBFF` | Nền mục đang chọn (chip, ô biểu tượng), hover tiêu đề section |
 | `lavender` | `#C4B5FD` | Điểm nhấn trang trí, thanh cuộn |
+| `azure` / `azure-soft` | `#8DAAD6` / `#DCE6F4` | Nền xanh trời của hero trang chủ (chuyển xuống `surface-subtle`) |
 | `link` | `#4F5BEF` | Chữ dạng link, icon/nhãn đang chọn |
 | `ink` | `#1F2040` | Chữ chính, tiêu đề, icon mặc định |
 | `ink-2` | `#4A4C6A` | Chữ phụ đậm, tiêu đề mục nhỏ (`SectionTitle`) |
@@ -47,7 +49,7 @@ Màu trạng thái (thành công / cảnh báo / lỗi): dùng của antd (`mess
 
 ## 3. Chữ
 
-- Font giao diện: **SN Pro** (`--font-ui`, đã gán cho `body` và antd), nạp từ gói `@fontsource-variable/sn-pro` trong `src/app/layout.tsx`. Không đặt `font-family` riêng cho UI.
+- Font giao diện: **SN Pro** (`--font-ui`, đã gán cho `body` và antd), khai báo trong `globals.css`, file ở `public/assets/fonts/sn-pro`. Không đặt `font-family` riêng cho UI.
 - Các font khác trong `globals.css` (Dancing Script, Playfair, Montserrat…) chỉ dành cho **nội dung thiệp**.
 
 | Vai trò | Class | Ví dụ |
@@ -99,6 +101,10 @@ Khoảng cách: lề trong panel `px-4`; khoảng giữa các khối `gap-2` / `
 Dùng lại cái có sẵn trước khi tự viết.
 
 **Ant Design** (đã theme sẵn): `Button`, `Input`, `Select`, `Slider`, `Switch`, `Segmented`, `Tooltip`, `Dropdown`, `Modal`, `ColorPicker`, `InputNumber`.
+
+Popup của antd dùng `src/vendor/rc-portal.tsx` thay cho `@rc-component/portal` (alias trong `next.config.ts`): bản gốc vẽ lại
+không dứt khi kéo thanh trượt và làm sập trang. Đặt `<App>` ngoài trang sửa, không đặt trong component vẽ lại theo từng lần chỉnh.
+
 - Nút chính: `<Button type="primary">`; nút phụ: `<Button>`; nút chữ: `type="text"`. Cao mặc định 36px (`controlHeight`).
 - Thông báo: `const { message } = App.useApp()` (trang nằm trong `<App>`), hoặc `message.useMessage()` + `contextHolder` ở trang chưa có `<App>`. Không dùng `window.alert`.
 
@@ -148,7 +154,6 @@ Khi sửa các chỗ này thì chuyển sang token; không nhân rộng thêm.
 
 | Chỗ | Lệch thế nào |
 |---|---|
-| `src/features/admin/**`, `src/app/admin` | Theme riêng màu hồng `#f25f7c`, font Inter — khu quản trị nội bộ, **giữ tách biệt** cho tới khi có quyết định khác |
 | `src/app/dashboard/invitations/[id]/guests`, `features/dashboard/components/InvitationActivityDrawer.tsx` | Dùng `slate-*`, `emerald-*`, `cyan-*`, `amber-*` thay vì token (các trang dashboard khác đã chuyển sang token) |
 | `src/app/login`, `register`, `page.tsx`, `create`, `features/invitation` | Còn màu Tailwind mặc định |
 | `src/features/editor/shared/EmptyState.tsx` | `text-gray-400` → nên là `text-ink-4`/`text-ink-3` |

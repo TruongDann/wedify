@@ -117,7 +117,7 @@ export default function RsvpPage() {
       />
 
       {loading ? (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {[0, 1].map((i) => (
             <div key={i} className="rounded-2xl border border-line bg-white p-4">
               <Skeleton active avatar paragraph={{ rows: 1 }} />
@@ -144,11 +144,11 @@ export default function RsvpPage() {
           />
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {visible.map(({ invitation, data: stats }) => (
             <Link
               key={invitation.id}
-              href={`/dashboard/invitations/${invitation.id}/guests`}
+              href={`/dashboard/invitations/${invitation.id}?tab=guests`}
               className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-line-strong sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -170,7 +170,7 @@ export default function RsvpPage() {
                 ].map((cell) => (
                   <div key={cell.label}>
                     <div className="text-lg font-semibold text-ink tabular-nums">{formatNumber(cell.value)}</div>
-                    <div className="text-[11.5px] text-ink-3">{cell.label}</div>
+                    <div className="text-xs text-ink-3">{cell.label}</div>
                   </div>
                 ))}
               </div>

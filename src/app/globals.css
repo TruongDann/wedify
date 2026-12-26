@@ -1,6 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Quicksand:wght@300;400;500;600;700&family=SN+Pro:wght@400;500;600;700&display=swap');
-
 @import "tailwindcss";
+
+/*
+ * Font giao diện SN Pro (OFL). Khai báo sau được ưu tiên: `vietnamese` đứng sau `latin-ext` để trang tiếng Việt
+ * chỉ tải hai file latin + vietnamese. Không preload: trên mạng chậm, preload giành băng thông của CSS nên trang hiện trễ hơn.
+ */
+@font-face {
+  font-family: 'SN Pro Variable';
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/assets/fonts/sn-pro/latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'SN Pro Variable';
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/assets/fonts/sn-pro/vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+@font-face {
+  font-family: 'SN Pro Variable';
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/assets/fonts/sn-pro/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* Font tạm lúc SN Pro chưa tải xong, chỉnh cho cùng bề rộng để chữ không xuống dòng lại */
+@font-face {
+  font-family: 'SN Pro Fallback';
+  src: local('Arial'), local('Roboto');
+  size-adjust: 96.07%;
+  ascent-override: 102.53%;
+  descent-override: 32.79%;
+  line-gap-override: 0%;
+}
 
 /* Design tokens — xanh tím chủ đạo, lavender phối, nền trắng */
 @theme {
@@ -9,6 +45,8 @@
   --color-primary-soft: #EFEBFF;
   --color-accent: #5865F2;
   --color-lavender: #C4B5FD;
+  --color-azure: #8DAAD6;
+  --color-azure-soft: #DCE6F4;
   --color-renderer-gray: #e8e8e8;
 
   --color-ink: #1F2040;
@@ -23,7 +61,7 @@
   --color-canvas: #ECE8FA;
   --color-link: #4F5BEF;
 
-  --font-ui: 'SN Pro Variable', 'SN Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'SN Pro Variable', 'SN Pro Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --width-sidebar: 85px;
 
@@ -191,12 +229,33 @@ body {
   }
 }
 
+/* Hộp thoại (components/ui/Dialog) đang mở thì trang phía sau không cuộn */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 .editor-fade-in {
   animation: editorFadeIn 0.2s var(--ease-smooth) both;
 }
 
+/*
+ * `backwards` (không phải `both`): chạy xong thì bỏ hẳn transform. Giữ lại transform ở khung trang sẽ biến nó
+ * thành khung chứa của mọi phần tử `position: fixed` bên trong (thanh tab đáy, bảng trượt của editor trên điện thoại).
+ */
 .page-enter {
-  animation: editorFadeIn 0.3s var(--ease-smooth) both;
+  animation: editorFadeIn 0.3s var(--ease-smooth) backwards;
+}
+
+/* Dashboard trên điện thoại: nút antd cỡ nhỏ (27px) quá thấp để bấm bằng ngón tay, nâng lên 32px */
+@media (max-width: 767.98px) {
+  .dashboard-main .ant-btn-sm {
+    height: 32px;
+    padding-inline: 12px;
+  }
+  .dashboard-main .ant-btn-sm.ant-btn-icon-only {
+    width: 32px;
+    padding-inline: 0;
+  }
 }
 
 /*
@@ -223,8 +282,85 @@ button:not(:disabled):active,
   animation: homeFloat 6s ease-in-out infinite;
 }
 
+/* Trang chủ: hàng thiệp ở màn đầu trượt lên khi mở trang (không làm mờ để ảnh hiện ngay) */
+@keyframes homeCardRise {
+  from {
+    transform: translateY(72px);
+  }
+}
+
+.home-card-rise {
+  animation: homeCardRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/*
+ * Trang chủ: hiệu ứng "clay" phồng bóng theo logo (phong bì 3D xanh chàm, tim lavender).
+ * - .home-clay-btn: nút chính phồng, có vệt sáng trên và bóng đổ màu chủ đạo
+ * - .home-glass: viên kính mờ nổi (header)
+ */
+.home-clay-btn {
+  background-image: linear-gradient(180deg, var(--color-accent) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.4),
+    inset 0 -3px 4px rgb(31 32 64 / 0.22),
+    0 10px 20px -10px rgb(79 91 239 / 0.85);
+  transition:
+    box-shadow 200ms var(--ease-smooth),
+    filter 200ms var(--ease-smooth);
+}
+.home-clay-btn:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.45),
+    inset 0 -3px 4px rgb(31 32 64 / 0.22),
+    0 14px 26px -10px rgb(79 91 239 / 0.9);
+}
+
+.home-clay-soft {
+  background-image: linear-gradient(180deg, white 0%, var(--color-surface-muted) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -2px 3px rgb(79 91 239 / 0.1),
+    0 6px 14px -8px rgb(31 32 64 / 0.25);
+}
+
+.home-glass {
+  /* Thu gọn mượt: chiều rộng, nền và bóng chuyển cùng nhịp */
+  transition:
+    max-width 700ms var(--ease-smooth),
+    background-color 500ms var(--ease-smooth),
+    box-shadow 500ms var(--ease-smooth);
+  will-change: max-width;
+  /* Độ mờ kính đặt bằng class Tailwind (backdrop-blur-xl backdrop-saturate-150) ở HomeHeader */
+  background-color: rgb(255 255 255 / 0.72);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(79 91 239 / 0.08),
+    0 12px 32px -18px rgb(31 32 64 / 0.35);
+}
+.home-glass[data-scrolled="true"] {
+  background-color: rgb(255 255 255 / 0.86);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(79 91 239 / 0.1),
+    0 18px 40px -18px rgb(79 91 239 / 0.45);
+}
+
+
+/* Trang bảng giá: thẻ gói nổi bật — khối chàm phồng bóng như logo, có quầng sáng màu chủ đạo */
+.pricing-featured {
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.18) 0%, transparent 60%),
+    linear-gradient(165deg, var(--color-accent) 0%, var(--color-primary) 45%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.35),
+    inset 0 -4px 8px rgb(31 32 64 / 0.25),
+    0 30px 60px -28px rgb(79 91 239 / 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-float,
+  .home-card-rise,
   .editor-stage-in,
   .editor-fade-in,
   .page-enter {
@@ -234,6 +370,22 @@ button:not(:disabled):active,
   [role="button"]:active {
     scale: none;
   }
+}
+
+/* CopyGuard: giữ lâu trên điện thoại không hiện "Lưu ảnh", không kéo ảnh ra ngoài được (trừ mã QR) */
+.copy-guard :is(img, canvas, video, [data-card]):not([alt*="QR"], [data-allow-copy]) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Chữ mờ phủ lên bản xem trước mẫu thiệp, để ảnh chụp màn hình vẫn mang tên Wedify.
+   Chữ đen viền trắng để thấy được trên cả nền sáng lẫn nền tối */
+.template-watermark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cg font-family='sans-serif' font-size='20' font-weight='600' letter-spacing='1'%3E%3Ctext x='15' y='71' fill='white' fill-opacity='0.2' transform='rotate(-24 14 70)'%3Ewedify%3C/text%3E%3Ctext x='14' y='70' fill='black' fill-opacity='0.1' transform='rotate(-24 14 70)'%3Ewedify%3C/text%3E%3Ctext x='125' y='161' fill='white' fill-opacity='0.2' transform='rotate(-24 124 160)'%3Ewedify%3C/text%3E%3Ctext x='124' y='160' fill='black' fill-opacity='0.1' transform='rotate(-24 124 160)'%3Ewedify%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* Custom components that need specific styling */

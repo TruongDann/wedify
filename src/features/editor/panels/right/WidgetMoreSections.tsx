@@ -23,6 +23,7 @@ import {
   youtubeId,
 } from "@/features/card/utils/widgetModel";
 import { PropertyRow, SectionHeader } from "@/features/editor/shared";
+import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
 
 interface SectionProps {
@@ -99,12 +100,14 @@ export const WidgetMediaSection: React.FC<SectionProps> = ({
 }) => {
   const media = widgetMedia(element);
   const [url, setUrl] = React.useState("");
+  const fitsQuota = useImageQuotaGuard();
   const set = (patch: Partial<MediaSettings>) => onUpdate({ media: { ...media, ...patch } });
   const badLink = !!media.videoUrl && !youtubeId(media.videoUrl);
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     const added = await Promise.all(Array.from(files).map(readImage));
+    if (!fitsQuota((content) => [content, added])) return;
     set({ images: [...media.images, ...added] });
   };
 

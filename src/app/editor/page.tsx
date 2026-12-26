@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ConfigProvider, Spin, App } from "antd";
 import viVN from "antd/locale/vi_VN";
@@ -17,12 +17,22 @@ import {
   CanvasRulers,
   CanvasSideToolbar,
   ZoomControl,
+  bottomButton,
   type TabKey,
 } from "@/features/editor/components";
-import { useDraftAutosave } from "@/features/editor/hooks/useDraftAutosave";
+import { SlidersHorizontal } from "lucide-react";
+import { useDraftAutosave, type SavedContent } from "@/features/editor/hooks/useDraftAutosave";
+import { OpenCardOverlay } from "@/features/editor/components/OpenCardOverlay";
+import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
+import { loadImageQuota, useImageQuotaGuard, useLoadImageQuota } from "@/features/editor/hooks/useImageQuota";
+import { useIsClient } from "@/hooks/useIsClient";
+import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
+import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats";
 import { userAuth } from "@/lib/auth";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import ElementToolbar from "@/features/editor/components/ElementToolbar";
+import type { EditorElement, InvitationProfile } from "@/types/editor";
 
 /** Khóa localStorage nhớ thước kẻ / lưới */
 const VIEW_OPTIONS_KEY = "wedify:editor-view";
@@ -36,6 +46,9 @@ const EditorCanvas = dynamic(() => import("@/features/editor/components/EditorCa
     </div>
   ),
 });
+
+/** id thiệp đã lưu trên URL (/editor?id=...) */
+const readSavedInvitationId = () => new URLSearchParams(window.location.search).get("id") || null;
 
 const EditorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("text");
@@ -54,8 +67,28 @@ const EditorPage: React.FC = () => {
     setCanvasSettings,
     viewOptions,
     setViewOption,
+    selectedElementId,
   } = useEditorStore();
   const canvasScrollRef = useRef<HTMLDivElement>(null);
+  const canvasFrameRef = useRef<HTMLDivElement>(null);
+  /** Cuộn khung canvas để phần tử nằm giữa vùng nhìn. */
+  const scrollToElement = useCallback(
+    (el: EditorElement) => {
+      const scroller = canvasScrollRef.current;
+      const frame = canvasFrameRef.current;
+      if (!scroller || !frame) return;
+      const box = scroller.getBoundingClientRect();
+      const origin = frame.getBoundingClientRect();
+      const cx = origin.left - box.left + scroller.scrollLeft + (el.position.x + el.size.width / 2) * canvasZoom;
+      const cy = origin.top - box.top + scroller.scrollTop + (el.position.y + el.size.height / 2) * canvasZoom;
+      scroller.scrollTo({
+        left: Math.max(0, cx - scroller.clientWidth / 2),
+        top: Math.max(0, cy - scroller.clientHeight / 2),
+        behavior: "smooth",
+      });
+    },
+    [canvasZoom],
+  );
 
   // Nhớ lựa chọn thước kẻ / lưới theo trình duyệt (chỉ là tiện ích hiển thị, không thuộc thiệp)
   useEffect(() => {
@@ -84,44 +117,124 @@ const EditorPage: React.FC = () => {
     });
   }, [setViewOption]);
 
-  const { status: saveStatus, flush } = useDraftAutosave();
-
-  const changeCanvasZoom = (delta: number) => {
-    setCanvasZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)));
-  };
-
   // Lưu / xuất bản lên tài khoản (API)
   const [publishOpen, setPublishOpen] = useState(false);
   const [invitationId, setInvitationId] = useState<string | null>(null);
-  const [existingProfile, setExistingProfile] = useState<Record<string, any> | null>(null);
+  const [existingProfile, setExistingProfile] = useState<InvitationProfile | null>(null);
   const [existingEventDate, setExistingEventDate] = useState<string | undefined>();
 
-  // Mở thiệp đã lưu: /editor?id=...
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("id");
-    if (!id || !userAuth.getAccess()) return;
+  // Thiệp đã lưu đang mở qua /editor?id=...; undefined = chưa đọc URL (lần render trước khi hydrate)
+  const isClient = useIsClient();
+  const [openedId, setOpenedId] = useState<string | null | undefined>(undefined);
+  if (isClient && openedId === undefined) {
+    const id = readSavedInvitationId();
+    setOpenedId(id);
     setInvitationId(id);
-    userAuth
-      .apiFetch<{ title?: string; eventDate?: string; profileJson?: Record<string, any>; contentJson?: { elements?: any[]; canvasSettings?: any } }>(`/invitations/${id}`)
-      .then((invitation) => {
-        if (invitation.title) setCardTitle(invitation.title);
-        if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
-        setExistingProfile(invitation.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : null);
-        const content = invitation.contentJson;
-        if (Array.isArray(content?.elements) && content.elements.length > 0) {
-          useEditorStore.setState({
-            elements: content.elements,
-            canvasSettings: { ...useEditorStore.getState().canvasSettings, ...content.canvasSettings, isMusicPlaying: false },
-            selectedElementId: null,
-            selectedElementIds: [],
-            history: [],
-            historyIndex: -1,
-          });
-          useEditorStore.getState().saveHistory();
-        }
-      })
-      .catch(() => undefined);
+  }
+  useLoadImageQuota(invitationId);
+  const fetchCard = useCallback(async (id: string) => {
+    const invitation = await userAuth.apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: SavedContent }>(
+      `/invitations/${encodeURIComponent(id)}`,
+    );
+    if (invitation.title) setCardTitle(invitation.title);
+    if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
+    setExistingProfile(invitation.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : null);
+    return invitation.contentJson;
   }, []);
+  const { status: saveStatus, flush, openError, retry, markSaved } = useDraftAutosave(openedId, fetchCard);
+  const openingCard = Boolean(openedId) && saveStatus === "loading";
+  const fitsImageQuota = useImageQuotaGuard();
+
+  // Người dùng đã tự thu phóng thì thôi tự canh vừa khung
+  const userZoomedRef = useRef(false);
+  const changeCanvasZoom = (delta: number) => {
+    userZoomedRef.current = true;
+    setCanvasZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)));
+  };
+  const resetCanvasZoom = () => {
+    userZoomedRef.current = true;
+    setCanvasZoom(1);
+  };
+
+  // Xem trước có mức thu phóng riêng: 100% = khung điện thoại vừa khít chiều cao vùng xem,
+  // không phụ thuộc mức thu phóng của khung thiết kế (vốn canh theo bề ngang thiệp)
+  const [previewZoom, setPreviewZoom] = useState(1);
+  const changePreviewZoom = (delta: number) =>
+    setPreviewZoom((zoom) => Math.min(2, Math.max(0.25, Math.round((zoom + delta) * 100) / 100)));
+
+  // Màn hình nhỏ: 2 panel thành lớp phủ (tablet) hoặc bảng trượt từ dưới lên (điện thoại)
+  const isCompact = useMediaQuery(COMPACT_QUERY);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
+  // Đổi cỡ màn hình (và lần đầu sau khi hydrate): desktop mở sẵn panel trái, màn nhỏ để trống cho canvas
+  const [layoutApplied, setLayoutApplied] = useState<boolean | null>(null);
+  if (layoutApplied !== isCompact) {
+    setLayoutApplied(isCompact);
+    setIsLeftPanelOpen(!isCompact);
+    setIsRightPanelOpen(false);
+  }
+
+  /** Bấm một tab công cụ. Màn nhỏ: bấm lại tab đang mở thì đóng, và chỉ mở một panel một lúc. */
+  const handleTabChange = (tab: TabKey) => {
+    if (!isCompact) {
+      setActiveTab(tab);
+      return;
+    }
+    const closing = isLeftPanelOpen && tab === activeTab;
+    setActiveTab(tab);
+    setIsLeftPanelOpen(!closing);
+    if (!closing) setIsRightPanelOpen(false);
+  };
+  const toggleRightPanel = () => {
+    setIsRightPanelOpen((open) => !open);
+    setIsLeftPanelOpen(false);
+  };
+
+  // Điện thoại: thêm phần tử từ bảng công cụ thì đóng bảng để thấy ngay phần tử vừa thêm
+  const elementCount = elements.length;
+  const [prevElementCount, setPrevElementCount] = useState(elementCount);
+  if (prevElementCount !== elementCount) {
+    setPrevElementCount(elementCount);
+    if (isMobile && elementCount > prevElementCount && activeTab !== "layers") setIsLeftPanelOpen(false);
+  }
+
+  // Canh thiệp vừa bề ngang vùng làm việc (không phóng quá 100%) cho tới khi người dùng tự thu phóng
+  const canvasWidth = canvasSettings.width;
+  // Điện thoại không có nút bật/tắt thước kẻ nên luôn ẩn
+  const rulersOn = viewOptions.rulers && !isMobile;
+  // Tablet: chừa 2 bên cho thanh công cụ nổi bên phải để không che mép thiệp (thiệp luôn nằm giữa)
+  const toolbarReserve = isCompact && !isMobile ? 112 : 0;
+  useEffect(() => {
+    const scroller = canvasScrollRef.current;
+    if (!scroller) return;
+    const fit = () => {
+      if (userZoomedRef.current) return;
+      const style = getComputedStyle(scroller);
+      const available =
+        scroller.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - toolbarReserve;
+      if (available <= 0) return;
+      setCanvasZoom(Math.min(1, Math.max(0.25, Math.floor((available / canvasWidth) * 100) / 100)));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [canvasWidth, rulersOn, toolbarReserve]);
+
+  // Mở editor từ thư viện mẫu: /editor?template=... — nạp sau khi bản nháp đã khôi phục để không bị ghi đè,
+  // rồi bỏ tham số khỏi URL để tải lại trang không nạp mẫu lần nữa.
+  useEffect(() => {
+    if (saveStatus === "loading") return;
+    const params = new URLSearchParams(window.location.search);
+    const template = getEditorTemplate(params.get("template"));
+    if (!template || params.get("id")) return;
+    useEditorStore
+      .getState()
+      .loadTemplate(template.elements.map(withTemplateDefaults), { ...template.canvasSettings, isMusicPlaying: false });
+    void recordTemplateStat(template.id, "use");
+    params.delete("template");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [saveStatus]);
 
   // Chế độ xem trước: ẩn 2 panel, thay khung thiết kế bằng thiệp chạy thật (trang /preview).
   // Lưu bản nháp trước để /preview đọc được bản mới nhất.
@@ -140,6 +253,8 @@ const EditorPage: React.FC = () => {
     saveHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useKeyRepeatLimit();
 
   // Keyboard shortcuts — đọc store trực tiếp để không phải gắn lại listener mỗi lần chọn
   useEffect(() => {
@@ -258,6 +373,7 @@ const EditorPage: React.FC = () => {
       const reader = new FileReader();
       reader.onload = () => {
         const src = reader.result as string;
+        if (!fitsImageQuota((content) => [content, src])) return;
         const img = new Image();
         img.onload = () => {
           const { canvasSettings: canvas } = useEditorStore.getState();
@@ -286,145 +402,252 @@ const EditorPage: React.FC = () => {
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("paste", handlePaste);
     };
-  }, []);
+  }, [fitsImageQuota]);
 
   // Panel trái/phải trượt gọn lại khi xem trước
   const panelSlide =
     "flex shrink-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-smooth motion-reduce:transition-none";
 
-  const zoomControl = (
+  const previewZoomControl = (
     <ZoomControl
-      zoom={canvasZoom}
-      onZoomChange={changeCanvasZoom}
-      onZoomReset={() => setCanvasZoom(1)}
+      zoom={previewZoom}
+      onZoomChange={changePreviewZoom}
+      onZoomReset={() => setPreviewZoom(1)}
     />
   );
 
+  const rightPanelProps = {
+    activeTab,
+    cardTitle,
+    cardCategory,
+    cardStatus,
+    onTitleChange: setCardTitle,
+    onCategoryChange: setCardCategory,
+    onStatusChange: setCardStatus,
+    onSwitchToImageTab: () => {
+      setActiveTab("image");
+      if (isCompact) {
+        setIsRightPanelOpen(false);
+        setIsLeftPanelOpen(true);
+      }
+    },
+  };
+
+  // Nút cuối thanh tab đáy (điện thoại): mở bảng thuộc tính, có chấm khi đang chọn phần tử
+  const propertiesButton = (
+    <button
+      type="button"
+      aria-pressed={isRightPanelOpen}
+      onClick={toggleRightPanel}
+      className={`${bottomButton} relative ${isRightPanelOpen ? "bg-surface-muted text-link" : "text-ink hover:bg-surface-muted"}`}
+    >
+      <SlidersHorizontal size={20} strokeWidth={1.6} />
+      <span className="whitespace-nowrap">{selectedElementId ? "Chỉnh sửa" : "Cài đặt"}</span>
+      {selectedElementId && !isRightPanelOpen && (
+        <span aria-hidden className="absolute top-2 right-3 h-2 w-2 rounded-full bg-primary" />
+      )}
+    </button>
+  );
+
   return (
-    <ConfigProvider locale={viVN}>
-      <App>
-        <div className="flex flex-col h-screen overflow-hidden bg-white text-ink">
-          {/* Header */}
-          <EditorHeader
-            previewMode={previewMode}
-            onPreview={handlePreview}
-            onExitPreview={() => setPreviewMode(false)}
-            onPublish={() => setPublishOpen(true)}
-            saveStatus={saveStatus}
-          />
-          <PublishModal
-            open={publishOpen}
-            onClose={() => setPublishOpen(false)}
-            initialTitle={cardTitle}
-            invitationId={invitationId}
-            existingProfile={existingProfile}
-            initialEventDate={existingEventDate}
-            onSaved={(id) => setInvitationId(id)}
-          />
+    <>
+    {openingCard && <OpenCardOverlay error={openError} onRetry={retry} />}
+    <div inert={openingCard} className="flex flex-col h-dvh overflow-hidden bg-white text-ink">
+      {/* Header */}
+      <EditorHeader
+        previewMode={previewMode}
+        onPreview={handlePreview}
+        onExitPreview={() => setPreviewMode(false)}
+        onPublish={() => setPublishOpen(true)}
+        saveStatus={saveStatus}
+        propertiesOpen={isRightPanelOpen}
+        onToggleProperties={isCompact && !isMobile ? toggleRightPanel : undefined}
+      />
+      <PublishModal
+        open={publishOpen}
+        onClose={() => setPublishOpen(false)}
+        initialTitle={cardTitle}
+        invitationId={invitationId}
+        existingProfile={existingProfile}
+        initialEventDate={existingEventDate}
+        onSaved={(id, content) => {
+          setInvitationId(id);
+          if (id === openedId) markSaved(content);
+          void loadImageQuota(id);
+        }}
+      />
 
-          {/* Body */}
-          <div className="flex flex-1 mt-16 overflow-hidden">
-            {/* Xem trước thì thu gọn (không gỡ) các panel để giữ nguyên trạng thái khi quay lại */}
-            <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
-              {/* Left Sidebar - Toolbox with vertical tabs */}
-              <EditorSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      {/* Body */}
+      <div
+        className={`relative flex flex-1 mt-16 overflow-hidden ${
+          isMobile && !previewMode ? "pb-[calc(4rem+env(safe-area-inset-bottom))]" : ""
+        }`}
+      >
+        {/* Xem trước thì thu gọn (không gỡ) các panel để giữ nguyên trạng thái khi quay lại */}
+        {isMobile ? (
+          !previewMode && (
+            <>
+              <EditorSidebar
+                variant="bottom"
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+                panelOpen={isLeftPanelOpen}
+                propertiesButton={propertiesButton}
+              />
+              <Left
+                variant="sheet"
+                activeTab={activeTab}
+                isOpen={isLeftPanelOpen}
+                onToggle={() => setIsLeftPanelOpen(false)}
+              />
+            </>
+          )
+        ) : (
+          <div inert={previewMode} className={`${panelSlide} ${previewMode ? "max-w-0 opacity-0" : "max-w-100 opacity-100"}`}>
+            {/* Left Sidebar - Toolbox with vertical tabs */}
+            <EditorSidebar activeTab={activeTab} onTabChange={handleTabChange} />
 
-              {/* Left Panel - Content */}
+            {/* Left Panel - Content (tablet: lớp phủ nằm trong vùng canvas bên dưới) */}
+            {!isCompact && (
               <Left
                 activeTab={activeTab}
                 isOpen={isLeftPanelOpen}
                 onToggle={() => setIsLeftPanelOpen(!isLeftPanelOpen)}
               />
-            </div>
+            )}
+          </div>
+        )}
 
-            {/* Canvas Area */}
-            <div
-              className="relative flex-1 min-w-0 flex flex-col overflow-hidden bg-canvas"
-            >
-              <div className="relative flex-1 min-h-0">
-              {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung */}
-              {previewMode ? (
-                <PreviewStage zoom={canvasZoom} zoomControl={zoomControl} />
-              ) : (
-                <>
-                  {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
-                  <div className="pointer-events-none absolute inset-3 z-40 flex flex-col gap-3">
-                    <div className="flex min-h-0 flex-1 justify-end pt-6">
-                      <CanvasSideToolbar
-                        zoom={canvasZoom}
-                        onZoomChange={changeCanvasZoom}
-                        onZoomReset={() => setCanvasZoom(1)}
-                        onOpenTab={(tab) => {
-                          setActiveTab(tab);
-                          setIsLeftPanelOpen(true);
-                        }}
-                      />
-                    </div>
-                    <QuickReplaceBar elements={elements} />
-                  </div>
-                </>
-              )}
-              {!previewMode && viewOptions.rulers && (
-                <CanvasRulers scrollRef={canvasScrollRef} zoom={canvasZoom} />
-              )}
-              <div
-                ref={canvasScrollRef}
-                className={`absolute inset-0 overflow-auto pb-44 flex flex-col items-center ${
-                  viewOptions.rulers ? "pl-10 pr-6 pt-10" : "px-6 pt-8"
-                } ${previewMode ? "hidden" : "editor-stage-in"}`}
-              >
-                <div className="relative">
-                  <div
-                    style={{
-                      width: canvasSettings.width * canvasZoom,
-                      height: canvasSettings.height * canvasZoom,
+        {/* Canvas Area */}
+        <div
+          className="relative flex-1 min-w-0 flex flex-col overflow-hidden bg-canvas"
+        >
+          {isCompact && !isMobile && !previewMode && (
+            <Left
+              variant="overlay"
+              activeTab={activeTab}
+              isOpen={isLeftPanelOpen}
+              onToggle={() => setIsLeftPanelOpen(false)}
+            />
+          )}
+          <div className="relative flex-1 min-h-0">
+          {/* Xem trước: khung điện thoại, nút thu phóng nằm sát cạnh khung. Điện thoại: thiệp chiếm trọn màn hình */}
+          {previewMode ? (
+            <PreviewStage cardId={openedId} zoom={previewZoom} zoomControl={previewZoomControl} fullBleed={isMobile} />
+          ) : (
+            <>
+              {/* Cột nổi: thanh công cụ dọc (kèm nút trò chuyện) nằm phía trên thanh thay ảnh nhanh */}
+              <div className="pointer-events-none absolute inset-3 z-40 flex flex-col gap-3">
+                <div className="flex min-h-0 flex-1 justify-end pt-6 max-md:pt-0">
+                  <CanvasSideToolbar
+                    // Điện thoại: thu gọn sẵn để không che thiệp
+                    key={isMobile ? "mobile" : "wide"}
+                    defaultCollapsed={isMobile}
+                    zoom={canvasZoom}
+                    onZoomChange={changeCanvasZoom}
+                    onZoomReset={resetCanvasZoom}
+                    onFocusElement={scrollToElement}
+                    onOpenTab={(tab) => {
+                      setActiveTab(tab);
+                      setIsLeftPanelOpen(true);
+                      if (isCompact) setIsRightPanelOpen(false);
                     }}
-                  >
-                    <div
-                      style={{
-                        width: canvasSettings.width,
-                        height: canvasSettings.height,
-                        transform: `scale(${canvasZoom})`,
-                        transformOrigin: "top left",
-                      }}
-                    >
-                      <EditorCanvas canvasHeight={canvasSettings.height} zoom={canvasZoom} />
-                      {/* Chạy thử hiệu ứng rơi khi đang ở tab Hiệu ứng */}
-                      {activeTab === "effect" && canvasSettings.fallingEffect && (
-                        <FallingEffectLayer effect={canvasSettings.fallingEffect} />
-                      )}
-                    </div>
-                    <ElementToolbar zoom={canvasZoom} />
-                  </div>
+                  />
                 </div>
-
-                {/* Page Height Resize Control */}
-                <CanvasHeightControl
-                  height={canvasSettings.height}
-                  onChange={(height) => setCanvasSettings({ height })}
+                <QuickReplaceBar
+                  key={isMobile ? "mobile" : "wide"}
+                  defaultOpen={!isMobile}
+                  elements={elements}
+                  onFocusElement={scrollToElement}
                 />
               </div>
+            </>
+          )}
+          {!previewMode && rulersOn && (
+            <CanvasRulers scrollRef={canvasScrollRef} zoom={canvasZoom} />
+          )}
+          <div
+            ref={canvasScrollRef}
+            className={`absolute inset-0 overflow-auto pb-44 flex flex-col items-center ${
+              rulersOn ? "pl-10 pr-6 pt-10" : "px-3 pt-4 sm:px-6 sm:pt-8"
+            } ${previewMode ? "hidden" : "editor-stage-in"}`}
+          >
+            <div className="relative">
+              <div
+                ref={canvasFrameRef}
+                style={{
+                  width: canvasSettings.width * canvasZoom,
+                  height: canvasSettings.height * canvasZoom,
+                }}
+              >
+                <div
+                  style={{
+                    width: canvasSettings.width,
+                    height: canvasSettings.height,
+                    transform: `scale(${canvasZoom})`,
+                    transformOrigin: "top left",
+                  }}
+                >
+                  <EditorCanvas canvasHeight={canvasSettings.height} zoom={canvasZoom} />
+                  {/* Chạy thử hiệu ứng rơi khi đang ở tab Hiệu ứng */}
+                  {activeTab === "effect" && canvasSettings.fallingEffect && (
+                    <FallingEffectLayer effect={canvasSettings.fallingEffect} />
+                  )}
+                </div>
+                <ElementToolbar zoom={canvasZoom} />
               </div>
             </div>
 
-            {/* Right Panel - Settings */}
-            <div inert={previewMode} className={`${panelSlide} justify-end ${previewMode ? "max-w-0 opacity-0" : "max-w-[350px] opacity-100"}`}>
-              <Right
-                activeTab={activeTab}
-                cardTitle={cardTitle}
-                cardCategory={cardCategory}
-                cardStatus={cardStatus}
-                onTitleChange={setCardTitle}
-                onCategoryChange={setCardCategory}
-                onStatusChange={setCardStatus}
-                onSwitchToImageTab={() => setActiveTab("image")}
-              />
-            </div>
+            {/* Page Height Resize Control */}
+            <CanvasHeightControl
+              height={canvasSettings.height}
+              onChange={(height) => setCanvasSettings({ height })}
+            />
+          </div>
           </div>
         </div>
-      </App>
-    </ConfigProvider>
+
+        {/* Right Panel - Settings */}
+        {!isCompact ? (
+          <div inert={previewMode} className={`${panelSlide} justify-end ${previewMode ? "max-w-0 opacity-0" : "max-w-[350px] opacity-100"}`}>
+            <Right {...rightPanelProps} />
+          </div>
+        ) : (
+          !previewMode && (
+            // Tablet: trượt từ phải, phủ lên canvas. Điện thoại: bảng trượt từ dưới lên, nằm trên thanh tab
+            <div
+              inert={!isRightPanelOpen}
+              className={`z-45 overflow-hidden transition-[translate,opacity] duration-300 ease-smooth motion-reduce:transition-none ${
+                isMobile
+                  ? `fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] h-[62dvh] rounded-t-2xl border-t border-line shadow-[0_-8px_24px_rgba(31,32,64,0.12)] ${
+                      isRightPanelOpen ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+5rem)] opacity-0"
+                    }`
+                  : `absolute inset-y-0 right-0 shadow-[-8px_0_24px_rgba(31,32,64,0.1)] ${
+                      isRightPanelOpen ? "translate-x-0" : "pointer-events-none translate-x-full opacity-0"
+                    }`
+              }`}
+            >
+              <Right
+                {...rightPanelProps}
+                className={isMobile ? "w-full" : "w-[350px] border-l border-line"}
+                onClose={() => setIsRightPanelOpen(false)}
+              />
+            </div>
+          )
+        )}
+      </div>
+    </div>
+    </>
   );
 };
 
-export default EditorPage;
+/** `App` (khung thông báo của antd) phải nằm ngoài EditorPage: ở trong thì nó vẽ lại theo từng lần chỉnh thiệp */
+const EditorRoute: React.FC = () => (
+  <ConfigProvider locale={viVN}>
+    <App>
+      <EditorPage />
+    </App>
+  </ConfigProvider>
+);
+
+export default EditorRoute;

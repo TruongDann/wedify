@@ -70,34 +70,74 @@
   to { transform: rotate(360deg); }
 }
 
-/* Màn mở thiệp (IntroOverlay) */
-@keyframes wc-intro-rise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
+/* Màn mở hai cánh bằng ảnh (GateIntro): nhãn "Chạm để mở" thở nhẹ */
+@keyframes wc-gate-hint {
+  0%, 100% { opacity: 0.75; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-4px); }
+}
+.wc-gate-hint {
+  animation: wc-gate-hint 2.4s ease-in-out infinite;
+}
+/* Con dấu bị ấn nhẹ trước khi tách đôi */
+@keyframes wc-gate-press {
+  0% { scale: 1; }
+  40% { scale: 0.92; }
+  100% { scale: 1.04; }
+}
+.wc-gate-press {
+  animation: wc-gate-press 0.28s ease-out both;
 }
 
-@keyframes wc-intro-float {
-  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
-  50% { transform: translateY(-8px) rotate(0.4deg); }
+/* Màn mở phong thư: cả cảnh trôi nhẹ lên và mờ đi */
+.wc-letter {
+  position: absolute;
+  inset: 0;
+  transition-property: opacity, transform;
+  transition-timing-function: ease;
+}
+.wc-letter-open {
+  opacity: 0;
+  transform: translateY(-28px);
 }
 
-@keyframes wc-intro-seal-glow {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)); }
-  50% { transform: scale(1.06); filter: drop-shadow(0 0 10px rgba(212, 84, 92, 0.6)); }
+/* Phong bì chạm để mở trong thân thiệp: bồng bềnh, có bóng dưới chân; mở ra thì tim bay lên */
+@keyframes wc-envelope-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-9px); }
 }
-
-.wc-intro-seal:not(:disabled) svg {
-  animation: wc-intro-seal-glow 2.2s ease-in-out infinite;
+.wc-envelope-float {
+  animation: wc-envelope-float 1.9s ease-in-out infinite alternate;
 }
-
-.wc-intro-button:hover:not(:disabled) {
-  transform: translateY(-1px);
+@keyframes wc-envelope-shadow {
+  from { transform: scaleX(1); opacity: 0.5; }
+  to { transform: scaleX(0.86); opacity: 0.3; }
+}
+.wc-envelope-shadow {
+  animation: wc-envelope-shadow 1.9s ease-in-out infinite alternate;
+}
+@keyframes wc-envelope-heart {
+  0% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+.wc-envelope-heart {
+  opacity: 0;
+  animation: wc-envelope-heart 2.6s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wc-anim,
-  .wc-intro-seal svg {
+  .wc-gate-hint,
+  .wc-envelope-float,
+  .wc-envelope-shadow {
     animation: none !important;
+  }
+  .wc-letter-open {
+    transform: none;
+  }
+  .wc-envelope-heart {
+    display: none;
   }
 }
 

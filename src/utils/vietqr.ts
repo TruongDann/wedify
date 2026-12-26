@@ -42,6 +42,9 @@ const norm = (text: string) =>
 
 export const VIETQR_BANKS = BANKS.map((bank) => ({ value: bank.code, label: `${bank.name} (${bank.code})` }));
 
+/** Tên hiển thị của ngân hàng theo mã VietQR (vd. "VCB" → "Vietcombank"); mã lạ thì trả lại chính mã. */
+export const bankNameOf = (code: string) => BANKS.find((bank) => bank.code === code)?.name ?? code;
+
 /** Đổi tên ngân hàng người dùng gõ (vd. "Viettinbank") về mã VietQR (vd. "ICB"). Không nhận ra thì giữ nguyên. */
 export const resolveBankCode = (bank: string) => {
   const key = norm(bank);

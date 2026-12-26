@@ -11,13 +11,18 @@ import {
 } from "lucide-react";
 import { Pause as PauseData, Play as PlayData } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
-import { Upload, Slider } from "antd";
+import { App, Upload, Slider } from "antd";
 import { MUSIC_LIBRARY } from "@/constants/music";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { userAuth } from "@/lib/auth";
+import { createLocalMusic, withUploadedMedia } from "@/lib/embeddedMedia";
+import { AUDIO_ACCEPT, MAX_AUDIO_MB, audioFileError, uploadAudio } from "@/lib/upload";
 import { Chip, ChipRow, PanelTabs, SearchBox, SectionTitle } from "./ui";
 
 type MusicSubTab = "library" | "mymusic";
 type MusicFilter = "all" | "international" | "vpop";
+
+const LIBRARY_SRC = new Set(MUSIC_LIBRARY.map((song) => song.src));
 
 interface UploadedMusic {
   id: string;
@@ -26,7 +31,18 @@ interface UploadedMusic {
   duration: string;
 }
 
+/** Độ dài bài (giây), `null` nếu trình duyệt không đọc được */
+const readDuration = (src: string) =>
+  new Promise<number | null>((resolve) => {
+    const audio = new Audio();
+    audio.preload = "metadata";
+    audio.addEventListener("loadedmetadata", () => resolve(audio.duration));
+    audio.addEventListener("error", () => resolve(null));
+    audio.src = src;
+  });
+
 export const MusicTab: React.FC = () => {
+  const { message } = App.useApp();
   const { canvasSettings, setCanvasSettings } = useEditorStore();
   const [musicSubTab, setMusicSubTab] = useState<MusicSubTab>("library");
   const [musicFilter, setMusicFilter] = useState<MusicFilter>("all");
@@ -34,6 +50,7 @@ export const MusicTab: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(80);
   const [uploadedMusic, setUploadedMusic] = useState<UploadedMusic[]>([]);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -65,13 +82,21 @@ export const MusicTab: React.FC = () => {
     };
   }, []);
 
+  // Đổi bài: về đầu bài và dừng phát (điều chỉnh state ngay khi render thay vì trong effect)
+  const [loadedSrc, setLoadedSrc] = useState(currentMusic?.src);
+  if (currentMusic?.src !== loadedSrc) {
+    setLoadedSrc(currentMusic?.src);
+    if (currentMusic?.src) {
+      setCurrentTime(0);
+      setIsPlaying(false);
+    }
+  }
+
   // Update audio source when music changes
   useEffect(() => {
     if (audioRef.current && currentMusic?.src) {
       audioRef.current.src = currentMusic.src;
       audioRef.current.load();
-      setCurrentTime(0);
-      setIsPlaying(false);
       setCanvasSettings({ isMusicPlaying: false });
     }
   }, [currentMusic?.src]);
@@ -150,38 +175,51 @@ export const MusicTab: React.FC = () => {
     }
   };
 
-  const handleMusicUpload = (file: File) => {
-    if (!file.type.startsWith("audio/")) {
-      console.error("File không phải là audio");
-      return false;
+  const handleMusicUpload = async (file: File) => {
+    const invalid = audioFileError(file);
+    if (invalid) {
+      message.error(invalid);
+      return;
     }
 
-    // Dùng object URL thay cho DataURL để tương thích tốt hơn
-    const src = URL.createObjectURL(file);
-    const tempAudio = new Audio();
-
-    const addMusic = (durationStr: string) => {
-      const newMusic: UploadedMusic = {
-        id: Date.now().toString(),
-        name: file.name.replace(/\.[^/.]+$/, ""),
-        src,
-        duration: durationStr,
-      };
-      setUploadedMusic((prev) => [newMusic, ...prev]);
-    };
-
-    tempAudio.addEventListener("loadedmetadata", () => {
-      addMusic(formatTime(tempAudio.duration));
-    });
-    tempAudio.addEventListener("error", () => {
-      // Vẫn thêm bài dù không đọc được thời lượng
-      console.error("Không thể đọc file audio:", tempAudio.error);
-      addMusic("--:--");
-    });
-    tempAudio.src = src;
-    tempAudio.load();
-    return false;
+    setUploadingCount((count) => count + 1);
+    try {
+      // Chưa đăng nhập thì giữ file trong trình duyệt, lúc lưu thiệp mới tải lên
+      const localSrc = createLocalMusic(file);
+      const [src, length] = await Promise.all([
+        userAuth.isLoggedIn() ? uploadAudio(file) : localSrc,
+        readDuration(localSrc),
+      ]);
+      setUploadedMusic((prev) => [
+        {
+          id: src,
+          name: file.name.replace(/\.[^/.]+$/, "") || "Bài hát",
+          src,
+          duration: length === null ? "--:--" : formatTime(length),
+        },
+        ...prev,
+      ]);
+    } catch (error) {
+      message.error(
+        error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : "Mất kết nối khi tải nhạc lên. Hãy thử lại.",
+      );
+    } finally {
+      setUploadingCount((count) => count - 1);
+    }
   };
+
+  // Nhạc của tôi: bài vừa tải lên, và bài đang dùng nếu không phải nhạc thư viện (thiệp mở lại)
+  const myMusic: UploadedMusic[] =
+    currentMusic?.src &&
+    !LIBRARY_SRC.has(currentMusic.src) &&
+    !uploadedMusic.some((song) => withUploadedMedia(song.src) === currentMusic.src || song.src === currentMusic.src)
+      ? [
+          { id: currentMusic.src, name: currentMusic.name, src: currentMusic.src, duration: currentMusic.duration },
+          ...uploadedMusic,
+        ]
+      : uploadedMusic;
 
   const renderSongRow = (
     song: { key: string; name: string; meta: string },
@@ -370,31 +408,34 @@ export const MusicTab: React.FC = () => {
         <div className="flex-1 overflow-y-auto pb-6">
           <div className="px-4 pt-3 pb-3">
             <Upload.Dragger
-              accept="audio/*"
+              accept={AUDIO_ACCEPT}
               multiple
               showUploadList={false}
-              beforeUpload={handleMusicUpload}
+              beforeUpload={(file) => {
+                void handleMusicUpload(file);
+                return false;
+              }}
               className="block [&_.ant-upload-drag]:rounded-[10px]! [&_.ant-upload-drag]:border-line-strong! [&_.ant-upload-drag]:bg-surface-subtle! [&_.ant-upload-btn]:py-3! [&_.ant-upload-btn]:px-4!"
             >
               <div className="flex items-center justify-center gap-1.5 text-sm font-semibold text-ink">
                 <UploadIcon size={16} />
-                Tải nhạc lên
+                {uploadingCount > 0 ? "Đang tải lên…" : "Tải nhạc lên"}
               </div>
               <div className="text-xs text-ink-3 mt-0.5">
-                MP3, WAV, OGG, M4A
+                MP3, WAV, OGG, M4A · tối đa {MAX_AUDIO_MB}MB
               </div>
             </Upload.Dragger>
           </div>
 
-          {uploadedMusic.length > 0 ? (
+          {myMusic.length > 0 ? (
             <div className="px-2">
               <div className="px-2">
                 <SectionTitle
-                  title={`Nhạc đã tải lên (${uploadedMusic.length})`}
+                  title={`Nhạc đã tải lên (${myMusic.length})`}
                 />
               </div>
               <ul className="flex flex-col gap-0.5">
-                {uploadedMusic.map((song) =>
+                {myMusic.map((song) =>
                   renderSongRow(
                     { key: song.id, name: song.name, meta: song.duration },
                     () =>
@@ -402,7 +443,7 @@ export const MusicTab: React.FC = () => {
                         name: song.name,
                         artist: "Nhạc của tôi",
                         duration: song.duration,
-                        src: song.src,
+                        src: withUploadedMedia(song.src),
                       }),
                     <button
                       type="button"

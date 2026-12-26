@@ -153,7 +153,7 @@ export const ImageActionSection: React.FC<ImageActionSectionProps> = ({
           block
           type="text"
           size="small"
-          className="mt-1 text-gray-500"
+          className="mt-1! text-gray-500"
           disabled={removingBackground}
           onClick={onRestoreOriginal}
         >
@@ -205,7 +205,7 @@ export const ImageFilterSection: React.FC<ImageFilterSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={expandedSections.includes("imageColors")}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <PropertyRow label="Độ sáng">
           <Slider
             value={filters.brightness}
@@ -451,7 +451,7 @@ export const ImageBorderSection: React.FC<ImageBorderSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={expandedSections.includes("imageBorder")}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <PropertyRow label="Size">
           <input
             type="number"
@@ -610,7 +610,7 @@ export const ImageShadowSection: React.FC<ImageShadowSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={expandedSections.includes("imageShadow")}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-ink-2">Đổ bóng</span>
           <Switch

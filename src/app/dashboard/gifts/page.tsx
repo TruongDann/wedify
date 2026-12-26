@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Button, Skeleton } from "antd";
-import { Banknote, Gift, Heart, History, Landmark, Mails, Wallet } from "lucide-react";
+import { Banknote, Gift, Heart, History, Landmark, Mails, ScrollText, Wallet } from "lucide-react";
 import {
   api,
   fetchInvitations,
@@ -17,6 +17,7 @@ import {
   type GiftList,
 } from "@/features/dashboard/api";
 import { Callout, Card, EmptyState, ErrorState, LinkList, PageHeader, StatCard } from "@/features/dashboard/ui";
+import { legalHref } from "@/features/legal/links";
 
 interface GiftRow extends GiftItem {
   invitationTitle: string;
@@ -25,7 +26,10 @@ interface GiftRow extends GiftItem {
 interface HeartInfo {
   receivedHearts: number;
   heartBalance: number;
+  /** Tiền nhận được cho mỗi tim khi đổi, theo gói hiện tại (0 = gói chưa đổi được) */
   cashoutRateVnd: number;
+  sharePercent: number;
+  planName: string;
 }
 
 export default function GiftsPage() {
@@ -71,13 +75,18 @@ export default function GiftsPage() {
           }
         />
         <StatCard icon={Gift} label="Quà đã nhận" loading={loading} value={formatNumber(gifts.length)} hint="Từ tất cả thiệp của bạn" />
-        <StatCard icon={Banknote} label="Tổng giá trị quà" loading={loading} value={formatVnd(totalValue)} hint="Gồm chuyển khoản và quà tim" />
+        <StatCard icon={Banknote} label="Tổng giá trị quà" loading={loading} value={formatVnd(totalValue)} hint="Giá trị khách tặng, gồm chuyển khoản và quà tim" />
         <StatCard icon={Mails} label="Thiệp có quà" loading={loading} value={formatNumber(data?.invitationsWithGifts ?? 0)} hint="Số thiệp đã nhận quà" />
       </div>
 
       <Callout className="mb-6">
-        Quà chuyển khoản đi thẳng vào tài khoản ngân hàng ghi trên thiệp. Quà tim được cộng vào ví Wedify
-        {data?.hearts ? ` (1 tim = ${formatVnd(data.hearts.cashoutRateVnd)})` : ""} và rút được về ngân hàng.
+        Quà chuyển khoản đi thẳng vào tài khoản ngân hàng ghi trên thiệp. Quà tim được cộng vào ví Wedify và đổi ra tiền theo
+        phần trăm của gói lúc đổi (xem ở <Link href="/dashboard/plan">trang Gói</Link>).
+        {data?.hearts &&
+          (data.hearts.cashoutRateVnd > 0
+            ? ` Gói ${data.hearts.planName} của bạn: 1 tim = ${formatVnd(data.hearts.cashoutRateVnd)}.`
+            : ` Nâng cấp gói để đổi tim ra tiền và rút về ngân hàng.`)}{" "}
+        <Link href={legalHref("chinh-sach-qua-tang")}>Xem chính sách quà tặng</Link>.
       </Callout>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -129,6 +138,7 @@ export default function GiftsPage() {
               { href: "/dashboard/wallet", label: "Số dư & giao dịch", icon: Wallet },
               { href: "/dashboard/wallet#withdraw", label: "Tài khoản ngân hàng", icon: Landmark },
               { href: "/dashboard/wallet#history", label: "Lịch sử rút tiền", icon: History },
+              { href: legalHref("chinh-sach-qua-tang"), label: "Chính sách quà tặng", icon: ScrollText },
             ]}
           />
         </Card>

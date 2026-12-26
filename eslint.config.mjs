@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Bản build của API (nest build) - mã JS sinh ra, không lint
+    "api/dist/**",
+    // WordPress chạy trên máy (wordpress/local/setup.php)
+    "wordpress/local/site/**",
+    // worktree của các phiên Claude Code chạy song song
+    ".claude/**",
   ]),
 ]);
 

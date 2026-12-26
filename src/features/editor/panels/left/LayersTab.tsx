@@ -27,6 +27,8 @@ const WIDGET_LABELS: Record<string, string> = {
   slideshow: "Trình chiếu ảnh",
   album: "Album ảnh",
   giftQr: "QR mừng cưới",
+  envelope: "Phong bì",
+  particle: "Hiệu ứng hạt",
   guestName: "Tên khách mời",
 };
 
@@ -130,7 +132,7 @@ export const LayersTab: React.FC = () => {
   }
 
   return (
-    <ul className="px-3 pb-4 space-y-1">
+    <ul className="px-3 pb-4 flex flex-col gap-1">
       {layers.map((el, index) => {
         const selected = isSelected(el.id);
         const inGroup =

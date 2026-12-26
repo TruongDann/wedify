@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimationType, EditorElement, ElementAnimation, TextElement } from "@/types/editor";
 import { DEFAULT_APPEAR_DURATION } from "@/constants/animation";
 import { OPEN_GIFT_EVENT, getClickAction, scrollToElement } from "../utils/clickAction";
+import { safeHref } from "../utils/safeHref";
 
 type Animation = ElementAnimation | undefined;
 
@@ -26,7 +27,7 @@ const APPEAR: Partial<Record<AnimationType, [keyframes: string, easing: string]>
 };
 
 /** CSS animation tương ứng với hiệu ứng Konva của phần tử. */
-const getAnimation = (animation: Animation): { css: string; appear: boolean } | null => {
+export const getAnimation = (animation: Animation): { css: string; appear: boolean } | null => {
   if (!animation?.enabled || animation.type === "none") return null;
 
   if (!animation.continuous) {
@@ -112,15 +113,6 @@ const withClickAction = (element: EditorElement, children: React.ReactNode) => {
   }
 };
 
-/** Chỉ cho phép liên kết an toàn (không cho javascript:, data:...). */
-export const safeHref = (href: string | undefined): string | null => {
-  if (!href) return null;
-  const value = href.trim();
-  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
-  if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(value)) return `https://${value}`;
-  return null;
-};
-
 interface ElementFrameProps {
   element: EditorElement;
   width: number;
@@ -192,6 +184,8 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
           height,
           zIndex: element.zIndex,
           transformOrigin: "0 0",
+          // Hiệu ứng hạt chỉ để nhìn: không chặn bấm vào phần tử bên dưới
+          pointerEvents: element.type === "widget" && element.widget === "particle" ? "none" : undefined,
           animation: animation?.css,
           // Hiệu ứng xuất hiện đứng ở khung hình đầu tiên cho tới khi cuộn tới
           animationPlayState: appear && !inView ? "paused" : undefined,

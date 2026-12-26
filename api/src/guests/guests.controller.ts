@@ -11,6 +11,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { RateLimit } from '../common/security/rate-limit.guard';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
 import { BulkCreateGuestDto } from './dto/bulk-create-guest.dto';
 import { CreateGuestDto } from './dto/create-guest.dto';
@@ -24,6 +25,7 @@ export class GuestsController {
 
   // Guest-facing: khach mo link ca nhan hoa, KHONG dang nhap.
   @Public()
+  @RateLimit(300, 600)
   @Get('guest-links/:token')
   findByToken(@Param('token') token: string) {
     return this.guestsService.findByToken(token);
@@ -47,6 +49,13 @@ export class GuestsController {
     @Body() dto: BulkCreateGuestDto,
   ) {
     return this.guestsService.bulkCreate(invitationId, user.sub, dto);
+  }
+
+  /** Hạn mức khách mời của thiệp theo gói của chủ thiệp: { used, limit (null = không giới hạn), planName, planTier } */
+  @ApiBearerAuth()
+  @Get('invitations/:invitationId/guests/quota')
+  quota(@Param('invitationId') invitationId: string, @CurrentUser() user: JwtPayload) {
+    return this.guestsService.quota(invitationId, user.sub);
   }
 
   @ApiBearerAuth()

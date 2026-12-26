@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { userAuth, type PlanTierName } from "@/lib/auth";
+import { authFetch, userAuth, type PlanTierName } from "@/lib/auth";
+import { formatNumber, giftShare } from "./format";
 
 // Kiểu dữ liệu trả về từ API (chỉ những trường dashboard dùng)
 
@@ -14,8 +15,12 @@ export interface PlanInfo {
   maxImages: number;
   maxViews: number;
   maxInvitations: number;
+  /** Khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn */
+  maxGuestsPerInvitation?: number | null;
   storageDurationMonths: number;
   templateTierAccess: PlanTierName;
+  /** Phần trăm giá trị quà tim chủ thiệp nhận khi đổi tim ra tiền (Free 0, Basic 70, Premium 90) */
+  giftSharePercent?: number;
   hasWatermarkRemoval: boolean;
   hasCustomMusic: boolean;
   hasCustomFont: boolean;
@@ -33,7 +38,48 @@ export interface Me {
   createdAt?: string;
   plan?: PlanInfo | null;
   planExpiresAt?: string | null;
+  /** Hạn mức mua thêm (Add-on), cộng vào hạn mức gói: dùng `effectiveLimits` trong `addons.ts` */
+  bonusViews?: number;
+  bonusImages?: number;
+  bonusInvitations?: number;
+  /** Đã có mật khẩu đăng nhập bằng email chưa (tài khoản chỉ đăng ký bằng Google/Facebook thì chưa) */
+  hasPassword?: boolean;
+  /** Mạng xã hội đã liên kết: "google" | "facebook" */
+  providers?: string[];
+  /** Thời điểm gửi yêu cầu xoá tài khoản (xoá vĩnh viễn sau 30 ngày) */
+  deletionRequestedAt?: string | null;
 }
+
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+
+/** Đơn đăng ký / gia hạn gói (bảng subscriptions) */
+export interface Subscription {
+  id: string;
+  planId: string;
+  plan: PlanInfo;
+  amountPaid: number;
+  paymentStatus: PaymentStatus;
+  paymentCode: string | null;
+  startedAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+/** Đơn kèm thông tin chuyển khoản (trả về từ checkout / chi tiết đơn) */
+export interface SubscriptionCheckout extends Subscription {
+  bank: { bankName: string; accountNumber: string; accountHolder: string | null } | null;
+  qrUrl: string | null;
+  /** Bật nút xác nhận thanh toán thử (môi trường dev) */
+  sandbox: boolean;
+}
+
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
+  PENDING: { label: "Chờ thanh toán", color: "gold" },
+  PAID: { label: "Đã thanh toán", color: "green" },
+  FAILED: { label: "Đã huỷ", color: "default" },
+  REFUNDED: { label: "Đã hoàn tiền", color: "purple" },
+};
 
 export type InvitationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
@@ -94,7 +140,23 @@ export interface Withdrawal {
   amount: number;
   status: "PENDING" | "APPROVED" | "PAID" | "REJECTED" | string;
   requestedAt?: string;
-  bankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string };
+  bankInfo?: { bankCode?: string; bankName?: string; accountNumber?: string; accountHolder?: string };
+}
+
+export const WITHDRAW_STATUS: Record<string, { label: string; color: string }> = {
+  PENDING: { label: "Đang xử lý", color: "gold" },
+  APPROVED: { label: "Đã duyệt", color: "blue" },
+  PAID: { label: "Đã thanh toán", color: "green" },
+  REJECTED: { label: "Từ chối", color: "red" },
+};
+
+/** Tài khoản ngân hàng nhận tiền rút từ ví (GET/PUT/DELETE /wallet/bank-account) */
+export interface BankAccount {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  updatedAt?: string;
 }
 
 export interface Wallet {
@@ -106,6 +168,10 @@ export interface SessionItem {
   id: string;
   expires: string;
   isCurrent: boolean;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  createdAt?: string;
+  lastActiveAt?: string;
 }
 
 // Gọi API
@@ -144,25 +210,23 @@ export const fetchWallet = async (): Promise<Wallet> => {
   }
 };
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+/** null khi chưa lưu tài khoản (API trả thân rỗng nên json() báo SyntaxError). */
+export const fetchBankAccount = () =>
+  api<BankAccount | null>("/wallet/bank-account").catch((err: unknown) => {
+    if (err instanceof SyntaxError) return null;
+    throw err;
+  });
+
+export const saveBankAccount = (account: Omit<BankAccount, "updatedAt">) =>
+  api<BankAccount>("/wallet/bank-account", { method: "PUT", body: JSON.stringify(account) });
+
+export const deleteBankAccount = () => api<{ deleted: boolean }>("/wallet/bank-account", { method: "DELETE" });
 
 /** Tải một ảnh lên (POST /uploads/photos, multipart) và trả về URL ảnh. */
 export const uploadPhoto = async (file: File): Promise<string> => {
-  const send = (token: string | null) => {
-    const body = new FormData();
-    body.append("file", file);
-    return fetch(`${API_BASE_URL}/uploads/photos`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body,
-    });
-  };
-  let response = await send(userAuth.getAccess());
-  if (response.status === 401) {
-    const refreshed = await userAuth.refreshAccessToken();
-    if (!refreshed) throw new Error("Phiên đăng nhập đã hết hạn");
-    response = await send(refreshed);
-  }
+  const body = new FormData();
+  body.append("file", file);
+  const response = await authFetch("/uploads/photos", { method: "POST", body });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.url) throw new Error(data.message || "Không tải được ảnh lên, hãy thử lại");
   return data.url as string;
@@ -184,7 +248,8 @@ export const useLoginRedirect = () => {
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
-    () => router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`),
+    // Giữ cả phần ?… (vd. mẫu đã chọn ở trang giới thiệu)
+    () => router.replace(`/login?next=${encodeURIComponent((pathname || "/dashboard") + window.location.search)}`),
     [router, pathname],
   );
 };
@@ -198,37 +263,79 @@ export function useDashboardQuery<T>(loader: () => Promise<T>, deps: React.Depen
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Luôn gọi loader mới nhất mà không phải chạy lại effect mỗi lần render (ref chỉ được ghi sau khi commit)
   const loaderRef = useRef(loader);
-  loaderRef.current = loader;
+  useLayoutEffect(() => {
+    loaderRef.current = loader;
+  });
 
-  const run = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setData(await loaderRef.current());
-    } catch (err) {
-      if (isAuthError(err)) {
-        toLogin();
-        return;
-      }
-      setError(errorText(err));
-    } finally {
-      setLoading(false);
-    }
+  // Đổi bộ lọc liên tục (vd. gõ tìm kiếm): chỉ nhận kết quả của lần gọi mới nhất, bỏ kết quả cũ về muộn
+  const callRef = useRef(0);
+
+  // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
+  const load = useCallback(() => {
+    const call = ++callRef.current;
+    const isLatest = () => call === callRef.current;
+    return (
+      Promise.resolve()
+        .then(() => loaderRef.current())
+        .then(
+          (result) => {
+            if (isLatest()) setData(result);
+          },
+          (err) => {
+            if (!isLatest()) return;
+            if (isAuthError(err)) {
+              toLogin();
+              return;
+            }
+            setError(errorText(err));
+          },
+        )
+        .finally(() => {
+          if (isLatest()) setLoading(false);
+        })
+    );
   }, [toLogin]);
 
-  useEffect(() => {
-    void run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, ...deps]);
+  // deps (hoặc `load`, vốn chỉ đổi theo toLogin) đổi thì tải lại: chuyển về trạng thái đang tải ngay khi render,
+  // effect bên dưới chỉ việc gọi API
+  const reloadKeys = [toLogin, ...deps];
+  const [prevKeys, setPrevKeys] = useState(reloadKeys);
+  if (prevKeys.length !== reloadKeys.length || prevKeys.some((key, i) => !Object.is(key, reloadKeys[i]))) {
+    setPrevKeys(reloadKeys);
+    setLoading(true);
+    setError(null);
+  }
 
-  return { data, setData, loading, error, reload: run };
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, ...deps]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return load();
+  }, [load]);
+
+  return { data, setData, loading, error, reload };
 }
 
 // Định dạng
 
-export const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
+export { formatNumber, giftShare };
+/** Gắn vào `InputNumber` để số lớn hiện dấu chấm hàng nghìn khi nhập ("169.000") */
+export const groupedNumberInput = {
+  formatter: (value?: string | number) => `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, "."),
+  // Xoá trắng thì giữ trống (không thành 0) để quy tắc bắt buộc nhập còn tác dụng
+  parser: (value?: string) => {
+    const digits = (value ?? "").replace(/\D/g, "");
+    return digits ? Number(digits) : ("" as unknown as number);
+  },
+};
 export const formatVnd = (value: number) => `${formatNumber(value)}đ`;
+
 
 export const formatDate = (value?: string | null, withTime = false) => {
   if (!value) return "";
@@ -264,14 +371,8 @@ export const PLAN_NAME: Record<PlanTierName, string> = {
   PREMIUM: "Premium",
 };
 
-/** Đường dẫn sửa thiệp: thiệp tạo theo mẫu mở trang điền thông tin, còn lại mở editor. */
-export const invitationEditHref = (item: Invitation) => {
-  const profile = item.profileJson ?? {};
-  if (profile.guided && typeof profile.templateId === "string") {
-    return `/create/${encodeURIComponent(profile.templateId)}?id=${encodeURIComponent(item.id)}`;
-  }
-  return `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
-};
+/** Đường dẫn sửa thiệp: mọi thiệp đều mở trong editor (kể cả thiệp tạo từ luồng điền thông tin cũ). */
+export const invitationEditHref = (item: Invitation) => `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
 
 /** Ảnh đại diện của thiệp: ảnh mẫu, hoặc ảnh đầu tiên trong hồ sơ cưới. */
 export const invitationCover = (item: Invitation): string | null => {

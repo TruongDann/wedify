@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { App, Input, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { userAuth } from "@/lib/auth";
+import { uploadEmbeddedMedia, withUploadedMedia } from "@/lib/embeddedMedia";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import type { SavedContent } from "@/features/editor/hooks/useDraftAutosave";
+import type { InvitationProfile } from "@/types/editor";
 
 interface PublishModalProps {
   open: boolean;
@@ -13,9 +16,10 @@ interface PublishModalProps {
   /** Id thiệp đang sửa (mở bằng /editor?id=...); trống = tạo thiệp mới. */
   invitationId: string | null;
   /** Hồ sơ thiệp đã có (tên, quà mừng, ảnh mở thiệp...) — giữ nguyên khi lưu từ editor. */
-  existingProfile: Record<string, any> | null;
+  existingProfile: InvitationProfile | null;
   initialEventDate?: string;
-  onSaved: (id: string) => void;
+  /** `content`: nội dung thiệp như máy chủ vừa lưu */
+  onSaved: (id: string, content: SavedContent) => void;
 }
 
 const tomorrow = () => {
@@ -31,18 +35,30 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
   const [title, setTitle] = useState(initialTitle);
   const [eventDate, setEventDate] = useState(initialEventDate || tomorrow());
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
+  const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
 
-  useEffect(() => {
+  // Mỗi lần mở hộp (hoặc dữ liệu thiệp đổi khi đang mở): nạp lại tên và ngày ngay khi render
+  const syncKey = { open, initialTitle, initialEventDate, existingProfile };
+  const [prevSync, setPrevSync] = useState({ ...syncKey, open: false });
+  if (
+    prevSync.open !== open ||
+    prevSync.initialTitle !== initialTitle ||
+    prevSync.initialEventDate !== initialEventDate ||
+    prevSync.existingProfile !== existingProfile
+  ) {
+    setPrevSync(syncKey);
     if (open) {
       setTitle(initialTitle);
       setEventDate(initialEventDate || existingProfile?.weddingDate || tomorrow());
     }
-  }, [open, initialTitle, initialEventDate, existingProfile]);
+  }
+
+  const music = useEditorStore((state) => state.canvasSettings.backgroundMusic);
 
   const save = async (publish: boolean) => {
     if (!title.trim()) return message.warning("Vui lòng nhập tên thiệp");
     if (!eventDate) return message.warning("Vui lòng chọn ngày tổ chức");
-    if (!userAuth.getAccess()) {
+    if (!userAuth.isLoggedIn()) {
       router.push(`/login?next=${encodeURIComponent("/editor" + (invitationId ? `?id=${invitationId}` : ""))}`);
       return;
     }
@@ -52,28 +68,40 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
 
     // Chiều cao trang đủ chứa mọi phần tử (cộng lề dưới)
     const bottom = elements.reduce((max, el) => Math.max(max, el.position.y + el.size.height + 220), Number(canvasSettings.height) || 0);
-    const payload = {
+    const buildPayload = () => ({
       title: title.trim(),
       eventDate: new Date(`${eventDate}T12:00:00`).toISOString(),
       location: existingProfile?.location || "Chưa cập nhật",
       // Thiệp đã chỉnh tay trong editor thì không còn "dựng tự động" từ form nữa
       profileJson: { ...(existingProfile ?? {}), weddingDate: eventDate, ...(existingProfile?.guided ? { guided: false } : {}) },
-      contentJson: { canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements },
-    };
+      contentJson: withUploadedMedia({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements }),
+    });
 
     setBusy(publish ? "publish" : "draft");
     try {
+      await uploadEmbeddedMedia({ elements, canvasSettings }, (done, total) => setUploading({ done, total }));
+      // Thiệp đang mở cũng chuyển sang dùng link (kể cả phần vừa sửa trong lúc tải)
+      const current = useEditorStore.getState();
+      useEditorStore.setState({
+        elements: withUploadedMedia(current.elements),
+        canvasSettings: withUploadedMedia(current.canvasSettings),
+      });
+
+      const payload = buildPayload();
       let id = invitationId;
       let slug: string | undefined;
+      let savedContent: SavedContent;
       if (id) {
-        const updated = await userAuth.apiFetch<{ slug?: string }>(`/invitations/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+        const updated = await userAuth.apiFetch<{ slug?: string; contentJson?: SavedContent }>(`/invitations/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
         slug = updated.slug;
+        savedContent = updated.contentJson;
       } else {
-        const created = await userAuth.apiFetch<{ id: string; slug?: string }>("/invitations", { method: "POST", body: JSON.stringify(payload) });
+        const created = await userAuth.apiFetch<{ id: string; slug?: string; contentJson?: SavedContent }>("/invitations", { method: "POST", body: JSON.stringify(payload) });
         id = created.id;
         slug = created.slug;
+        savedContent = created.contentJson;
       }
-      onSaved(id);
+      onSaved(id, savedContent);
 
       if (publish) {
         const published = await userAuth.apiFetch<{ slug?: string }>(`/invitations/${id}/publish`, { method: "POST" });
@@ -89,6 +117,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
       message.error(error instanceof Error ? error.message : "Không thể lưu thiệp");
     } finally {
       setBusy(null);
+      setUploading(null);
     }
   };
 
@@ -117,7 +146,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
         </>
       )}
     >
-      <div className="space-y-4 py-2">
+      <div className="flex flex-col gap-4 py-2">
         <label className="block text-sm">
           <span className="mb-1 block text-gray-500">Tên thiệp</span>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
@@ -126,7 +155,17 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
           <span className="mb-1 block text-gray-500">Ngày tổ chức</span>
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm outline-none focus:border-pink-400" />
         </label>
-        <p className="text-xs text-gray-400">"Chỉ lưu" giữ thiệp ở dạng nháp trong tài khoản; "Xuất bản" tạo link cho khách mở.</p>
+        <p className="text-xs text-gray-400">“Chỉ lưu” giữ thiệp ở dạng nháp trong tài khoản; “Xuất bản” tạo link cho khách mở.</p>
+        {music && !music.src && (
+          <p className="m-0 text-[13px] text-ink-2">
+            Bài “{music.name}” không còn file nhạc nên khách sẽ không nghe được. Tải lại bài này ở tab Âm nhạc, mục Nhạc của tôi.
+          </p>
+        )}
+        {uploading && (
+          <p role="status" className="m-0 text-[13px] text-ink-2">
+            Đang tải tệp lên: {uploading.done}/{uploading.total}
+          </p>
+        )}
       </div>
     </Modal>
   );

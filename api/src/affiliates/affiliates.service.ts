@@ -55,7 +55,7 @@ export class AffiliatesService {
   findAll(status?: AffiliateStatus) {
     return this.prisma.affiliatePartner.findMany({
       where: status ? { status } : {},
-      include: { user: { select: { email: true, name: true } } },
+      include: { user: { select: { id: true, email: true, name: true } }, _count: { select: { conversions: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }

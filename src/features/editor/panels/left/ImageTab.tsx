@@ -1,11 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Upload as UploadIcon } from "lucide-react";
+import Link from "next/link";
+import { Image as ImageIcon, Upload as UploadIcon } from "lucide-react";
 import { Upload } from "antd";
 import { createImageElement, useEditorStore } from "@/features/editor/store/editorStore";
+import { useImageQuotaGuard, useImageUsage } from "@/features/editor/hooks/useImageQuota";
+import { UsageMeter } from "@/features/dashboard/ui/UsageMeter";
 import { STOCK_IMAGES, stockThumb } from "@/constants/assets";
 import { SectionTitle } from "./ui";
+import { withUploadedMedia } from "@/lib/embeddedMedia";
 
 const MAX_UPLOAD = 15;
 const MAX_INSERT_WIDTH = 300;
@@ -15,10 +19,13 @@ const TILE =
 
 export const ImageTab: React.FC = () => {
   const { addElement } = useEditorStore();
+  const fitsQuota = useImageQuotaGuard();
+  const { used, limit } = useImageUsage();
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   // Thêm ảnh vào thiệp, giữ tỉ lệ và giới hạn chiều rộng
   const addImage = (src: string) => {
+    if (!fitsQuota((content) => [content, src])) return;
     const img = new Image();
     img.onload = () => {
       const ratio = img.width / img.height;
@@ -45,7 +52,8 @@ export const ImageTab: React.FC = () => {
       type="button"
       title="Thêm vào thiệp"
       className={TILE}
-      onClick={() => addImage(src)}
+      // Ảnh đã tải lên lúc lưu thì thêm bằng link, không nhúng lại lần nữa
+      onClick={() => addImage(withUploadedMedia(src))}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -77,6 +85,19 @@ export const ImageTab: React.FC = () => {
             hoặc kéo tối đa {MAX_UPLOAD} ảnh vào đây
           </div>
         </Upload.Dragger>
+        {limit !== null && (
+          <div className="mt-3">
+            <UsageMeter icon={ImageIcon} label="Ảnh tải lên trong thiệp" used={used} limit={limit} />
+            {used >= limit && (
+              <p className="mt-1.5 mb-0 text-xs text-ink-3">
+                Đã đủ số ảnh của gói.{" "}
+                <Link href="/dashboard/addons" target="_blank" className="font-medium text-link">
+                  Mua thêm ảnh
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-8 flex flex-col gap-5">

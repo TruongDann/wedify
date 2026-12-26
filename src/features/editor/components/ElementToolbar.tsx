@@ -43,14 +43,15 @@ interface Props {
   zoom: number;
 }
 
-const TOOLBAR_HEIGHT = 44;
-const GAP = 22;
-const ROTATE_GAP = 36;
+export const TOOLBAR_HEIGHT = 44;
+export const TOOLBAR_GAP = 22;
+export const ROTATE_GAP = 36;
+const GAP = TOOLBAR_GAP;
 
-const btn =
+export const toolbarBtn =
   "w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-surface-muted transition-colors";
 
-interface RotateDrag {
+export interface RotateDrag {
   /** Vị trí nút xoay (px trên vùng làm việc) trong lúc kéo: chạy vòng quanh tâm theo con trỏ */
   handle: Position;
   /** Góc đang hiển thị trên nhãn */
@@ -115,7 +116,7 @@ const useRotateHandle = (rootRef: React.RefObject<HTMLDivElement | null>, zoom: 
 };
 
 /** Nút xoay tròn dưới khung chọn, kèm nhãn số độ khi đang kéo */
-const RotateHandle: React.FC<{
+export const RotateHandle: React.FC<{
   position: Position;
   drag: RotateDrag | null;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -228,7 +229,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         <Tooltip title={isGroup ? "Bỏ nhóm (Ctrl+Shift+G)" : "Nhóm (Ctrl+G)"}>
           <button
             type="button"
-            className={`${btn} w-auto! px-3 gap-1.5 text-[13px] font-medium`}
+            className={`${toolbarBtn} w-auto! px-3 gap-1.5 text-[13px] font-medium`}
             onClick={isGroup ? ungroupSelection : groupSelection}
           >
             {isGroup ? <Ungroup size={16} /> : <Group size={16} />}
@@ -237,7 +238,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         </Tooltip>
         <Dropdown menu={{ items: alignItems, onClick: onAlign }} trigger={["click"]}>
           <Tooltip title="Căn chỉnh">
-            <button type="button" className={btn} aria-label="Căn chỉnh">
+            <button type="button" className={toolbarBtn} aria-label="Căn chỉnh">
               <AlignCenterVertical size={16} />
             </button>
           </Tooltip>
@@ -245,7 +246,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         <Tooltip title="Nhân đôi (Ctrl+D)">
           <button
             type="button"
-            className={btn}
+            className={toolbarBtn}
             onClick={duplicateSelection}
             aria-label="Nhân đôi"
           >
@@ -255,7 +256,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         <Tooltip title="Xóa (Delete)">
           <button
             type="button"
-            className={btn}
+            className={toolbarBtn}
             onClick={deleteSelection}
             aria-label="Xóa các phần tử đã chọn"
           >
@@ -405,7 +406,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
           <Tooltip title="Lật ngang">
             <button
               type="button"
-              className={btn}
+              className={toolbarBtn}
               onClick={() =>
                 updateElement(element.id, { flipX: !element.flipX })
               }
@@ -418,7 +419,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
           <Tooltip title="Lật dọc">
             <button
               type="button"
-              className={btn}
+              className={toolbarBtn}
               onClick={() =>
                 updateElement(element.id, { flipY: !element.flipY })
               }
@@ -433,7 +434,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
       <Tooltip title="Nhân đôi (Ctrl+D)">
         <button
           type="button"
-          className={btn}
+          className={toolbarBtn}
           onClick={duplicateSelection}
           aria-label="Nhân đôi"
         >
@@ -443,7 +444,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
       <Tooltip title="Xóa phần tử (Delete)">
         <button
           type="button"
-          className={btn}
+          className={toolbarBtn}
           onClick={deleteSelection}
           aria-label="Xóa phần tử"
         >
@@ -451,7 +452,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
         </button>
       </Tooltip>
       <Dropdown menu={{ items: menuItems }} trigger={["click"]}>
-        <button type="button" className={btn} aria-label="Xem thêm">
+        <button type="button" className={toolbarBtn} aria-label="Xem thêm">
           <Ellipsis size={16} />
         </button>
       </Dropdown>

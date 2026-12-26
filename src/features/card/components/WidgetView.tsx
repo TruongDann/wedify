@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { WidgetElement } from "@/types/editor";
 import { submitRsvp } from "@/lib/rsvpStore";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import {
   HEART_PATH,
   MAP_FOOTER_HEIGHT,
@@ -13,6 +14,7 @@ import {
   getCountdown,
   layoutCalendar,
   layoutCountdown,
+  countdownLook,
   layoutRsvp,
   mapDirectionsUrl,
   mapEmbedUrl,
@@ -30,6 +32,10 @@ import {
   SlideshowView,
   YoutubeView,
 } from "./WidgetExtraViews";
+import EnvelopeView from "./EnvelopeView";
+import { onColor } from "@/features/card/utils/widgetTheme";
+import { FallingEffectLayer } from "./FallingEffectLayer";
+import { particleEffect, widgetParticle } from "@/features/card/utils/particle";
 
 type Props = { element: WidgetElement };
 
@@ -50,8 +56,9 @@ const CalendarView: React.FC<Props> = ({ element }) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: fs * 1.3,
-          fontWeight: 700,
+          ...(element.titleFontFamily
+            ? { fontFamily: fontStack(element.titleFontFamily), fontSize: fs * 1.8, fontWeight: 400 }
+            : { fontSize: fs * 1.3, fontWeight: 700 }),
         }}
       >
         {formatMonthTitle(date)}
@@ -75,7 +82,7 @@ const CalendarView: React.FC<Props> = ({ element }) => {
                     <path d={HEART_PATH} fill={element.accentColor} />
                   </svg>
                 )}
-                <span style={{ position: "relative", fontWeight: marked ? 700 : 400, color: marked ? "#ffffff" : undefined }}>
+                <span style={{ position: "relative", fontWeight: marked ? 700 : 400, color: marked ? onColor(element.accentColor) : undefined }}>
                   {day ?? ""}
                 </span>
               </div>
@@ -102,31 +109,46 @@ const CountdownView: React.FC<Props> = ({ element }) => {
   }, []);
   const parts = now ? getCountdown(target, now) : null;
 
+  const look = countdownLook(element);
+  const shadow = element.shadow ? "0 3px 10px rgba(0,0,0,0.12)" : undefined;
+
   return (
     <>
-      {layoutCountdown(element.size.width, element.size.height).map((box) => (
-        <div
-          key={box.key}
-          style={{
-            position: "absolute",
-            left: box.x,
-            top: 0,
-            width: box.width,
-            height: box.height,
-            background: element.accentColor,
-            borderRadius: element.borderRadius,
-            color: element.color,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            lineHeight: 1.1,
-          }}
-        >
-          <span style={{ fontSize: box.valueSize, fontWeight: 700 }}>
+      {layoutCountdown(element.size.width, element.size.height, look.style).map((box, i, all) => (
+        <div key={box.key} style={{ position: "absolute", left: box.x, top: 0, width: box.width, height: box.height, color: look.ink }}>
+          {look.style !== "plain" && (
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                boxSizing: "border-box",
+                background: element.accentColor,
+                border: look.border ? `${look.border}px solid ${look.borderColor}` : undefined,
+                boxShadow: shadow,
+                ...(look.style === "boxes"
+                  ? { inset: 0, borderRadius: element.borderRadius }
+                  : {
+                      left: (box.width - box.circle) / 2,
+                      top: (box.height - box.circle) / 2,
+                      width: box.circle,
+                      height: box.circle,
+                      borderRadius: "50%",
+                    }),
+              }}
+            />
+          )}
+          {look.style === "plain" && i < all.length - 1 && (
+            <div
+              aria-hidden
+              style={{ position: "absolute", left: box.width + box.gap / 2, top: box.height * 0.22, height: box.height * 0.56, borderLeft: `1px solid ${look.ink}`, opacity: 0.35 }}
+            />
+          )}
+          <span style={{ position: "absolute", left: 0, right: 0, top: box.valueY, height: box.valueSize * 1.15, lineHeight: `${box.valueSize * 1.15}px`, textAlign: "center", fontSize: box.valueSize, fontWeight: 700 }}>
             {parts ? pad2(parts[box.key]) : "--"}
           </span>
-          <span style={{ fontSize: box.labelSize, opacity: 0.9 }}>{box.label}</span>
+          <span style={{ position: "absolute", left: 0, right: 0, top: box.labelY, height: box.labelSize * 1.3, lineHeight: `${box.labelSize * 1.3}px`, textAlign: "center", fontSize: box.labelSize, opacity: look.style === "plain" ? 0.75 : 0.9 }}>
+            {box.label}
+          </span>
         </div>
       ))}
     </>
@@ -229,14 +251,19 @@ const RsvpView: React.FC<Props> = ({ element }) => {
             );
           case "button":
             return (
-              <button
-                key={i}
-                type="submit"
-                disabled={status === "sending"}
-                style={{ position: "absolute", left: L.padding, right: L.padding, top: row.y, height: row.height, border: 0, borderRadius: 6, background: rsvp.buttonColor, color: rsvp.buttonTextColor, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                {status === "sending" ? "Đang gửi…" : rsvp.submitText}
-              </button>
+              <React.Fragment key={i}>
+                <button
+                  type="submit"
+                  disabled={status === "sending"}
+                  style={{ position: "absolute", left: L.padding, right: L.padding, top: row.y, height: row.height, border: 0, borderRadius: 6, background: rsvp.buttonColor, color: rsvp.buttonTextColor, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
+                >
+                  {status === "sending" ? "Đang gửi…" : rsvp.submitText}
+                </button>
+                {/* Nằm gọn trong lề dưới của form nên không đổi bố cục thiệp đã lưu */}
+                <PrivacyNote style={{ position: "absolute", left: 0, right: 0, top: row.y + row.height, height: L.padding, lineHeight: `${L.padding}px`, fontSize: 10.5, textAlign: "center", whiteSpace: "nowrap", opacity: 0.75 }}>
+                  Gửi tới chủ thiệp, được xử lý theo
+                </PrivacyNote>
+              </React.Fragment>
             );
         }
       })}
@@ -264,7 +291,7 @@ const MapView: React.FC<Props> = ({ element }) => {
           href={mapDirectionsUrl(map.address)}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 6, background: element.accentColor, color: "#ffffff", fontSize: 13, fontWeight: 600, textDecoration: "none" }}
+          style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 6, background: element.accentColor, color: onColor(element.accentColor), fontSize: 13, fontWeight: 600, textDecoration: "none" }}
         >
           {map.buttonText}
         </a>
@@ -288,6 +315,14 @@ const WidgetView: React.FC<Props> = ({ element }) => {
     slideshow: <SlideshowView element={element} />,
     album: <AlbumView element={element} />,
     giftQr: <GiftQrView element={element} />,
+    envelope: <EnvelopeView element={element} />,
+    particle: (
+      <FallingEffectLayer
+        effect={particleEffect(widgetParticle(element))}
+        direction={widgetParticle(element).direction}
+        contained
+      />
+    ),
   }[element.widget];
 
   return (
@@ -297,15 +332,35 @@ const WidgetView: React.FC<Props> = ({ element }) => {
           position: "absolute",
           inset: 0,
           // Danh sách chọn lịch của "Lời nhắc" cần tràn ra ngoài nút
-          overflow: element.widget === "reminder" ? "visible" : "hidden",
+          // Phong bì: nắp lật 3D nhô ra ngoài khung trong lúc mở
+          overflow: element.widget === "reminder" || element.widget === "envelope" ? "visible" : "hidden",
+          pointerEvents: element.widget === "particle" ? "none" : undefined,
           borderRadius: framed ? element.borderRadius : undefined,
           background: framed ? element.backgroundColor : undefined,
-          boxShadow: element.widget === "rsvp" ? "0 2px 10px rgba(0,0,0,0.1)" : undefined,
+          boxShadow:
+            framed && element.shadow && element.backgroundColor !== "transparent"
+              ? "0 6px 18px rgba(0,0,0,0.14)"
+              : element.widget === "rsvp" && element.shadow !== false
+                ? "0 2px 10px rgba(0,0,0,0.1)"
+                : undefined,
           color: element.color,
           fontFamily: fontStack(element.fontFamily),
         }}
       >
         {body}
+        {/* Viền vẽ đè lên nội dung, phía trong khung — giống canvas */}
+        {framed && (element.borderWidth ?? 0) > 0 && (
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: element.borderRadius,
+              border: `${element.borderWidth}px solid ${element.borderColor || element.accentColor}`,
+              pointerEvents: "none",
+            }}
+          />
+        )}
       </div>
     </ElementFrame>
   );

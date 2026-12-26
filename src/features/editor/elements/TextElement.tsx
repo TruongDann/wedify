@@ -1,6 +1,7 @@
 "use client";
 
 import { ViewerContext } from "@/features/card/context/ViewerContext";
+import { safeHref } from "@/features/card/utils/safeHref";
 import React, { useRef, useMemo } from "react";
 import { Text, Group, Rect, Line, Path, TextPath } from "react-konva";
 import Konva from "konva";
@@ -109,10 +110,11 @@ const TextElementComponent: React.FC<TextElementProps> = ({
   }, [border.style]);
 
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
-    // Cast to any to access ctrlKey safely as it might not be present on TouchEvent
-    const evt = e.evt as any;
+    // MouseEvent và TouchEvent đều có ctrlKey / metaKey
+    const evt = e.evt;
     if ((evt.ctrlKey || evt.metaKey) && element.hyperlink) {
-      window.open(element.hyperlink, "_blank");
+      const href = safeHref(element.hyperlink);
+      if (href) window.open(href, "_blank", "noopener,noreferrer");
       return;
     }
     onSelect(e);

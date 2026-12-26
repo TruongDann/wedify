@@ -26,7 +26,8 @@ const buttonStyle = (el: WidgetElement): React.CSSProperties => ({
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
-  border: 0,
+  border: el.borderWidth ? `${el.borderWidth}px solid ${el.borderColor || el.color}` : 0,
+  boxSizing: "border-box",
   borderRadius: el.borderRadius,
   background: el.accentColor,
   color: el.color,
@@ -35,7 +36,7 @@ const buttonStyle = (el: WidgetElement): React.CSSProperties => ({
   fontWeight: 600,
   textDecoration: "none",
   cursor: "pointer",
-  boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+  boxShadow: el.shadow === false ? undefined : "0 2px 8px rgba(0,0,0,0.12)",
 });
 
 /** Nút gọi điện. */
@@ -184,6 +185,38 @@ export const SlideshowView: React.FC<Props> = ({ element }) => {
           }}
         />
       ))}
+      {images.length > 1 &&
+        ([
+          ["Ảnh trước", "left", -1, ChevronLeft],
+          ["Ảnh sau", "right", 1, ChevronRight],
+        ] as const).map(([label, side, step, Icon]) => (
+          <button
+            key={side}
+            type="button"
+            aria-label={label}
+            onClick={() => setIndex((i) => (i + step + images.length) % images.length)}
+            style={{
+              position: "absolute",
+              top: "50%",
+              [side]: 8,
+              zIndex: 1,
+              transform: "translateY(-50%)",
+              width: 40,
+              height: 40,
+              padding: 0,
+              border: 0,
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.85)",
+              color: "#1d1a1a",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <Icon size={20} />
+          </button>
+        ))}
       {images.length > 1 && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 10, display: "flex", justifyContent: "center", gap: 6 }}>
           {images.map((_, i) => (

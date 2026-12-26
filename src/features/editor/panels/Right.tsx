@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { App, Button } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { RightPanelShell } from "./PanelShell";
 import {
   TextElement,
   ImageElement,
@@ -53,6 +54,7 @@ import {
   WidgetMediaSection,
   WidgetGiftSection,
 } from "./right/WidgetMoreSections";
+import { WidgetEnvelopeSection, WidgetParticleSection } from "./right/WidgetEffectSections";
 import { PageSettings } from "./right/PageSettingsSection";
 import { MusicPropertySection } from "./right/MusicPropertySection";
 import { CropModal } from "./right/CropModal";
@@ -74,6 +76,10 @@ interface RightProps {
   onStatusChange?: (status: string) => void;
   onPreviewImageChange?: (image: string) => void;
   onSwitchToImageTab?: () => void;
+  /** Thay lớp kích thước/viền mặc định của khung (dùng khi panel là lớp phủ hoặc bảng trượt). */
+  className?: string;
+  /** Có thì hiện nút đóng ở đầu panel (tablet / điện thoại). */
+  onClose?: () => void;
 }
 
 // ==================== Main Component ====================
@@ -89,6 +95,8 @@ const Right: React.FC<RightProps> = ({
   onStatusChange,
   onPreviewImageChange,
   onSwitchToImageTab,
+  className = "w-[350px] border-l border-line",
+  onClose,
 }) => {
   const { elements, selectedElementId, updateElement, deleteElement } =
     useEditorStore();
@@ -123,6 +131,8 @@ const Right: React.FC<RightProps> = ({
     "widgetButton",
     "widgetMedia",
     "widgetGift",
+    "widgetEnvelope",
+    "widgetParticle",
     "viewerDisplay",
     "viewerInteraction",
   ]);
@@ -175,15 +185,13 @@ const Right: React.FC<RightProps> = ({
     setIsCropModalOpen(true);
   }, []);
 
-  const handleCropComplete = useCallback(
-    (croppedImageUrl: string) => {
-      if (selectedElement) {
-        updateElement(selectedElement.id, { src: croppedImageUrl });
-      }
-      setIsCropModalOpen(false);
-    },
-    [selectedElement, updateElement],
-  );
+  // Không bọc useCallback: React Compiler tự ghi nhớ hàm này
+  const handleCropComplete = (croppedImageUrl: string) => {
+    if (selectedElement) {
+      updateElement(selectedElement.id, { src: croppedImageUrl });
+    }
+    setIsCropModalOpen(false);
+  };
 
   // Xóa nền ảnh (AI, chạy trên trình duyệt); giữ ảnh gốc để khôi phục
   const [removingBgId, setRemovingBgId] = useState<string | null>(null);
@@ -238,7 +246,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <TextEffectSection
           element={element}
           isExpanded={expandedSections.includes("textEffect")}
@@ -351,7 +359,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ImageActionSection
           objectFit={element.objectFit}
           onObjectFitChange={(objectFit) => handleUpdate({ objectFit })}
@@ -446,7 +454,7 @@ const Right: React.FC<RightProps> = ({
     };
 
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <ShapeColorSection
           element={element}
           expandedSections={expandedSections}
@@ -501,7 +509,7 @@ const Right: React.FC<RightProps> = ({
       onUpdate: handleUpdate as (updates: Partial<WidgetElement>) => void,
     };
     return (
-      <div className="p-4 space-y-3">
+      <div className="p-4 flex flex-col gap-3">
         <WidgetStyleSection
           {...sectionProps}
           isExpanded={expandedSections.includes("widgetStyle")}
@@ -536,6 +544,18 @@ const Right: React.FC<RightProps> = ({
             isExpanded={expandedSections.includes("widgetGift")}
           />
         )}
+        {element.widget === "envelope" && (
+          <WidgetEnvelopeSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetEnvelope")}
+          />
+        )}
+        {element.widget === "particle" && (
+          <WidgetParticleSection
+            {...sectionProps}
+            isExpanded={expandedSections.includes("widgetParticle")}
+          />
+        )}
 
         <AnimationSection
           animation={element.animation}
@@ -564,7 +584,7 @@ const Right: React.FC<RightProps> = ({
   };
 
   const renderToolProperties = (element: ToolElement) => (
-    <div className="p-4 space-y-3">
+    <div className="p-4 flex flex-col gap-3">
       <ToolSettingsSection
         element={element}
         onUpdate={handleUpdate as (updates: Partial<ToolElement>) => void}
@@ -664,19 +684,8 @@ const Right: React.FC<RightProps> = ({
   // ==================== Main Render ====================
 
   return (
-    <aside className="w-[350px] bg-white border-l border-line flex flex-col shrink-0 overflow-hidden h-full">
-      {/* Header */}
-      <header key={`head-${header.title}`} className="px-4 pt-4 pb-1 shrink-0 editor-fade-in">
-        <p className="text-[13px] leading-5 text-ink-3">{header.eyebrow}</p>
-        <h2 className="text-base font-semibold leading-6 text-ink">
-          {header.title}
-        </h2>
-      </header>
-
-      {/* Content */}
-      <div key={`body-${header.title}`} className="flex-1 overflow-y-auto min-h-0 editor-fade-in">
-        {renderProperties()}
-      </div>
+    <RightPanelShell eyebrow={header.eyebrow} title={header.title} className={className} onClose={onClose}>
+      {renderProperties()}
 
       {/* Crop Modal */}
       <CropModal
@@ -685,7 +694,7 @@ const Right: React.FC<RightProps> = ({
         onClose={() => setIsCropModalOpen(false)}
         onCropComplete={handleCropComplete}
       />
-    </aside>
+    </RightPanelShell>
   );
 };
 

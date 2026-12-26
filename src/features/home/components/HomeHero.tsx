@@ -1,0 +1,94 @@
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { templateDetailHref } from "@/features/templates/catalog";
+import { container } from "./HomeSections";
+
+const HERO_POINTS = ["Miễn phí để bắt đầu", "Khách không cần cài ứng dụng", "Gửi rồi vẫn sửa được"];
+
+/**
+ * Bảy bìa thiệp. Ba tấm giữa có `template` là ảnh chụp mẫu trong kho, bấm vào mở trang mẫu; bốn tấm ngoài chỉ minh hoạ
+ * phong cách (ảnh tạo bằng AI) nên không gắn link.
+ * Tấm giữa cao nhất, hai bên thấp và nghiêng dần.
+ */
+const FAN: { image: string; className: string; template?: { id: string; name: string } }[] = [
+  { image: "lotus", className: "mt-24 -rotate-6 lg:mt-28" },
+  { image: "papercut", className: "mt-14 -rotate-4 lg:mt-16" },
+  { image: "calla-letter", className: "mt-6 -rotate-2 lg:mt-7", template: { id: "calla-letter", name: "Thư hoa calla" } },
+  { image: "green-meadow", className: "", template: { id: "green-meadow", name: "Đồng cỏ xanh" } },
+  { image: "daisy-envelope", className: "mt-6 rotate-2 lg:mt-7", template: { id: "daisy-envelope", name: "Phong bì hoa cúc" } },
+  { image: "wisteria", className: "mt-14 rotate-4 lg:mt-16" },
+  { image: "toile", className: "mt-24 rotate-6 lg:mt-28" },
+];
+
+export const HomeHero: React.FC = () => (
+  <section className="relative isolate overflow-hidden pt-10 lg:pt-14">
+    {/* Tường và hoa hai bên, mờ dần lên màu nền trang */}
+    <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,black_45%)]">
+      <Image src="/assets/images/home/scene-hero.webp" alt="" fill unoptimized loading="eager" className="object-cover object-bottom" />
+    </div>
+    <div className={`${container} text-center`}>
+      <h1 className="mx-auto my-0 max-w-4xl text-balance text-[34px] font-semibold leading-[1.15] text-ink lg:text-[54px]">
+        Thiệp cưới online, gửi khách bằng một đường link<span className="text-primary">.</span>
+      </h1>
+      <p className="mx-auto mt-4 mb-0 max-w-2xl text-pretty text-base leading-7 text-ink-2 lg:text-[17px]">
+        Chọn mẫu, thay ảnh và tên hai bạn, thêm nhạc nền và bản đồ. Khách mở trên điện thoại, xác nhận tham dự và gửi lời
+        chúc ngay trên thiệp.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <ButtonLink href="/templates" variant="primary" size="lg">
+          Chọn mẫu thiệp
+        </ButtonLink>
+        <ButtonLink href="/editor" size="lg">
+          Tự thiết kế
+        </ButtonLink>
+      </div>
+      <ul className="mt-5 mb-0 flex flex-wrap justify-center gap-x-5 gap-y-1.5 p-0 text-[13px] leading-5 text-ink-2">
+        {HERO_POINTS.map((point) => (
+          <li key={point} className="flex list-none items-center gap-2">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
+            {point}
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    {/* Tràn hai mép màn hình và cắt ở đáy như xấp thiệp đang rút lên */}
+    <div className="mt-9 flex h-[296px] items-start justify-center gap-3 lg:mt-10 lg:h-[412px] lg:gap-5">
+      {FAN.map(({ image, className, template }, index) => {
+        const card = {
+          style: { animationDelay: `${Math.abs(index - 3) * 70}ms` },
+          className: `home-card-rise block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 lg:w-[218px] lg:rounded-[20px] ${className}`,
+        };
+        const picture = (
+          <Image
+            src={`/assets/images/home/hero-card-${image}.webp`}
+            alt=""
+            width={800}
+            height={1600}
+            // Khai rộng hơn khung thật để ảnh vẫn nét khi tấm thiệp nghiêng
+            sizes="(min-width: 1024px) 320px, 200px"
+            loading="eager"
+            className="block h-auto w-full"
+          />
+        );
+        return template ? (
+          <Link
+            key={image}
+            href={templateDetailHref(template.id)}
+            aria-label={`Xem mẫu ${template.name}`}
+            {...card}
+            className={`${card.className} focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary`}
+          >
+            {picture}
+          </Link>
+        ) : (
+          <div key={image} aria-hidden {...card}>
+            {picture}
+          </div>
+        );
+      })}
+    </div>
+  </section>
+);

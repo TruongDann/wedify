@@ -1,21 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { InvitationStatus } from '@prisma/client';
-import { IsDateString, IsEnum, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsIn } from 'class-validator';
 
-export class CreateAdminInvitationDto {
-  @ApiProperty() @IsString() userId!: string;
-  @ApiProperty() @IsString() title!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() templateId?: string;
-  @ApiPropertyOptional() @IsOptional() @IsDateString() eventDate?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() location?: string;
-  @ApiProperty() @IsObject() contentJson!: Record<string, unknown>;
-}
-
+/** Admin chỉ gỡ thiệp xuống (về bản nháp); chủ thiệp tự xuất bản lại để hạn lưu và hạn mức được tính đúng. */
 export class UpdateAdminInvitationDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() title?: string;
-  @ApiPropertyOptional() @IsOptional() @IsDateString() eventDate?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() location?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() templateId?: string;
-  @ApiPropertyOptional({ enum: InvitationStatus }) @IsOptional() @IsEnum(InvitationStatus) status?: InvitationStatus;
-  @ApiPropertyOptional() @IsOptional() @IsObject() contentJson?: Record<string, unknown>;
+  @ApiProperty({ enum: [InvitationStatus.DRAFT] })
+  @IsIn([InvitationStatus.DRAFT], { message: 'Chỉ gỡ được thiệp về bản nháp' })
+  status!: InvitationStatus;
 }

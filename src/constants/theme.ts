@@ -14,7 +14,7 @@ export const appTheme: ThemeConfig = {
     colorBorderSecondary: "#F1EEF9",
     colorBgLayout: "#FFFFFF",
     colorFillTertiary: "#F3F0FF",
-    fontFamily: "'SN Pro Variable', 'SN Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    fontFamily: "'SN Pro Variable', 'SN Pro Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif",
     borderRadius: 10,
     borderRadiusSM: 8,
     borderRadiusLG: 16,

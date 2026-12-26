@@ -3,10 +3,14 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
 interface PreviewStageProps {
+  /** Thiệp đã lưu đang mở; trống = thiệp mới */
+  cardId?: string | null;
   /** Mức thu phóng của người dùng, nhân thêm vào tỉ lệ vừa khung. */
   zoom: number;
   /** Nút thu phóng, đặt sát cạnh phải khung điện thoại. */
   zoomControl?: React.ReactNode;
+  /** Đang ở trên điện thoại: bỏ khung máy, thiệp chiếm trọn vùng xem như khách thấy. */
+  fullBleed?: boolean;
 }
 
 // Màn hình điện thoại thật (CSS px) và viền máy
@@ -20,7 +24,8 @@ const STAGE_PADDING = 64;
  * Thiệp chạy thật (trang /preview) trong khung điện thoại.
  * 100% = khung vừa khít chiều cao vùng xem.
  */
-export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl }) => {
+export const PreviewStage: React.FC<PreviewStageProps> = ({ cardId, zoom, zoomControl, fullBleed = false }) => {
+  const src = cardId ? `/preview?card=${encodeURIComponent(cardId)}` : "/preview";
   const stageRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
 
@@ -32,9 +37,17 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl })
     const observer = new ResizeObserver(update);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, []);
+  }, [fullBleed]);
 
   const scale = fit * zoom;
+
+  if (fullBleed) {
+    return (
+      <div className="editor-stage-in absolute inset-0 bg-renderer-gray">
+        <iframe src={src} title="Xem trước thiệp" allow="autoplay" className="block h-full w-full border-0" />
+      </div>
+    );
+  }
 
   return (
     <div ref={stageRef} className="absolute inset-0 overflow-auto px-6 py-8 flex">
@@ -56,7 +69,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({ zoom, zoomControl })
           >
             <div className="h-full w-full overflow-hidden rounded-[38px] bg-renderer-gray">
               <iframe
-                src="/preview"
+                src={src}
                 title="Xem trước thiệp"
                 allow="autoplay"
                 className="block h-full w-full border-0"

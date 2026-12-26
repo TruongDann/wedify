@@ -73,22 +73,40 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (id: string) => {
+  // Gọi API; state chỉ đổi trong callback của promise, sau khi có kết quả
+  const fetchActivity = useCallback(
+    (id: string) =>
+      userAuth
+        .apiFetch<Activity>(`/invitations/${id}/activity`)
+        .then(
+          (activity) => setData(activity),
+          (err) => setError(err instanceof Error ? err.message : "Không thể tải dữ liệu"),
+        )
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  const load = (id: string) => {
     setLoading(true);
     setError(null);
-    try {
-      setData(await userAuth.apiFetch<Activity>(`/invitations/${id}/activity`));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải dữ liệu");
-    } finally {
-      setLoading(false);
+    void fetchActivity(id);
+  };
+
+  // Mở thiệp khác (hoặc đóng ngăn kéo): cập nhật trạng thái ngay khi render, effect bên dưới chỉ việc gọi API
+  const [prevId, setPrevId] = useState<string | null>(null);
+  if (prevId !== invitationId) {
+    setPrevId(invitationId);
+    if (invitationId) {
+      setLoading(true);
+      setError(null);
+    } else {
+      setData(null);
     }
-  }, []);
+  }
 
   useEffect(() => {
-    if (invitationId) void load(invitationId);
-    else setData(null);
-  }, [invitationId, load]);
+    if (invitationId) void fetchActivity(invitationId);
+  }, [invitationId, fetchActivity]);
 
   const toggleWish = async (wishId: string, isHidden: boolean) => {
     if (!data) return;
@@ -96,7 +114,7 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
     try {
       await userAuth.apiFetch(`/wishes/${wishId}/hidden`, { method: "PATCH", body: JSON.stringify({ isHidden }) });
     } catch {
-      if (invitationId) void load(invitationId);
+      if (invitationId) load(invitationId);
     }
   };
 
@@ -107,7 +125,7 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
       key: "overview",
       label: "Tổng quan",
       children: s ? (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <Row gutter={[12, 12]}>
             <Col xs={12} md={8}><Stat label="Lượt xem" value={s.views} color="#4f46e5" /></Col>
             <Col xs={12} md={8}><Stat label="Lời chúc" value={s.wishes} color="#db2777" /></Col>
@@ -149,7 +167,7 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
       key: "rsvp",
       label: `Tham dự (${data?.rsvps.length ?? 0})`,
       children: (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <div className="flex justify-end">
             <Button
               disabled={!data?.rsvps.length}
@@ -186,7 +204,7 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
       key: "wishes",
       label: `Lời chúc (${data?.wishes.length ?? 0})`,
       children: data?.wishes.length ? (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {data.wishes.map((wish) => (
             <Card key={wish.id} size="small" className={wish.isHidden ? "opacity-60" : ""}>
               <div className="flex items-start justify-between gap-3">
@@ -215,10 +233,10 @@ export const InvitationActivityDrawer: React.FC<Props> = ({ invitationId, title,
       key: "guests",
       label: `Khách mời (${data?.guests.length ?? 0})`,
       children: (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <div className="flex justify-end">
             {data ? (
-              <Link href={`/dashboard/invitations/${data.invitation.id}/guests`}>
+              <Link href={`/dashboard/invitations/${data.invitation.id}?tab=guests`}>
                 <Button>Quản lý & tạo link mời</Button>
               </Link>
             ) : null}

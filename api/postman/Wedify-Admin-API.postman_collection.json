@@ -8,8 +8,8 @@
   "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
-    { "key": "adminEmail", "value": "admin@wedify.vn" },
-    { "key": "adminPassword", "value": "Admin@123456" },
+    { "key": "adminEmail", "value": "admin@wedify.local" },
+    { "key": "adminPassword", "value": "" },
     { "key": "accessToken", "value": "" },
     { "key": "refreshToken", "value": "" },
     { "key": "userId", "value": "" },
@@ -18,6 +18,13 @@
     { "key": "withdrawalId", "value": "" },
     { "key": "affiliateId", "value": "" },
     { "key": "wishId", "value": "" },
+    { "key": "invitationId", "value": "" },
+    { "key": "ledScreenId", "value": "" },
+    { "key": "addonPurchaseId", "value": "" },
+    { "key": "heartTopupId", "value": "" },
+    { "key": "addonId", "value": "" },
+    { "key": "bankTransactionId", "value": "" },
+    { "key": "giftItemId", "value": "" },
     { "key": "sessionId", "value": "" }
   ],
   "item": [
@@ -43,25 +50,33 @@
     {
       "name": "02 - Dashboard & System",
       "item": [
-        { "name":"Dashboard", "request":{"method":"GET","url":"{{baseUrl}}/admin/dashboard"} },
+        {"name": "Dashboard (days = 7, 30, 90)", "request": {"method": "GET", "url": "{{baseUrl}}/admin/dashboard?days=30"}},
         { "name":"System Health", "request":{"method":"GET","url":"{{baseUrl}}/admin/system/health"} }
       ]
     },
     {
       "name": "03 - Users",
       "item": [
-        { "name":"List Users", "request":{"method":"GET","url":"{{baseUrl}}/users?search=&page=1"}, "event":[{"listen":"test","script":{"exec":["const json=pm.response.json();","if(json.items && json.items[0]) pm.collectionVariables.set('userId',json.items[0].id);"],"type":"text/javascript"}}] },
+        {"name": "List Users (tier, state = locked | admin | deleting)", "request": {"method": "GET", "url": "{{baseUrl}}/users?search=&tier=&state=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('userId',row.id);"], "type": "text/javascript"}}]},
         { "name":"User Detail", "request":{"method":"GET","url":"{{baseUrl}}/users/{{userId}}"} },
         { "name":"Lock User", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isLocked\": true\n}"},"url":"{{baseUrl}}/users/{{userId}}/lock"} },
-        { "name":"Unlock User", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isLocked\": false\n}"},"url":"{{baseUrl}}/users/{{userId}}/lock"} }
+        { "name":"Unlock User", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isLocked\": false\n}"},"url":"{{baseUrl}}/users/{{userId}}/lock"} },
+        {"name": "Create User", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"email\": \"khach@example.com\",\n  \"password\": \"MatKhau@123\",\n  \"name\": \"Khách mới\"\n}"}, "url": "{{baseUrl}}/admin/users"}},
+        {"name": "Update User", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"name\": \"Tên mới\",\n  \"bonusViews\": 1000\n}"}, "url": "{{baseUrl}}/admin/users/{{userId}}"}},
+        {"name": "Grant Plan", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"tier\": \"PREMIUM\",\n  \"months\": 12\n}"}, "url": "{{baseUrl}}/admin/users/{{userId}}/plan"}},
+        {"name": "Delete User", "request": {"method": "DELETE", "url": "{{baseUrl}}/admin/users/{{userId}}"}}
       ]
     },
     {
       "name": "04 - Invitations",
       "item": [
-        { "name":"All Invitations", "request":{"method":"GET","url":"{{baseUrl}}/admin/invitations?page=1"} },
+        {"name": "All Invitations", "request": {"method": "GET", "url": "{{baseUrl}}/admin/invitations?page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('invitationId',row.id);"], "type": "text/javascript"}}]},
         { "name":"Published Invitations", "request":{"method":"GET","url":"{{baseUrl}}/admin/invitations?status=PUBLISHED&page=1"} },
-        { "name":"Search Invitations", "request":{"method":"GET","url":"{{baseUrl}}/admin/invitations?search=thiep&page=1"} }
+        { "name":"Search Invitations", "request":{"method":"GET","url":"{{baseUrl}}/admin/invitations?search=thiep&page=1"} },
+        {"name": "Unpublish Invitation", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"status\": \"DRAFT\"\n}"}, "url": "{{baseUrl}}/admin/invitations/{{invitationId}}"}},
+        {"name": "Delete Invitation", "request": {"method": "DELETE", "url": "{{baseUrl}}/admin/invitations/{{invitationId}}"}},
+        {"name": "List LED Screens (kind = led | video)", "request": {"method": "GET", "url": "{{baseUrl}}/admin/led-screens?kind=led&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('ledScreenId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Delete LED Screen", "request": {"method": "DELETE", "url": "{{baseUrl}}/admin/led-screens/{{ledScreenId}}"}}
       ]
     },
     {
@@ -78,17 +93,31 @@
       "item": [
         { "name":"List Plans", "auth":{"type":"noauth"}, "request":{"method":"GET","url":"{{baseUrl}}/plans"} },
         { "name":"Update Basic Plan", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"price\": 169000,\n  \"maxImages\": 50,\n  \"maxViews\": 10000,\n  \"maxInvitations\": 5\n}"},"url":"{{baseUrl}}/plans/BASIC"} },
-        { "name":"List Subscriptions", "request":{"method":"GET","url":"{{baseUrl}}/admin/subscriptions?page=1"}, "event":[{"listen":"test","script":{"exec":["const json=pm.response.json();","if(json.items && json.items[0]) pm.collectionVariables.set('subscriptionId',json.items[0].id);"],"type":"text/javascript"}}] },
-        { "name":"Approve Subscription", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"paymentStatus\": \"PAID\"\n}"},"url":"{{baseUrl}}/admin/subscriptions/{{subscriptionId}}"} }
+        {"name": "List Subscriptions", "request": {"method": "GET", "url": "{{baseUrl}}/admin/subscriptions?status=&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('subscriptionId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Confirm Subscription Payment", "request": {"method": "POST", "url": "{{baseUrl}}/admin/subscriptions/{{subscriptionId}}/confirm"}},
+        {"name": "Refund Subscription", "request": {"method": "POST", "url": "{{baseUrl}}/admin/subscriptions/{{subscriptionId}}/refund"}},
+        {"name": "List Add-on Purchases", "request": {"method": "GET", "url": "{{baseUrl}}/admin/addon-purchases?status=&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('addonPurchaseId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Confirm Add-on Payment", "request": {"method": "POST", "url": "{{baseUrl}}/admin/addon-purchases/{{addonPurchaseId}}/confirm"}},
+        {"name": "Refund Add-on", "request": {"method": "POST", "url": "{{baseUrl}}/admin/addon-purchases/{{addonPurchaseId}}/refund"}},
+        {"name": "List Heart Topups", "request": {"method": "GET", "url": "{{baseUrl}}/admin/heart-topups?status=&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('heartTopupId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Confirm Heart Topup", "request": {"method": "POST", "url": "{{baseUrl}}/admin/heart-topups/{{heartTopupId}}/confirm"}},
+        {"name": "List Add-ons", "request": {"method": "GET", "url": "{{baseUrl}}/admin/addons"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('addonId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Create Add-on", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"kind\": \"VIEWS\",\n  \"amount\": 10000,\n  \"price\": 159000,\n  \"badge\": \"\",\n  \"isActive\": true\n}"}, "url": "{{baseUrl}}/admin/addons"}},
+        {"name": "Update Add-on", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"price\": 99000,\n  \"badge\": \"Phổ biến\"\n}"}, "url": "{{baseUrl}}/admin/addons/{{addonId}}"}}
       ]
     },
     {
       "name": "07 - Finance",
       "item": [
-        { "name":"List Withdrawals", "request":{"method":"GET","url":"{{baseUrl}}/admin/withdrawals"}, "event":[{"listen":"test","script":{"exec":["const rows=pm.response.json();","if(rows[0]) pm.collectionVariables.set('withdrawalId',rows[0].id);"],"type":"text/javascript"}}] },
+        {"name": "List Withdrawals (status = OPEN | PENDING | APPROVED | PAID | REJECTED)", "request": {"method": "GET", "url": "{{baseUrl}}/admin/withdrawals?status=OPEN&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('withdrawalId',row.id);"], "type": "text/javascript"}}]},
         { "name":"Approve Withdrawal", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"status\": \"APPROVED\"\n}"},"url":"{{baseUrl}}/admin/withdrawals/{{withdrawalId}}"} },
         { "name":"Mark Withdrawal Paid", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"status\": \"PAID\"\n}"},"url":"{{baseUrl}}/admin/withdrawals/{{withdrawalId}}"} },
-        { "name":"All Gifts", "request":{"method":"GET","url":"{{baseUrl}}/admin/gifts?page=1"} }
+        { "name":"All Gifts", "request":{"method":"GET","url":"{{baseUrl}}/admin/gifts?page=1"} },
+        {"name": "List Bank Transactions (view = pending | matched | resolved)", "request": {"method": "GET", "url": "{{baseUrl}}/admin/bank-transactions?view=pending&search=&page=1"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('bankTransactionId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Match Transaction To Order", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"paymentCode\": \"WDP1A2B3C4D\"\n}"}, "url": "{{baseUrl}}/admin/bank-transactions/{{bankTransactionId}}/match"}},
+        {"name": "Resolve Transaction", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"note\": \"Đã chuyển trả khách\"\n}"}, "url": "{{baseUrl}}/admin/bank-transactions/{{bankTransactionId}}/resolve"}},
+        {"name": "List Gift Items", "request": {"method": "GET", "url": "{{baseUrl}}/admin/gift-items"}, "event": [{"listen": "test", "script": {"exec": ["const json=pm.response.json();", "const row=(json.items||json)[0];", "if(row) pm.collectionVariables.set('giftItemId',row.id);"], "type": "text/javascript"}}]},
+        {"name": "Update Gift Item", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"heartPrice\": 10,\n  \"isActive\": true\n}"}, "url": "{{baseUrl}}/admin/gift-items/{{giftItemId}}"}}
       ]
     },
     {
@@ -105,6 +134,71 @@
         { "name":"List Wishes", "request":{"method":"GET","url":"{{baseUrl}}/admin/wishes?page=1"}, "event":[{"listen":"test","script":{"exec":["const json=pm.response.json();","if(json.items && json.items[0]) pm.collectionVariables.set('wishId',json.items[0].id);"],"type":"text/javascript"}}] },
         { "name":"Hide Wish", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isHidden\": true\n}"},"url":"{{baseUrl}}/admin/wishes/{{wishId}}/hidden"} },
         { "name":"Restore Wish", "request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"isHidden\": false\n}"},"url":"{{baseUrl}}/admin/wishes/{{wishId}}/hidden"} }
+      ]
+    },
+    {
+      "name": "10 - Feedback",
+      "item": [
+        {
+          "name": "List Feedback",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/feedback?page=1&status=RECEIVED"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json=pm.response.json();",
+                  "if(json.items && json.items[0]) pm.collectionVariables.set('feedbackId',json.items[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reply Feedback",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adminReply\": \"Cảm ơn bạn, Wedify sẽ thêm mẫu này trong tháng tới.\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        },
+        {
+          "name": "Mark Feedback Reviewing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REVIEWING\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        },
+        {
+          "name": "Delete Feedback",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}"
+          }
+        }
       ]
     }
   ]

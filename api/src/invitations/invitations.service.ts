@@ -2,9 +2,12 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { CollaboratorRole, GiftType, InvitationStatus, RsvpStatus } from '@prisma/client';
+import { CollaboratorRole, GiftType, InvitationStatus, NotificationType, PlanTier, Prisma, RsvpStatus } from '@prisma/client';
+import { countOwnImages } from '../common/card-images';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddCollaboratorDto } from './dto/add-collaborator.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
@@ -26,9 +29,27 @@ function slugify(text: string): string {
     .slice(0, 60);
 }
 
+// Duong dan nguoi dung tu dat: cat 60 ky tu co the de lai "-" o cuoi
+const normalizeSlug = (text: string) => slugify(text).replace(/-+$/, '');
+
+const SLUG_MIN_LENGTH = 3;
+// Moi thiep giu toi da ngan nay duong dan cu (link da gui cho khach van mo duoc)
+const MAX_SLUG_ALIASES = 10;
+// Trung voi route cua frontend (src/app/*) hoac de danh cho trang sap lam: khong cho dat lam slug
+const RESERVED_SLUGS = new Set([
+  'admin', 'api', 'assets', 'dashboard', 'editor', 'invitation', 'login', 'logout', 'preview', 'pricing',
+  'register', 'reset-password', 'show', 'template', 'templates', 'verify-email', 'huong-dan', 'legal',
+  'blog', 'led', 'video-dam-ngo', 'man-hinh-led-dam-cuoi', 'guides', 'partner', 'support', 'wedify', 'favicon-ico', 'icon-png', 'robots-txt', 'sitemap-xml',
+]);
+
 @Injectable()
 export class InvitationsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(InvitationsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   private async resolveTemplateId(templateId?: string): Promise<string | undefined> {
     const value = templateId?.trim();
@@ -85,11 +106,14 @@ export class InvitationsService {
     const ownedCount = await this.prisma.invitation.count({
       where: { userId },
     });
-    if (user.plan && ownedCount >= user.plan.maxInvitations) {
+    // Han muc = goi + so thiep mua them (Add-on)
+    const maxInvitations = user.plan ? user.plan.maxInvitations + user.bonusInvitations : null;
+    if (user.plan && maxInvitations !== null && ownedCount >= maxInvitations) {
       throw new BadRequestException(
-        `Gói ${user.plan.name} chỉ cho phép tạo tối đa ${user.plan.maxInvitations} thiệp. Vui lòng nâng cấp gói.`,
+        `Tài khoản chỉ được tạo tối đa ${maxInvitations} thiệp. Nâng cấp gói hoặc mua thêm thiệp để tạo tiếp.`,
       );
     }
+    await this.assertImageRoom(userId, dto.contentJson);
 
     const validTemplateId = await this.resolveTemplateId(dto.templateId);
     const slug = await this.generateUniqueSlug(dto.title);
@@ -106,6 +130,43 @@ export class InvitationsService {
         status: InvitationStatus.DRAFT,
       },
     });
+  }
+
+  // Han muc anh moi thiep = goi + so anh mua them (Add-on). null = khong gioi han.
+  private async imageLimit(ownerId: string) {
+    const owner = await this.prisma.user.findUniqueOrThrow({
+      where: { id: ownerId },
+      select: { bonusImages: true, plan: { select: { name: true, maxImages: true } } },
+    });
+    const max = owner.plan?.maxImages ?? 0;
+    return { limit: max > 0 ? max + owner.bonusImages : null, planName: owner.plan?.name ?? null };
+  }
+
+  async newImageQuota(userId: string) {
+    return { used: 0, ...(await this.imageLimit(userId)) };
+  }
+
+  /** `used` la so anh trong ban da luu; tinh theo goi cua chu thiep, khong phai nguoi cung quan ly. */
+  async imageQuota(id: string, userId: string) {
+    await this.assertAccess(id, userId);
+    const { userId: ownerId, contentJson } = await this.prisma.invitation.findUniqueOrThrow({
+      where: { id },
+      select: { userId: true, contentJson: true },
+    });
+    return { used: countOwnImages(contentJson), ...(await this.imageLimit(ownerId)) };
+  }
+
+  // Chan khi luu lam so anh vuot han muc. Thiep dang vuot san (goi ha xuong, anh co tu truoc khi co
+  // han muc) van luu duoc, mien la khong them anh.
+  private async assertImageRoom(ownerId: string, next: unknown, saved: () => Promise<unknown> = async () => null) {
+    const count = countOwnImages(next);
+    if (count === 0) return;
+    const { limit, planName } = await this.imageLimit(ownerId);
+    if (limit === null || count <= limit) return;
+    if (count <= countOwnImages(await saved())) return;
+    throw new ForbiddenException(
+      `Thiệp có ${count} ảnh tải lên, gói ${planName} cho tối đa ${limit} ảnh mỗi thiệp. Bớt ảnh, nâng cấp gói hoặc mua thêm ảnh để lưu.`,
+    );
   }
 
   // "Thiệp đã tạo" (muc /thiep-online/khach-hang) - ca thiep so huu lan thiep duoc chia se quyen.
@@ -126,16 +187,29 @@ export class InvitationsService {
     await this.assertAccess(id, userId);
     return this.prisma.invitation.findUniqueOrThrow({
       where: { id },
-      include: { collaborators: { include: { user: { select: { id: true, email: true, name: true } } } } },
+      include: {
+        template: { select: { id: true, name: true, thumbnailUrl: true } },
+        collaborators: { include: { user: { select: { id: true, email: true, name: true } } } },
+      },
     });
   }
 
-  // Guest-facing - hoan toan public, khong qua JwtAuthGuard (xem @Public() o controller).
-  // Tang view_count moi lan xem, dung de doi soat gioi han luot xem theo goi (muc 4.1).
-  async findBySlug(slug: string) {
-    const invitation = await this.prisma.invitation.findUnique({
+  // Slug hien tai cua thiep: slug cu (da doi) tra ve slug moi, khong co thi giu nguyen.
+  private async currentSlug(slug: string): Promise<string> {
+    const alias = await this.prisma.invitationSlugAlias.findUnique({
       where: { slug },
+      select: { invitation: { select: { slug: true } } },
     });
+    return alias?.invitation.slug ?? slug;
+  }
+
+  // Guest-facing - hoan toan public, khong qua JwtAuthGuard (xem @Public() o controller).
+  // Tang view_count moi lan xem. Het han muc luot xem thi thiep VAN mo cho khach, chi bao chu thiep.
+  // Link cu (slug da doi) van mo duoc: ban ghi tra ve co slug moi, frontend tu chuyen duong dan.
+  async findBySlug(slug: string) {
+    const invitation =
+      (await this.prisma.invitation.findUnique({ where: { slug } })) ??
+      (await this.prisma.invitation.findUnique({ where: { slug: await this.currentSlug(slug) } }));
     if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
       throw new NotFoundException('Thiệp không tồn tại hoặc chưa được công bố');
     }
@@ -147,12 +221,108 @@ export class InvitationsService {
       where: { id: invitation.id },
       data: { viewCount: { increment: 1 } },
     });
+    // Khong cho: khach khong phai doi, loi o day khong lam hong viec mo thiep
+    void this.notifyViewUsage(invitation.userId);
 
-    return invitation;
+    // Chi nhung truong trang thiep can: khong lo ma chu thiep, luot xem, han goi
+    const { id, slug: currentSlug, title, templateId, eventDate, location, profileJson, contentJson } = invitation;
+    return {
+      id, slug: currentSlug, title, templateId, eventDate, location, profileJson, contentJson,
+      hideBranding: await this.hidesBranding(invitation),
+    };
+  }
+
+  // Bao chu thiep khi tong luot xem cac thiep cham 80% va 100% han muc (goi + mua them).
+  // Id thong bao gan voi moc va han muc: moi moc bao mot lan, mua them / len goi thi bao lai theo moc moi.
+  private async notifyViewUsage(ownerId: string) {
+    try {
+      const owner = await this.prisma.user.findUnique({
+        where: { id: ownerId },
+        select: { bonusViews: true, plan: { select: { maxViews: true } } },
+      });
+      const max = owner?.plan?.maxViews ?? 0;
+      if (!owner || max <= 0) return;
+      const limit = max + owner.bonusViews;
+      const { _sum } = await this.prisma.invitation.aggregate({ where: { userId: ownerId }, _sum: { viewCount: true } });
+      const views = _sum.viewCount ?? 0;
+      const mark = views >= limit ? 100 : views >= limit * 0.8 ? 80 : null;
+      if (!mark) return;
+
+      const id = `views-${mark}-${limit}-${ownerId}`;
+      if (await this.prisma.notification.findUnique({ where: { id }, select: { id: true } })) return;
+      await this.notifications.create({
+        id,
+        userId: ownerId,
+        type: NotificationType.PAYMENT,
+        title: mark === 100 ? 'Tài khoản đã dùng hết lượt xem' : 'Tài khoản đã dùng 80% lượt xem',
+        body: `Đã dùng ${formatVnNumber(views)} / ${formatVnNumber(limit)} lượt xem. Khách vẫn mở được thiệp; hãy mua thêm lượt xem hoặc nâng cấp gói.`,
+        link: '/dashboard/addons',
+      });
+    } catch (err) {
+      // Hai khach mo thiep cung luc: thong bao da duoc tao
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return;
+      this.logger.warn(`Không kiểm tra được lượt xem của ${ownerId}: ${(err as Error).message}`);
+    }
+  }
+
+  // An logo / chu "Made with Wedify" o trang xem thiep: chu thiep bat cong tac trong trinh thiet ke
+  // (canvasSettings.viewer.hideBranding) VA goi hien tai con han co hasWatermarkRemoval.
+  // Kiem tra o day de khong lach duoc bang cach tu sua contentJson.
+  private async hidesBranding(invitation: { userId: string; contentJson: Prisma.JsonValue }) {
+    const content = (invitation.contentJson ?? {}) as { canvasSettings?: { viewer?: { hideBranding?: unknown } } };
+    if (content.canvasSettings?.viewer?.hideBranding !== true) return false;
+    const owner = await this.prisma.user.findUnique({
+      where: { id: invitation.userId },
+      select: { planExpiresAt: true, plan: { select: { tier: true, hasWatermarkRemoval: true } } },
+    });
+    if (!owner?.plan?.hasWatermarkRemoval) return false;
+    const expired = owner.plan.tier !== PlanTier.FREE && owner.planExpiresAt !== null && owner.planExpiresAt < new Date();
+    return !expired;
+  }
+
+  // Open Graph cho link thiep: uu tien profileJson.share do chu thiep tu dat, con lai lay ten thiep
+  // va anh mau. Khong tang viewCount (bot cua Messenger/Zalo goi lien tuc).
+  async getShareInfo(slug: string) {
+    const invitation = await this.prisma.invitation.findUnique({
+      where: { slug: await this.currentSlug(slug) },
+      select: {
+        title: true,
+        status: true,
+        eventDate: true,
+        profileJson: true,
+        template: { select: { thumbnailUrl: true } },
+      },
+    });
+    if (!invitation || invitation.status !== InvitationStatus.PUBLISHED) {
+      throw new NotFoundException('Thiệp không tồn tại hoặc chưa được công bố');
+    }
+    const profile = (invitation.profileJson ?? {}) as Record<string, unknown>;
+    const share = (profile.share ?? {}) as Record<string, unknown>;
+    const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    return {
+      title: text(share.title) ?? invitation.title,
+      description: text(share.description),
+      imageUrl: text(share.imageUrl) ?? invitation.template?.thumbnailUrl ?? this.profileCover(profile),
+      eventDate: invitation.eventDate,
+    };
+  }
+
+  // Anh dau tien trong ho so cuoi (giong invitationCover o frontend)
+  private profileCover(profile: Record<string, unknown>): string | null {
+    const photos = (profile.photos ?? profile.gallery) as unknown;
+    if (Array.isArray(photos) && typeof photos[0] === 'string') return photos[0];
+    const hero = photos && typeof photos === 'object' ? (photos as { hero?: unknown }).hero : null;
+    return typeof hero === 'string' ? hero : null;
   }
 
   async update(id: string, userId: string, dto: UpdateInvitationDto) {
     await this.assertAccess(id, userId);
+    if (dto.contentJson) {
+      const { userId: ownerId } = await this.prisma.invitation.findUniqueOrThrow({ where: { id }, select: { userId: true } });
+      await this.assertImageRoom(ownerId, dto.contentJson, async () =>
+        (await this.prisma.invitation.findUniqueOrThrow({ where: { id }, select: { contentJson: true } })).contentJson,
+      );
+    }
     const validTemplateId = await this.resolveTemplateId(dto.templateId);
 
     return this.prisma.invitation.update({
@@ -165,6 +335,66 @@ export class InvitationsService {
         contentJson: dto.contentJson as never,
       },
     });
+  }
+
+  // Ly do khong dung duoc slug nay cho thiep id (null = dung duoc)
+  private async slugProblem(id: string, slug: string): Promise<string | null> {
+    if (slug.length < SLUG_MIN_LENGTH) return `Đường dẫn cần ít nhất ${SLUG_MIN_LENGTH} ký tự (chữ không dấu hoặc số)`;
+    if (RESERVED_SLUGS.has(slug)) return 'Đường dẫn này dành cho hệ thống, hãy chọn tên khác';
+    const [invitation, alias] = await Promise.all([
+      this.prisma.invitation.findUnique({ where: { slug }, select: { id: true } }),
+      this.prisma.invitationSlugAlias.findUnique({ where: { slug }, select: { invitationId: true } }),
+    ]);
+    if ((invitation && invitation.id !== id) || (alias && alias.invitationId !== id)) {
+      return 'Đường dẫn này đã có thiệp khác dùng';
+    }
+    return null;
+  }
+
+  async checkSlug(id: string, userId: string, raw: string) {
+    await this.assertAccess(id, userId);
+    const slug = normalizeSlug(raw ?? '');
+    const reason = await this.slugProblem(id, slug);
+    return { slug, available: !reason, reason };
+  }
+
+  // Doi duong dan cong khai. Slug cu thanh alias de link da gui cho khach van mo duoc.
+  async changeSlug(id: string, userId: string, raw: string) {
+    const role = await this.assertAccess(id, userId);
+    if (role === CollaboratorRole.EDITOR) {
+      throw new ForbiddenException('Chỉ chủ thiệp mới có thể đổi đường dẫn');
+    }
+    const slug = normalizeSlug(raw);
+    const current = await this.prisma.invitation.findUniqueOrThrow({ where: { id }, select: { slug: true } });
+    if (current.slug === slug) return this.prisma.invitation.findUniqueOrThrow({ where: { id } });
+
+    const reason = await this.slugProblem(id, slug);
+    if (reason) throw new BadRequestException(reason);
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // Dat lai mot slug cu cua chinh thiep nay: bo alias do
+        await tx.invitationSlugAlias.deleteMany({ where: { slug } });
+        await tx.invitationSlugAlias.create({ data: { slug: current.slug, invitationId: id } });
+        const aliases = await tx.invitationSlugAlias.findMany({
+          where: { invitationId: id },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (aliases.length > MAX_SLUG_ALIASES) {
+          await tx.invitationSlugAlias.deleteMany({
+            where: { id: { in: aliases.slice(MAX_SLUG_ALIASES).map((a) => a.id) } },
+          });
+        }
+        return tx.invitation.update({ where: { id }, data: { slug } });
+      });
+    } catch (err) {
+      // Hai nguoi cung dat mot slug cung luc
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new BadRequestException('Đường dẫn này đã có thiệp khác dùng');
+      }
+      throw err;
+    }
   }
 
   async publish(id: string, userId: string) {
@@ -184,6 +414,17 @@ export class InvitationsService {
     return this.prisma.invitation.update({
       where: { id },
       data: { status: InvitationStatus.PUBLISHED, expiresAt },
+    });
+  }
+
+  async unpublish(id: string, userId: string) {
+    const role = await this.assertAccess(id, userId);
+    if (role === CollaboratorRole.EDITOR) {
+      throw new ForbiddenException('Chỉ chủ thiệp mới có thể tắt công khai thiệp');
+    }
+    return this.prisma.invitation.update({
+      where: { id },
+      data: { status: InvitationStatus.DRAFT },
     });
   }
 

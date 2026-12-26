@@ -11,13 +11,23 @@ export type IllustrationName =
   | "empty-history"
   | "empty-search"
   | "empty-notifications"
+  | "empty-support"
   | "error-offline"
   | "upgrade-premium"
   | "wallet"
   | "hearts-exchange"
   | "security"
   | "welcome-rings"
-  | "template-library";
+  | "template-library"
+  | "invitation-unavailable"
+  | "scan-phone"
+  | "addon-views"
+  | "addon-images"
+  | "addon-invitations"
+  | "addon-months"
+  | "video-engagement"
+  | "led-screen"
+  | "invitation-placeholder";
 
 export const Illustration: React.FC<{ name: IllustrationName; size?: number; className?: string }> = ({
   name,

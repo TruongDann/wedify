@@ -15,7 +15,7 @@ cd api
 cp .env.example .env   # sửa DATABASE_URL trỏ vào MySQL 8 thật, và đổi JWT_ACCESS_SECRET/JWT_REFRESH_SECRET
 npm install
 npm run db:migrate     # tạo bảng trong DB
-npm run db:seed        # nạp 3 gói dịch vụ Free/Basic/Premium
+npm run db:seed        # nạp 3 gói dịch vụ và quản trị viên đầu tiên (SEED_ADMIN_* trong .env)
 npm run start:dev
 ```
 
@@ -43,19 +43,21 @@ Các script hữu ích khác trong `api/`:
 ## 2. Chạy Frontend (Next.js)
 
 ```bash
-cp .env.local.example .env.local   # chỉnh NEXT_PUBLIC_API_URL nếu API chạy ở địa chỉ khác
+cp .env.example .env.local   # chỉnh NEXT_PUBLIC_API_URL nếu API chạy ở địa chỉ khác
 npm install
 npm run dev
 ```
 
 Mở [http://localhost:3000](http://localhost:3000).
 
+Bài viết ở `/blog` soạn trong WordPress: xem [`wordpress/README.md`](wordpress/README.md). Không nối WordPress thì trang vẫn chạy, `/blog` trống.
+
 ## Kiến trúc tổng quan
 
 ```
 wedify/
 ├── src/app/admin/           # Route Admin trong cùng Next.js frontend
-├── src/features/admin/      # Toàn bộ feature/component/lib/type riêng của Admin
+├── src/features/admin/      # Menu, kiểu dữ liệu và mảnh giao diện riêng của Admin (khung dùng chung với dashboard)
 ├── api/                     # NestJS + Prisma + MySQL
 │   ├── prisma/schema.prisma # Toàn bộ data model: User, Plan, Invitation, Guest, Rsvp, Wish,
 │   │                        # Gift, Wallet, Withdrawal, AffiliatePartner...
@@ -84,6 +86,8 @@ src/
 │   ├── card/         # Hiển thị thiệp bằng HTML (trang xem/preview): components, utils, context
 │   ├── invitation/   # Trang thiệp công khai, bìa thiệp, quà mừng
 │   ├── dashboard/    # Thành phần riêng của dashboard người dùng
+│   ├── blog/         # Trang /blog, dữ liệu lấy từ WordPress
+│   ├── seo/          # Dữ liệu có cấu trúc (JSON-LD); metadata dùng `pageMetadata` ở lib/site.ts
 │   └── admin/        # Khu quản trị (route ở src/app/admin)
 ├── components/ui/    # UI dùng chung, không gắn với feature nào
 ├── lib/              # Hạ tầng: API client, auth, storage, upload, worker
@@ -96,7 +100,8 @@ src/
 Quy ước: `app/` không chứa component; feature được import feature khác qua alias `@/features/...`; code dùng ở ≥ 2 feature đặt ở `components/ui`, `lib`, `utils`.
 
 Admin dùng chung Next.js app và package với frontend, truy cập tại `http://localhost:3000/admin`.
-Code quản trị được cô lập trong `src/features/admin/`; `src/app/admin/page.tsx` chỉ làm nhiệm vụ khai báo route.
+Đăng nhập ở `/login` bằng tài khoản có `role: ADMIN`; khung trang, thành phần và cách tải dữ liệu là của dashboard
+(xem mục cuối [`DASHBOARD.md`](DASHBOARD.md)).
 
 ## Việc còn phải làm trước khi lên production
 
@@ -107,6 +112,6 @@ Code quản trị được cô lập trong `src/features/admin/`; `src/app/admin
   thật — cần nối SMTP/SendGrid/SES khi có thông tin nhà cung cấp email.
 - **Import khách hàng loạt** (`POST /invitations/:id/guests/bulk`): backend chỉ nhận mảng JSON,
   việc đọc file Excel/CSV cần làm ở frontend trước khi gửi lên.
-- **Admin Panel giao diện**: mới có API (RolesGuard + @Roles(ADMIN)), chưa có giao diện quản trị.
-- Cần tạo 1 user có `role: ADMIN` thủ công trong DB (hoặc qua Prisma Studio) để test các endpoint
-  Admin, vì hiện chưa có UI/API "cấp quyền admin" (mặc định đăng ký luôn là `HOST`).
+- **Quản trị viên đầu tiên**: seed tạo từ `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` khi DB chưa có quản trị viên (trên máy chủ đặt
+  trong `api.env`; bỏ trống mật khẩu thì xem log lần chạy đầu), hoặc đổi `role` trong DB. Seed không bao giờ đổi mật khẩu
+  của tài khoản đã có. Sau đó cấp quyền cho người khác ở `/admin/users` (mặc định đăng ký luôn là `HOST`).
