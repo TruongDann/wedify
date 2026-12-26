@@ -9,6 +9,7 @@ import ShapeView from "./ShapeView";
 import WidgetView from "./WidgetView";
 import { MusicButton } from "./MusicButton";
 import { FallingEffectLayer } from "./FallingEffectLayer";
+import { elementFonts } from "@/features/card/utils/elementFonts";
 import { IntroOverlay } from "./IntroOverlay";
 import { GiftModal } from "./WidgetExtraViews";
 import { OPEN_GIFT_EVENT } from "../utils/clickAction";
@@ -49,7 +50,7 @@ export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elem
 
   // Tải font Google cho các phần tử chữ
   const fontKey = Array.from(
-    new Set(elements.flatMap((el) => (el.type === "text" || el.type === "widget" ? [el.fontFamily] : []))),
+    new Set(elements.flatMap(elementFonts)),
   ).join("|");
   useEffect(() => {
     if (fontKey) fontKey.split("|").forEach((font) => loadGoogleFont(font));
@@ -248,7 +249,7 @@ export const CardViewer: React.FC<CardRendererProps> = ({ canvasSettings, elemen
         </>
       )}
 
-      {intro && <IntroOverlay intro={intro} onDone={handleIntroDone} />}
+      {intro && <IntroOverlay intro={intro} elements={elements} onDone={handleIntroDone} />}
       {giftOpen && gift?.type === "widget" && (
         <GiftModal element={gift} onClose={() => setGiftOpen(false)} />
       )}

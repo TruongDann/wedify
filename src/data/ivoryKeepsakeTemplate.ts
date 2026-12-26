@@ -338,14 +338,7 @@ export const ivoryKeepsakeTemplate: Template = {
     backgroundMusic: null,
     isMusicPlaying: false,
     fallingEffect: null,
-    intro: {
-      style: "envelope",
-      title: "Minh Anh & Hoàng Nam",
-      subtitle: "Trân trọng kính mời",
-      buttonText: "Mở thiệp",
-      color: "#efe9de",
-      textColor: INK,
-    },
+    intro: null,
   },
   elements,
 };

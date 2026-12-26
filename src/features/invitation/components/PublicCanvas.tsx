@@ -1,5 +1,6 @@
 "use client";
 
+import { elementFonts } from "@/features/card/utils/elementFonts";
 import React, { useEffect, useMemo, useState } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import TextElementComponent from "@/features/editor/elements/TextElement";
@@ -75,7 +76,7 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
   useEffect(() => {
     let cancelled = false;
     const families = elements
-      .map((el) => (el.type === "text" || el.type === "widget" ? el.fontFamily : el.type === "tool" ? el.props?.fontFamily : ""))
+      .flatMap((el) => (el.type === "tool" ? [el.props?.fontFamily] : elementFonts(el)))
       .map((family) => String(family || ""))
       .filter(Boolean);
     loadGoogleFonts(families).finally(() => {

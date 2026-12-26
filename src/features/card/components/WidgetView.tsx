@@ -56,8 +56,9 @@ const CalendarView: React.FC<Props> = ({ element }) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: fs * 1.3,
-          fontWeight: 700,
+          ...(element.titleFontFamily
+            ? { fontFamily: fontStack(element.titleFontFamily), fontSize: fs * 1.8, fontWeight: 400 }
+            : { fontSize: fs * 1.3, fontWeight: 700 }),
         }}
       >
         {formatMonthTitle(date)}

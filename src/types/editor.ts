@@ -336,6 +336,8 @@ export interface WidgetElement extends BaseElement {
   /** Lấy dữ liệu nào từ hồ sơ cưới: "ceremony:2" (bản đồ lễ thứ 2), "gift:bride" / "gift:groom" (QR mừng cưới) */
   bindProfile?: string;
   fontFamily: string;
+  /** Font riêng cho dòng "Tháng … / …" của lịch; bỏ trống = dùng `fontFamily` */
+  titleFontFamily?: string;
   /** Màu chữ */
   color: string;
   /** Màu nhấn: ô đếm ngược, ngày được đánh dấu trên lịch, ghim bản đồ */
@@ -488,8 +490,17 @@ export interface FallingEffect {
   color?: string;
 }
 
-/** "gate-*" = màn mở hai cánh dùng ảnh có sẵn (xem GATE_INTROS) */
-export type IntroStyle = "envelope" | "curtain" | "gate-ivory" | "gate-floral" | "gate-olive" | "gate-lace";
+/** "gate-*" = màn mở hai cánh dùng ảnh có sẵn (xem GATE_INTROS); "letter-*" = phong thư kèm ảnh cưới (xem LETTER_INTROS) */
+export type IntroStyle =
+  | "envelope"
+  | "curtain"
+  | "gate-ivory"
+  | "gate-floral"
+  | "gate-olive"
+  | "gate-lace"
+  | "letter-calla"
+  | "letter-rose"
+  | "letter-daisy";
 
 export interface IntroSettings {
   style: IntroStyle;

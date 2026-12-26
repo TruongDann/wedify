@@ -10,10 +10,19 @@ import {
   createTextElement,
   createWidgetElement,
 } from "@/features/editor/store/helpers/elementHelpers";
+import { callaLetterTemplate } from "./callaLetterTemplate";
 import { ivoryKeepsakeTemplate } from "./ivoryKeepsakeTemplate";
+import { greenMeadowTemplate } from "./greenMeadowTemplate";
 import { oliveGroveTemplate } from "./oliveGroveTemplate";
+import { daisyEnvelopeTemplate } from "./daisyEnvelopeTemplate";
 
-export const EDITOR_TEMPLATES: Template[] = [oliveGroveTemplate, ivoryKeepsakeTemplate];
+export const EDITOR_TEMPLATES: Template[] = [
+  daisyEnvelopeTemplate,
+  greenMeadowTemplate,
+  callaLetterTemplate,
+  oliveGroveTemplate,
+  ivoryKeepsakeTemplate,
+];
 
 export const getEditorTemplate = (id: string | null | undefined): Template | null =>
   (id && EDITOR_TEMPLATES.find((template) => template.id === id)) || null;

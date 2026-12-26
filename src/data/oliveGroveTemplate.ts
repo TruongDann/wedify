@@ -1,6 +1,6 @@
 /**
  * Mẫu "Vườn ô liu" — thiệp cưới cuộn dài tối giản trên giấy cotton kem: nhành ô liu thật, vòng nguyệt quế
- * ôm ảnh cưới, thẻ nỉ xanh ô liu chữ kem và con dấu sáp ngà (cùng tông với màn mở thiệp "Cổng ô liu").
+ * ôm ảnh cưới, thẻ nỉ xanh ô liu chữ kem và con dấu sáp ngà.
  * Mọi phần dùng chung bảng màu, font (Great Vibes cho chữ viết tay, Playfair Display cho nội dung,
  * Montserrat giãn chữ cho nhãn) và cùng một kiểu tiêu đề phần.
  *
@@ -317,14 +317,7 @@ export const oliveGroveTemplate: Template = {
     backgroundMusic: null,
     isMusicPlaying: false,
     fallingEffect: null,
-    intro: {
-      style: "gate-olive",
-      title: "Minh Anh & Hoàng Nam",
-      subtitle: "Trân trọng kính mời",
-      buttonText: "Mở thiệp",
-      color: OLIVE,
-      textColor: CREAM,
-    },
+    intro: null,
   },
   elements,
 };

@@ -62,9 +62,9 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
         width={width - L.padding * 2}
         height={L.titleHeight}
         text={formatMonthTitle(date)}
-        fontFamily={font}
-        fontSize={fs * 1.3}
-        fontStyle="bold"
+        fontFamily={element.titleFontFamily ?? font}
+        fontSize={fs * (element.titleFontFamily ? 1.8 : 1.3)}
+        fontStyle={element.titleFontFamily ? "normal" : "bold"}
         fill={element.color}
         align="center"
         verticalAlign="middle"

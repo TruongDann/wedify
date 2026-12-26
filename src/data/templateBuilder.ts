@@ -42,6 +42,12 @@ export const COUPLE_ALBUM = [
   couplePhoto("bride"),
 ];
 
+/** Bo đều bốn góc. */
+export const round = (r: number) => ({ topLeft: r, topRight: r, bottomLeft: r, bottomRight: r });
+
+/** Vòm: bo tròn hai góc trên của khung rộng `w`. */
+export const arch = (w: number, base = 0) => ({ topLeft: w / 2, topRight: w / 2, bottomLeft: base, bottomRight: base });
+
 /** [left, top, width, height, rotation?] — toạ độ như CSS: phần tử xoay quanh tâm. */
 export type Box = [number, number, number, number, number?];
 
@@ -88,7 +94,7 @@ export interface TextStyle {
   radius?: number;
   pad?: number;
   /** Viền mảnh quanh khung chữ */
-  outline?: { width: number; color: string };
+  outline?: { width: number; color: string; style?: TextElement["border"]["style"] };
   click?: ClickAction;
   /** Gắn với hồ sơ cưới, vd. "ceremony:1" để nút chỉ đường theo địa chỉ lễ 1 */
   profile?: string;
@@ -133,7 +139,7 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
         ...(s.bg && { backgroundColor: s.bg }),
         ...(s.radius && { borderRadius: { topLeft: s.radius, topRight: s.radius, bottomLeft: s.radius, bottomRight: s.radius } }),
         ...(s.pad && { padding: { top: s.pad, right: s.pad, bottom: s.pad, left: s.pad } }),
-        ...(s.outline && { border: { ...s.outline, style: "solid" as const, position: "all" as const } }),
+        ...(s.outline && { border: { style: "solid" as const, ...s.outline, position: "all" as const } }),
         ...(s.click && { clickAction: s.click }),
         ...(s.profile && { bindProfile: s.profile }),
         ...(s.opacity !== undefined && { opacity: s.opacity }),
@@ -190,5 +196,48 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
       }),
     );
 
-  return { elements, text, photo, decor, widget, shape };
+  /** Gom các phần tử thêm trong `draw` thành một nhóm để kéo cùng nhau trong editor. */
+  const group = (groupId: string, draw: () => void) => {
+    const from = elements.length;
+    draw();
+    elements.slice(from).forEach((el) => {
+      el.groupId = groupId;
+    });
+  };
+
+  /**
+   * Ảnh chụp lấy liền đặt nghiêng: khung giấy, ảnh và chú thích ở chân khung xoay cùng nhau quanh tâm khung.
+   * Chú thích là [chữ, khoảng cách từ đỉnh khung, chiều cao, kiểu chữ].
+   */
+  const polaroid = (
+    groupId: string,
+    src: string,
+    [left, top, width, height, rotation = 0]: Box,
+    { paper = "#f8f6f2", margin = 9, foot = 40 }: { paper?: string; margin?: number; foot?: number } = {},
+    captions: [content: string, top: number, height: number, style: TextStyle][] = [],
+    delay = 0.2,
+  ) => {
+    const rad = (rotation * Math.PI) / 180;
+    // Khung con tính từ góc khung chưa xoay → khung cùng góc xoay, đúng chỗ trên tấm ảnh
+    const inside = (x: number, y: number, w: number, h: number): Box => {
+      const dx = x + w / 2 - width / 2;
+      const dy = y + h / 2 - height / 2;
+      const cx = left + width / 2 + dx * Math.cos(rad) - dy * Math.sin(rad);
+      const cy = top + height / 2 + dx * Math.sin(rad) + dy * Math.cos(rad);
+      return [cx - w / 2, cy - h / 2, w, h, rotation];
+    };
+    group(groupId, () => {
+      shape(
+        "rectangle",
+        [left, top, width, height, rotation],
+        { fill: paper, stroke: "transparent", strokeWidth: 0, shadow: { enabled: true, x: 0, y: 4, blur: 12, color: "rgba(40,30,20,0.28)" } },
+        "fadeIn",
+        delay,
+      );
+      photo(src, inside(margin, margin, width - margin * 2, height - margin - foot), "fadeIn", delay);
+      captions.forEach(([content, y, h, style]) => text(content, inside(margin, y, width - margin * 2, h), style, "fadeIn", delay));
+    });
+  };
+
+  return { elements, text, photo, decor, widget, shape, group, polaroid };
 };

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { WidgetElement } from "@/types/editor";
+import { HEART_PATH } from "@/features/card/utils/widgetModel";
 import {
   envelopeBackSvg,
   envelopeFlapSvg,
@@ -20,13 +21,24 @@ interface Props {
 
 const EASE = "cubic-bezier(0.22, 0.8, 0.3, 1)";
 
+/** Tim bay lên khi khách chạm mở: [lệch ngang, độ cao, cỡ] theo bề ngang phong bì, [giây chờ] */
+const HEARTS = [
+  [-0.24, 0.92, 0.12, 0.9],
+  [0.12, 1.04, 0.14, 1.15],
+  [0.3, 0.84, 0.1, 1.4],
+  [-0.08, 1.12, 0.13, 1.7],
+  [0.22, 0.98, 0.11, 2],
+  [-0.3, 1.02, 0.1, 2.25],
+] as const;
+
 /** Lớp SVG dựng sẵn: màu đã lọc chỉ còn mã hex, chữ đã thoát ký tự XML (xem utils/envelope). */
 const Svg: React.FC<{ markup: string; style: React.CSSProperties }> = ({ markup, style }) => (
   <div aria-hidden style={{ position: "absolute", lineHeight: 0, ...style }} dangerouslySetInnerHTML={{ __html: markup }} />
 );
 
 /**
- * Phong bì trong thân thiệp: cuộn tới (hoặc chạm) thì nắp lật lên, dấu sáp mờ đi, thiệp ảnh trượt ra.
+ * Phong bì trong thân thiệp: cuộn tới thì nắp lật lên, dấu sáp mờ đi, thiệp ảnh trượt ra.
+ * Kiểu "chạm để mở": phong bì bồng bềnh chờ khách; mở ra thì dấu sáp ở lại trên túi trước và tim bay lên.
  * Thứ tự lớp: lòng phong bì → (nắp đã mở) → thiệp → túi trước → (nắp đang đóng) → dấu sáp.
  */
 const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
@@ -68,13 +80,14 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
   );
 
   const sealSize = L.seal.r * 2.3;
+  const sealHidden = open && !tap;
   // Mở: nắp lật trước, thiệp trượt ra sau. Đóng: ngược lại.
   const flapTransition = open
     ? `transform 0.7s ${EASE}, z-index 0s linear 0.35s`
     : `transform 0.6s ${EASE} 0.55s, z-index 0s linear 0.85s`;
   const cardTransition = open ? `transform 0.95s ${EASE} 0.5s` : `transform 0.6s ${EASE}`;
 
-  return (
+  const envelope = (
     <div
       ref={ref}
       role={tap ? "button" : undefined}
@@ -91,6 +104,7 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
             }
           : undefined
       }
+      className={tap && forceOpen === undefined ? "wc-envelope-float" : undefined}
       style={{ position: "absolute", inset: 0, perspective: W * 3, cursor: tap ? "pointer" : undefined }}
     >
       <Svg markup={layers.back} style={{ left: 0, top: L.top, width: W, height: L.E, zIndex: 1 }} />
@@ -157,8 +171,8 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
           width: sealSize,
           height: sealSize,
           zIndex: 5,
-          opacity: open ? 0 : 1,
-          transform: `scale(${open ? 0.6 : 1})`,
+          opacity: sealHidden ? 0 : 1,
+          transform: `scale(${sealHidden ? 0.6 : 1})`,
           transition: open ? "opacity 0.3s ease, transform 0.3s ease" : "opacity 0.3s ease 0.9s, transform 0.3s ease 0.9s",
           filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.25))",
         }}
@@ -185,7 +199,50 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
           Chạm để mở thiệp
         </div>
       )}
+
+      {tap && opened &&
+        HEARTS.map(([dx, dy, size, delay], i) => (
+          <svg
+            key={i}
+            aria-hidden
+            viewBox="0 0 1 1"
+            width={W * size}
+            height={W * size}
+            className="wc-envelope-heart"
+            style={{
+              position: "absolute",
+              left: W * (0.5 - size / 2),
+              top: L.top + L.E * 0.2,
+              zIndex: 6,
+              pointerEvents: "none",
+              animationDelay: `${delay}s`,
+              ["--dx" as string]: `${W * dx}px`,
+              ["--dy" as string]: `${-W * dy}px`,
+            }}
+          >
+            <path d={HEART_PATH} fill="#c8102e" />
+          </svg>
+        ))}
     </div>
+  );
+
+  if (!tap || forceOpen !== undefined) return envelope;
+  return (
+    <>
+      <div
+        aria-hidden
+        className="wc-envelope-shadow"
+        style={{
+          position: "absolute",
+          left: "-4%",
+          right: "-4%",
+          top: H + L.E * 0.16,
+          height: L.E * 0.16,
+          background: "radial-gradient(closest-side, rgba(40,30,20,.75), rgba(40,30,20,0))",
+        }}
+      />
+      {envelope}
+    </>
   );
 };
 
