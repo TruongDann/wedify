@@ -15,8 +15,20 @@ import { ivoryKeepsakeTemplate } from "./ivoryKeepsakeTemplate";
 import { greenMeadowTemplate } from "./greenMeadowTemplate";
 import { oliveGroveTemplate } from "./oliveGroveTemplate";
 import { daisyEnvelopeTemplate } from "./daisyEnvelopeTemplate";
+import { dragonPhoenixTemplate } from "./dragonPhoenixTemplate";
+import { goldenLightTemplate } from "./goldenLightTemplate";
+import { blueSeaTemplate } from "./blueSeaTemplate";
+import { lavenderManorTemplate } from "./lavenderManorTemplate";
+import { terracottaArchTemplate } from "./terracottaArchTemplate";
+import { scrapbookRedTemplate } from "./scrapbookRedTemplate";
 
 export const EDITOR_TEMPLATES: Template[] = [
+  dragonPhoenixTemplate,
+  goldenLightTemplate,
+  blueSeaTemplate,
+  lavenderManorTemplate,
+  terracottaArchTemplate,
+  scrapbookRedTemplate,
   daisyEnvelopeTemplate,
   greenMeadowTemplate,
   callaLetterTemplate,
