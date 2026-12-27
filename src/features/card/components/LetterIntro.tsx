@@ -16,7 +16,7 @@ type Spot = readonly [number, number, number, number];
 
 const DIR = "/assets/images/intro";
 const SCRIPT = "FTV VIP Brotherside Signature";
-const LABEL = "Roboto Condensed";
+const LABEL = "Open Sans Semi Condensed";
 const STAGE = { width: 500, height: 560 };
 
 export const LETTER_INTROS: ReadonlyArray<{
@@ -30,21 +30,21 @@ export const LETTER_INTROS: ReadonlyArray<{
   {
     style: "letter-calla",
     label: "Thư hoa calla",
-    seal: "letter-seal-calla",
-    flower: "letter-flower-calla",
+    seal: "letter-seal-butterfly",
+    flower: "letter-flower-orchid",
     spots: [
-      [10, 22, 92, 0],
-      [398, 236, 92, 0],
+      [2, 4, 100, 0],
+      [392, 206, 102, 0],
     ],
   },
   {
     style: "letter-rose",
     label: "Thư hoa hồng",
     seal: "letter-seal-gold",
-    flower: "letter-flower-rose",
+    flower: "letter-flower-rose-paint",
     spots: [
       [2, 50, 128, -14],
-      [374, 292, 126, 8],
+      [384, 268, 114, 6],
     ],
   },
   {

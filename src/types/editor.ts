@@ -270,6 +270,8 @@ export interface EnvelopeSettings {
   sealText: string;
   /** "scroll" = tự mở khi cuộn tới, "tap" = khách chạm để mở */
   openOn: "scroll" | "tap";
+  /** Giấy phẳng, mỗi mặt gấp một sắc độ (mặc định: giấy có vân) */
+  flat?: boolean;
 }
 
 /** Hiệu ứng hạt trong một vùng của thiệp (khác hiệu ứng rơi phủ cả thiệp) */
@@ -352,7 +354,11 @@ export interface WidgetElement extends BaseElement {
   /** Kiểu có sẵn đang dùng (để đánh dấu trong bảng chọn); sửa màu tay vẫn giữ giá trị này */
   stylePreset?: WidgetStylePreset;
   /** Cách vẽ đếm ngược */
-  countdownStyle?: "boxes" | "circles" | "plain";
+  countdownStyle?: "boxes" | "circles" | "plain" | "small";
+  /** Lịch: false = chỉ hiện các ngày, ẩn dòng tháng và thứ */
+  calendarHeader?: boolean;
+  /** Lịch: dấu ở ngày cưới, trái tim đặc hoặc vệt cọ hình tim */
+  dayMarker?: "heart" | "brush";
   animation: ElementAnimation;
   rsvp: RsvpSettings;
   map: MapSettings;

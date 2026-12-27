@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ColorPicker, Input, Select, Slider, Switch } from "antd";
+import { ColorPicker, Input, Select, Slider, Switch, Segmented } from "antd";
 import {
   CalendarOutlined,
   EnvironmentOutlined,
@@ -79,6 +79,34 @@ export const WidgetStyleSection: React.FC<SectionProps> = ({
                 onChange={(e) => e.target.value && onUpdate({ eventDate: e.target.value })}
               />
             </PropertyRow>
+          )}
+          {element.widget === "calendar" && (
+            <>
+              <PropertyRow label="Tháng và thứ">
+                <Segmented
+                  block
+                  className="flex-1"
+                  value={element.calendarHeader === false ? "hide" : "show"}
+                  options={[
+                    { label: "Hiện", value: "show" },
+                    { label: "Ẩn", value: "hide" },
+                  ]}
+                  onChange={(value) => onUpdate({ calendarHeader: value === "show" })}
+                />
+              </PropertyRow>
+              <PropertyRow label="Dấu ngày cưới">
+                <Segmented
+                  block
+                  className="flex-1"
+                  value={element.dayMarker ?? "heart"}
+                  options={[
+                    { label: "Trái tim", value: "heart" },
+                    { label: "Vệt cọ", value: "brush" },
+                  ]}
+                  onChange={(value) => onUpdate({ dayMarker: value as WidgetElement["dayMarker"] })}
+                />
+              </PropertyRow>
+            </>
           )}
           <PropertyRow label="Font">
             <Select

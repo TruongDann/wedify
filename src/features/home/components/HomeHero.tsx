@@ -15,9 +15,9 @@ const HERO_POINTS = ["Miễn phí để bắt đầu", "Khách không cần cài
 const FAN: { image: string; className: string; template?: { id: string; name: string } }[] = [
   { image: "lotus", className: "mt-24 -rotate-6 lg:mt-28" },
   { image: "papercut", className: "mt-14 -rotate-4 lg:mt-16" },
-  { image: "calla-letter", className: "mt-6 -rotate-2 lg:mt-7", template: { id: "calla-letter", name: "Thư hoa calla" } },
-  { image: "green-meadow", className: "", template: { id: "green-meadow", name: "Đồng cỏ xanh" } },
-  { image: "daisy-envelope", className: "mt-6 rotate-2 lg:mt-7", template: { id: "daisy-envelope", name: "Phong bì hoa cúc" } },
+  { image: "calla-letter-3", className: "mt-6 -rotate-2 lg:mt-7", template: { id: "calla-letter", name: "Thư hoa calla" } },
+  { image: "green-meadow-3", className: "", template: { id: "green-meadow", name: "Đồng cỏ xanh" } },
+  { image: "daisy-envelope-3", className: "mt-6 rotate-2 lg:mt-7", template: { id: "daisy-envelope", name: "Phong bì hoa cúc" } },
   { image: "wisteria", className: "mt-14 rotate-4 lg:mt-16" },
   { image: "toile", className: "mt-24 rotate-6 lg:mt-28" },
 ];

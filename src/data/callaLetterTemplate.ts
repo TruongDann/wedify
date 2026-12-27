@@ -14,20 +14,22 @@ import { DEFAULT_RSVP_SETTINGS, createWidgetElement } from "@/features/editor/st
 import { type Box, createBuilder, round } from "./templateBuilder";
 
 const asset = (name: string) => `/assets/images/templates/calla-letter/${name}.webp`;
-const FLOWER = "/assets/images/intro/letter-flower-calla.webp";
-const SEAL = "/assets/images/intro/letter-seal-calla.webp";
+const FLOWER = "/assets/images/intro/letter-flower-orchid.webp";
+const SEAL = "/assets/images/intro/letter-seal-butterfly.webp";
 
 // Bảng màu chung
-const INK = "#16110f";
+const INK = "#171410";
 const PLUM = "#661734";
 const PAPER = "#f3f1ec";
 const SOFT = { enabled: true, x: 0, y: 4, blur: 14, color: "rgba(40,30,20,0.22)" };
 
 // Font chung
 const HAND = "FTV VIP Brotherside Signature";
-const CALLIGRAPHY = "UTM Edwardian";
-const SANS = "Roboto Condensed";
-const NAME = "Mallong";
+const CALLIGRAPHY = "SFU Edwardian Script";
+const SCRIPT = "Luxurious Script";
+const SANS = "Open Sans Semi Condensed";
+const NAME = "SVN-Mightiest";
+const SERIF = "Lora";
 
 const PHOTO = {
   couple: asset("photo-couple"),
@@ -46,7 +48,7 @@ const { elements, text, photo, shape, widget, polaroid } = createBuilder("cal", 
 const rule = (box: Box, color = INK) => shape("line", box, { fill: "transparent", stroke: color, strokeWidth: 1 }, "fadeIn");
 /** Bó calla rủ; ảnh cao gấp 2,72 lần bề ngang */
 const flower = (left: number, top: number, width: number, rotation = 0, delay = 0.3) =>
-  photo(FLOWER, [left, top, width, width * 2.72, rotation], "fadeIn", delay, { alt: "Bó calla đỏ rượu", objectFit: "contain" });
+  photo(FLOWER, [left, top, width, width * 3.01, rotation], "fadeIn", delay, { alt: "Bó calla đỏ rượu", objectFit: "contain" });
 const hand = (content: string, box: Box, size = 43, delay = 0, bind?: string) =>
   text(content, box, { font: HAND, size, color: INK, lineHeight: 1.5, bind }, "fadeIn", delay);
 const label = (content: string, box: Box, size = 17, extra: { bold?: boolean; bind?: string; lineHeight?: number } = {}, delay = 0.2) =>
@@ -64,7 +66,7 @@ const WIDGET_STYLE = {
 // 1. Phong thư mở nắp, hai tấm ảnh nghiêng
 // ===========================================================================
 hand("Save the date!", [60, 24, 380, 66], 43, 0.5);
-flower(-22, 94, 100, -6);
+flower(-30, 70, 112, -4);
 photo(asset("envelope-open"), [57, 93, 387, 483], "fadeIn", 0, { alt: "Phong bì mở nắp", objectFit: "fill", shadow: SOFT });
 polaroid("cal-shot-1", PHOTO.wide, [58, 152, 199, 282, -8], {}, [
   ["Huy + Hân", 243, 36, { font: HAND, size: 23, color: INK, bind: "{tên gọi chú rể} + {tên gọi cô dâu}" }],
@@ -73,7 +75,7 @@ polaroid("cal-shot-2", PHOTO.portrait, [250, 162, 205, 289, 7], {}, [
   ["20.11.2027", 254, 28, { font: SANS, size: 20, color: INK, bind: "{ngày cưới}" }],
 ], 0.3);
 photo(SEAL, [219, 451, 62, 63], "fadeIn", 0.4, { alt: "Con dấu sáp", objectFit: "contain" });
-flower(386, 372, 106);
+flower(380, 330, 124);
 hand("Hẹn gặp bạn trong\nngày vui của chúng mình", [30, 612, 440, 132], 43, 0.6);
 
 // ===========================================================================
@@ -82,21 +84,21 @@ hand("Hẹn gặp bạn trong\nngày vui của chúng mình", [30, 612, 440, 132
 photo(PHOTO.portrait, [0, 788, 500, 312], "fadeIn", 0);
 shape("rectangle", [0, 788, 500, 312], { fill: "rgba(240,233,226,0.62)", stroke: "transparent", strokeWidth: 0 }, "fadeIn", 0);
 widget("calendar", [36, 800, 428, 290], { ...WIDGET_STYLE, titleFontFamily: HAND });
-flower(382, 1068, 84);
+flower(384, 1050, 92);
 text("", [215, 1121, 70, 92], { font: SANS, size: 10, color: INK, radius: 35, outline: { width: 1, color: INK, style: "dotted" } }, "fadeIn");
 text("", [219, 1125, 62, 84], { font: SANS, size: 10, color: INK, radius: 31, outline: { width: 1, color: INK } }, "fadeIn");
 text("H", [222, 1130, 38, 42], { font: CALLIGRAPHY, size: 30, color: INK, bind: "{chữ cái chú rể}" }, "fadeIn");
 text("H", [236, 1160, 38, 42], { font: CALLIGRAPHY, size: 30, color: INK, bind: "{chữ cái cô dâu}" }, "fadeIn");
 label("ĐẾM NGƯỢC TỚI NGÀY CHUNG ĐÔI", [60, 1226, 380, 28], 18);
-widget("countdown", [88, 1269, 324, 85], { ...WIDGET_STYLE, accentColor: PAPER });
+widget("countdown", [88, 1269, 324, 85], { ...WIDGET_STYLE, accentColor: PAPER, countdownStyle: "small" });
 
 // ===========================================================================
 // 3. Ảnh lớn và lời mời theo tên khách
 // ===========================================================================
 photo(PHOTO.couple, [88, 1392, 324, 460], "fadeIn", 0, { borderRadius: round(4), shadow: SOFT });
-flower(4, 1684, 98);
+flower(0, 1652, 108);
 label("Trân trọng mời bạn", [60, 1917, 380, 30], 19);
-text(GUEST_NAME_TOKEN, [40, 1962, 420, 48], { font: NAME, size: 28, color: PLUM }, "fadeIn", 0.2);
+text(GUEST_NAME_TOKEN, [40, 1962, 420, 48], { font: NAME, size: 27, color: PLUM }, "fadeIn", 0.2);
 label("Đến tham dự lễ cưới của chúng mình", [60, 2029, 380, 30], 19);
 
 // ===========================================================================
@@ -104,13 +106,13 @@ label("Đến tham dự lễ cưới của chúng mình", [60, 2029, 380, 30], 1
 // ===========================================================================
 polaroid("cal-groom", PHOTO.groom, [28, 2117, 229, 320, -5], { foot: 62 }, [
   ["Chú rể", 259, 34, { font: HAND, size: 24, color: INK }],
-  ["ĐỨC HUY", 288, 24, { font: "Playfair Display", size: 13.5, color: INK, bind: "{CHÚ RỂ}" }],
+  ["ĐỨC HUY", 288, 24, { font: SERIF, size: 14, color: INK, bind: "{CHÚ RỂ}" }],
 ]);
 polaroid("cal-bride", PHOTO.bride, [245, 2101, 228, 319, 6], { foot: 62 }, [
   ["Cô dâu", 258, 34, { font: HAND, size: 24, color: INK }],
-  ["NGỌC HÂN", 287, 24, { font: "Playfair Display", size: 13.5, color: INK, bind: "{CÔ DÂU}" }],
+  ["NGỌC HÂN", 287, 24, { font: SERIF, size: 14, color: INK, bind: "{CÔ DÂU}" }],
 ], 0.3);
-photo(asset("calla-stems"), [294, 2392, 212, 151], "slideLeft", 0.5, { alt: "Hai cành calla", objectFit: "contain" });
+photo(asset("calla-pair"), [294, 2392, 212, 151], "slideLeft", 0.5, { alt: "Hai cành calla", objectFit: "contain" });
 label("NHÀ TRAI\nÔNG PHAN QUỐC BẢO\nBÀ LÊ MINH NGUYỆT", [8, 2540, 238, 80], 17, { bind: "NHÀ TRAI\nÔNG {BỐ CHÚ RỂ}\nBÀ {MẸ CHÚ RỂ}" });
 label("NHÀ GÁI\nÔNG VŨ ĐÌNH KHÔI\nBÀ ĐỖ THU HÀ", [254, 2540, 238, 80], 17, { bind: "NHÀ GÁI\nÔNG {BỐ CÔ DÂU}\nBÀ {MẸ CÔ DÂU}" });
 
@@ -163,11 +165,11 @@ y += 810;
 // ===========================================================================
 label("BẠN TRẢ LỜI GIÚP CHÚNG MÌNH ĐỂ GIA ĐÌNH XẾP ĐỦ CHỖ NGỒI\nVÀ ĐÓN TIẾP BẠN CHU ĐÁO HƠN NHÉ!", [12, y, 476, 48], 15);
 y += 62;
-text("Xác nhận tham dự", [20, y, 460, 76], { font: CALLIGRAPHY, size: 52, color: PLUM }, "fadeIn");
+text("Xác nhận tham dự", [20, y, 460, 76], { font: SCRIPT, size: 56, color: PLUM }, "fadeIn");
 y += 84;
 widget("rsvp", [36, y, 428, 0], {
   ...WIDGET_STYLE,
-  fontFamily: "Lora",
+  fontFamily: SERIF,
   color: PLUM,
   rsvp: { ...DEFAULT_RSVP_SETTINGS, title: "Phiếu trả lời", buttonColor: INK, buttonTextColor: "#ffffff" },
 });
@@ -209,7 +211,7 @@ y += 478;
 export const callaLetterTemplate: Template = {
   id: "calla-letter",
   name: "Thư hoa calla",
-  thumbnail: asset("cover"),
+  thumbnail: asset("cover-3"),
   category: "wedding",
   accent: PLUM,
   code: "W004",

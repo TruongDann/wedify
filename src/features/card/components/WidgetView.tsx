@@ -5,15 +5,12 @@ import { WidgetElement } from "@/types/editor";
 import { submitRsvp } from "@/lib/rsvpStore";
 import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import {
-  HEART_PATH,
   MAP_FOOTER_HEIGHT,
   RSVP_LAYOUT,
   WEEKDAYS,
   formatMonthTitle,
   getCalendarWeeks,
   getCountdown,
-  layoutCalendar,
-  layoutCountdown,
   countdownLook,
   layoutRsvp,
   mapDirectionsUrl,
@@ -22,7 +19,9 @@ import {
   parseEventDate,
   widgetFontSize,
   isFramedWidget,
+  HEART_PATH,
 } from "@/features/card/utils/widgetModel";
+import { BRUSH_HEART, calendarLayout, countdownBoxes, markerSize } from "@/features/card/utils/widgetLook";
 import { ElementFrame } from "./ElementFrame";
 import {
   AlbumView,
@@ -42,47 +41,55 @@ type Props = { element: WidgetElement };
 const fontStack = (font: string) => `"${font}", sans-serif`;
 
 const CalendarView: React.FC<Props> = ({ element }) => {
-  const { width, height } = element.size;
   const date = parseEventDate(element.eventDate);
   const weeks = getCalendarWeeks(date);
-  const L = layoutCalendar(width, height, weeks.length);
+  const L = calendarLayout(element, weeks.length);
+  const brush = element.dayMarker === "brush";
   const fs = widgetFontSize(element);
 
   return (
     <div style={{ position: "absolute", inset: 0, padding: L.padding, color: element.color }}>
-      <div
-        style={{
-          height: L.titleHeight,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          ...(element.titleFontFamily
-            ? { fontFamily: fontStack(element.titleFontFamily), fontSize: fs * 1.8, fontWeight: 400 }
-            : { fontSize: fs * 1.3, fontWeight: 700 }),
-        }}
-      >
-        {formatMonthTitle(date)}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", height: L.weekdayHeight }}>
-        {WEEKDAYS.map((d) => (
-          <div key={d} style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: fs * 0.9, fontWeight: 600, opacity: 0.75 }}>
-            {d}
+      {L.header && (
+        <>
+          <div
+            style={{
+              height: L.titleHeight,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              ...(element.titleFontFamily
+                ? { fontFamily: fontStack(element.titleFontFamily), fontSize: fs * 1.8, fontWeight: 400 }
+                : { fontSize: fs * 1.3, fontWeight: 700 }),
+            }}
+          >
+            {formatMonthTitle(date)}
           </div>
-        ))}
-      </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", height: L.weekdayHeight }}>
+            {WEEKDAYS.map((d) => (
+              <div key={d} style={{ display: "flex", alignItems: "center", justifyContent: "center", ...(element.titleFontFamily ? { fontSize: fs * 0.72 } : { fontSize: fs * 0.9, fontWeight: 600, opacity: 0.75 }) }}>
+                {d}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       {weeks.map((week, wi) => (
         <div key={wi} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", height: L.rowHeight }}>
           {week.map((day, di) => {
             const marked = day === date.getDate();
-            const heart = Math.min(L.colWidth, L.rowHeight) * 0.92;
+            const heart = markerSize(element, L.colWidth, L.rowHeight);
             return (
               <div key={di} style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", fontSize: fs }}>
                 {marked && (
                   <svg viewBox="0 0 1 1" width={heart} height={heart} style={{ position: "absolute" }} aria-hidden>
-                    <path d={HEART_PATH} fill={element.accentColor} />
+                    {brush ? (
+                      BRUSH_HEART.map(([d, opacity]) => <path key={d} d={d} fill={element.accentColor} opacity={opacity} />)
+                    ) : (
+                      <path d={HEART_PATH} fill={element.accentColor} />
+                    )}
                   </svg>
                 )}
-                <span style={{ position: "relative", fontWeight: marked ? 700 : 400, color: marked ? onColor(element.accentColor) : undefined }}>
+                <span style={{ position: "relative", fontWeight: marked && !brush ? 700 : 400, color: marked ? onColor(element.accentColor) : undefined }}>
                   {day ?? ""}
                 </span>
               </div>
@@ -114,7 +121,7 @@ const CountdownView: React.FC<Props> = ({ element }) => {
 
   return (
     <>
-      {layoutCountdown(element.size.width, element.size.height, look.style).map((box, i, all) => (
+      {countdownBoxes(element).map((box, i, all) => (
         <div key={box.key} style={{ position: "absolute", left: box.x, top: 0, width: box.width, height: box.height, color: look.ink }}>
           {look.style !== "plain" && (
             <div
@@ -125,7 +132,7 @@ const CountdownView: React.FC<Props> = ({ element }) => {
                 background: element.accentColor,
                 border: look.border ? `${look.border}px solid ${look.borderColor}` : undefined,
                 boxShadow: shadow,
-                ...(look.style === "boxes"
+                ...(look.style === "boxes" || box.small
                   ? { inset: 0, borderRadius: element.borderRadius }
                   : {
                       left: (box.width - box.circle) / 2,
@@ -143,10 +150,10 @@ const CountdownView: React.FC<Props> = ({ element }) => {
               style={{ position: "absolute", left: box.width + box.gap / 2, top: box.height * 0.22, height: box.height * 0.56, borderLeft: `1px solid ${look.ink}`, opacity: 0.35 }}
             />
           )}
-          <span style={{ position: "absolute", left: 0, right: 0, top: box.valueY, height: box.valueSize * 1.15, lineHeight: `${box.valueSize * 1.15}px`, textAlign: "center", fontSize: box.valueSize, fontWeight: 700 }}>
-            {parts ? pad2(parts[box.key]) : "--"}
+          <span style={{ position: "absolute", left: 0, right: 0, top: box.valueY, height: box.valueSize * 1.15, lineHeight: `${box.valueSize * 1.15}px`, textAlign: "center", fontSize: box.valueSize, fontWeight: box.small ? 400 : 700 }}>
+            {parts ? (box.small ? parts[box.key] : pad2(parts[box.key])) : "--"}
           </span>
-          <span style={{ position: "absolute", left: 0, right: 0, top: box.labelY, height: box.labelSize * 1.3, lineHeight: `${box.labelSize * 1.3}px`, textAlign: "center", fontSize: box.labelSize, opacity: look.style === "plain" ? 0.75 : 0.9 }}>
+          <span style={{ position: "absolute", left: 0, right: 0, top: box.labelY, height: box.labelSize * 1.3, lineHeight: `${box.labelSize * 1.3}px`, textAlign: "center", fontSize: box.labelSize, opacity: box.small ? 1 : look.style === "plain" ? 0.75 : 0.9 }}>
             {box.label}
           </span>
         </div>

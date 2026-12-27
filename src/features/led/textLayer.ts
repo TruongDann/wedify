@@ -1,6 +1,6 @@
 import { CUSTOM_FONT_MAP } from "@/constants/customFonts";
 import { getAnimation } from "@/features/card/components/ElementFrame";
-import { loadGoogleFonts } from "@/utils/fontLoader";
+import { fontVariantCss, isFontVariant, loadGoogleFonts } from "@/utils/fontLoader";
 import type { LedElement } from "./ledElements";
 
 // Chụp lớp chữ của LedStage thành canvas trong suốt để ghép lên từng khung video.
@@ -65,7 +65,9 @@ const embedFonts = async (families: string[], text: string) => {
       }
       const wanted = `family=${encodeURIComponent(family).replace(/%20/g, "+")}`;
       const hrefs = sheets.filter((href) => href.includes(`${wanted}:`) || href.includes(`${wanted}&`));
-      const css = (await Promise.all(hrefs.map(async (href) => (await fetch(href)).text()))).join("\n");
+      const css = isFontVariant(family)
+        ? await fontVariantCss(family)
+        : (await Promise.all(hrefs.map(async (href) => (await fetch(href)).text()))).join("\n");
       const faces = css.match(/@font-face\s*{[^}]*}/g) ?? [];
       return Promise.all(
         faces

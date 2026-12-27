@@ -343,6 +343,7 @@ export const FONTS: FontConfig[] = [
   { name: "Archivo", label: "Archivo", category: "sans-serif", supportsVietnamese: true },
   { name: "Barlow", label: "Barlow", category: "sans-serif", supportsVietnamese: true },
   { name: "Oswald", label: "Oswald", category: "sans-serif", supportsVietnamese: true },
+  { name: "Open Sans Semi Condensed", label: "Open Sans hẹp", category: "sans-serif", supportsVietnamese: true },
   { name: "Roboto Condensed", label: "Roboto Condensed", category: "sans-serif", supportsVietnamese: true },
   { name: "Space Grotesk", label: "Space Grotesk", category: "sans-serif", supportsVietnamese: true },
   { name: "Baloo 2", label: "Baloo 2", category: "sans-serif", supportsVietnamese: true },

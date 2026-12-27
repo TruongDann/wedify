@@ -91,6 +91,18 @@ const svg = (w: number, h: number, body: string, overflow = false) =>
     overflow ? ' overflow="visible"' : ""
   }>${body}</svg>`;
 
+/** Giấy phẳng: ba sắc độ cho nắp (đậm), hai cánh bên (vừa) và nắp đáy (sáng) */
+export const flatFlapColor = (paper: string) => shade(paper, -0.11);
+const flatFront = (W: number, E: number, paper: string, pocket: string, uid: string) =>
+  svg(
+    W,
+    E,
+    `<defs><clipPath id="c${uid}"><path d="${pocket}"/></clipPath></defs><g clip-path="url(#c${uid})">` +
+      `<path d="${pocket}" fill="${paper}"/>` +
+      `<path d="M0 ${E} L${W / 2} ${E * 0.52} L${W} ${E} Z" fill="#000" opacity="0.06" transform="translate(0 -2)"/>` +
+      `<path d="M0 ${E} L${W / 2} ${E * 0.52} L${W} ${E} Z" fill="${shade(paper, 0.32)}"/></g>`,
+  );
+
 /** Lòng phong bì (phía sau thiệp): màu lót có hoạ tiết chéo mảnh. */
 export const envelopeBackSvg = (W: number, E: number, s: EnvelopeSettings, uid: string) => {
   const lining = s.liningColor;
@@ -109,8 +121,10 @@ export const envelopeBackSvg = (W: number, E: number, s: EnvelopeSettings, uid: 
 export const envelopeFrontSvg = (W: number, E: number, s: EnvelopeSettings, uid: string) => {
   const paper = s.paperColor;
   const cx = W / 2;
-  const notch = E * 0.58;
+  // Giấy phẳng không có viền che nên hai cánh phải luồn sâu dưới nắp
+  const notch = E * (s.flat ? 0.48 : 0.58);
   const pocket = `M0 0 L${cx} ${notch} L${W} 0 L${W} ${E - 6} Q${W} ${E} ${W - 6} ${E} L6 ${E} Q0 ${E} 0 ${E - 6} Z`;
+  if (s.flat) return flatFront(W, E, paper, pocket, uid);
   const bottomFold = `M0 ${E} L${cx} ${E * 0.5} L${W} ${E}`;
   return svg(
     W,
@@ -129,10 +143,11 @@ export const envelopeFrontSvg = (W: number, E: number, s: EnvelopeSettings, uid:
 };
 
 /** Nắp: mặt ngoài màu giấy (lúc đóng), mặt trong màu lót (lúc mở, lật lên trên). */
-export const envelopeFlapSvg = (W: number, depth: number, color: string, uid: string, inner = false) => {
+export const envelopeFlapSvg = (W: number, depth: number, color: string, uid: string, inner = false, flat = false) => {
   const cx = W / 2;
   const tip = depth;
   const d = `M0 0 L${W} 0 L${cx + W * 0.06} ${tip - depth * 0.1} Q${cx} ${tip} ${cx - W * 0.06} ${tip - depth * 0.1} Z`;
+  if (flat) return svg(W, depth, `<path d="${d}" fill="${color}"/>`);
   return svg(
     W,
     depth,
