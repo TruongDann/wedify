@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Play,
   X,
   Music,
   Trash2,
@@ -11,18 +10,18 @@ import {
 } from "lucide-react";
 import { Pause as PauseData, Play as PlayData } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
+import { useAudioPreview } from "@/features/editor/shared/useAudioPreview";
+import { DEFAULT_MUSIC_VOLUME } from "@/features/card/utils/musicTrim";
 import { App, Upload, Slider } from "antd";
-import { MUSIC_LIBRARY } from "@/constants/music";
+import { MUSIC_FILTERS, formatDuration, searchMusic, useMusicLibrary, type MusicFilter } from "@/features/music/library";
+import { MusicLibraryNotice } from "@/features/music/MusicLibraryNotice";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import { userAuth } from "@/lib/auth";
 import { createLocalMusic, withUploadedMedia } from "@/lib/embeddedMedia";
-import { AUDIO_ACCEPT, MAX_AUDIO_MB, audioFileError, uploadAudio } from "@/lib/upload";
+import { AUDIO_ACCEPT, MAX_AUDIO_MB, audioDuration, audioFileError, uploadAudio } from "@/lib/upload";
 import { Chip, ChipRow, PanelTabs, SearchBox, SectionTitle } from "./ui";
 
 type MusicSubTab = "library" | "mymusic";
-type MusicFilter = "all" | "international" | "vpop";
-
-const LIBRARY_SRC = new Set(MUSIC_LIBRARY.map((song) => song.src));
 
 interface UploadedMusic {
   id: string;
@@ -31,124 +30,41 @@ interface UploadedMusic {
   duration: string;
 }
 
-/** Độ dài bài (giây), `null` nếu trình duyệt không đọc được */
-const readDuration = (src: string) =>
-  new Promise<number | null>((resolve) => {
-    const audio = new Audio();
-    audio.preload = "metadata";
-    audio.addEventListener("loadedmetadata", () => resolve(audio.duration));
-    audio.addEventListener("error", () => resolve(null));
-    audio.src = src;
-  });
-
 export const MusicTab: React.FC = () => {
   const { message } = App.useApp();
   const { canvasSettings, setCanvasSettings } = useEditorStore();
   const [musicSubTab, setMusicSubTab] = useState<MusicSubTab>("library");
   const [musicFilter, setMusicFilter] = useState<MusicFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(80);
   const [uploadedMusic, setUploadedMusic] = useState<UploadedMusic[]>([]);
   const [uploadingCount, setUploadingCount] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const library = useMusicLibrary();
 
   const currentMusic = canvasSettings.backgroundMusic;
 
-  // Initialize audio element
+  // Âm lượng lưu theo thiệp; đang kéo thì giữ tạm, thả ra mới ghi (và ghi lịch sử hoàn tác)
+  const [dragVolume, setDragVolume] = useState<number | null>(null);
+  const volume = dragVolume ?? currentMusic?.volume ?? DEFAULT_MUSIC_VOLUME;
+
+  const preview = useAudioPreview(volume);
+  const currentSrc = currentMusic?.src;
+  const isPlaying = !!currentSrc && preview.playing === currentSrc;
+  const isLoaded = !!currentSrc && preview.loadedSrc === currentSrc;
+  const currentTime = isLoaded ? preview.time.current : 0;
+
+  // Nút nhạc trên khung vẽ xoay khi đang nghe bài của thiệp
   useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-      audioRef.current.addEventListener("timeupdate", () => {
-        setCurrentTime(audioRef.current?.currentTime || 0);
-      });
-      audioRef.current.addEventListener("loadedmetadata", () => {
-        setDuration(audioRef.current?.duration || 0);
-      });
-      audioRef.current.addEventListener("ended", () => {
-        setIsPlaying(false);
-        setCanvasSettings({ isMusicPlaying: false });
-        setCurrentTime(0);
-      });
-    }
+    if (useEditorStore.getState().canvasSettings.isMusicPlaying !== isPlaying) setCanvasSettings({ isMusicPlaying: isPlaying });
+  }, [isPlaying, setCanvasSettings]);
+  useEffect(
+    () => () => {
+      if (useEditorStore.getState().canvasSettings.isMusicPlaying) setCanvasSettings({ isMusicPlaying: false });
+    },
+    [setCanvasSettings],
+  );
 
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
-
-  // Đổi bài: về đầu bài và dừng phát (điều chỉnh state ngay khi render thay vì trong effect)
-  const [loadedSrc, setLoadedSrc] = useState(currentMusic?.src);
-  if (currentMusic?.src !== loadedSrc) {
-    setLoadedSrc(currentMusic?.src);
-    if (currentMusic?.src) {
-      setCurrentTime(0);
-      setIsPlaying(false);
-    }
-  }
-
-  // Update audio source when music changes
-  useEffect(() => {
-    if (audioRef.current && currentMusic?.src) {
-      audioRef.current.src = currentMusic.src;
-      audioRef.current.load();
-      setCanvasSettings({ isMusicPlaying: false });
-    }
-  }, [currentMusic?.src]);
-
-  // Update volume
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100;
-    }
-  }, [volume]);
-
-  const formatTime = (time: number) => {
-    if (!time || isNaN(time)) return "0:00";
-    const minutes = Math.floor(time / 60);
-    const seconds = Math.floor(time % 60);
-    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-  };
-
-  const FILTERS = [
-    { key: "all" as MusicFilter, label: "Tất cả" },
-    { key: "international" as MusicFilter, label: "Nhạc ngoại" },
-    { key: "vpop" as MusicFilter, label: "V-POP" },
-  ];
-
-  const filteredMusic = MUSIC_LIBRARY.filter((song) => {
-    const matchesSearch =
-      song.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      song.artist.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter =
-      musicFilter === "all" || song.category === musicFilter;
-    return matchesSearch && matchesFilter;
-  });
-
-  const handlePlayPause = () => {
-    if (audioRef.current && currentMusic?.src) {
-      if (isPlaying) {
-        audioRef.current.pause();
-        setCanvasSettings({ isMusicPlaying: false });
-      } else {
-        audioRef.current.play().catch(console.error);
-        setCanvasSettings({ isMusicPlaying: true });
-      }
-      setIsPlaying(!isPlaying);
-    }
-  };
-
-  const handleSeek = (value: number) => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = value;
-      setCurrentTime(value);
-    }
-  };
+  const filteredMusic = searchMusic(library.tracks, musicFilter, searchQuery);
 
   const handleSelectMusic = (song: {
     name: string;
@@ -158,21 +74,21 @@ export const MusicTab: React.FC = () => {
   }) => {
     setCanvasSettings({
       backgroundMusic: {
-        ...song,
+        name: song.name,
+        artist: song.artist,
+        duration: song.duration,
+        src: song.src,
         icon: currentMusic?.icon || "music",
         iconColor: currentMusic?.iconColor || "#000000",
+        volume: currentMusic?.volume,
+        autoPlay: currentMusic?.autoPlay,
       },
-      isMusicPlaying: false,
     });
-    setIsPlaying(false);
   };
 
   const handleRemoveMusic = () => {
-    setCanvasSettings({ backgroundMusic: null, isMusicPlaying: false });
-    setIsPlaying(false);
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
+    preview.stop();
+    setCanvasSettings({ backgroundMusic: null });
   };
 
   const handleMusicUpload = async (file: File) => {
@@ -188,14 +104,14 @@ export const MusicTab: React.FC = () => {
       const localSrc = createLocalMusic(file);
       const [src, length] = await Promise.all([
         userAuth.isLoggedIn() ? uploadAudio(file) : localSrc,
-        readDuration(localSrc),
+        audioDuration(localSrc),
       ]);
       setUploadedMusic((prev) => [
         {
           id: src,
           name: file.name.replace(/\.[^/.]+$/, "") || "Bài hát",
           src,
-          duration: length === null ? "--:--" : formatTime(length),
+          duration: length === null ? "--:--" : formatDuration(length),
         },
         ...prev,
       ]);
@@ -213,7 +129,8 @@ export const MusicTab: React.FC = () => {
   // Nhạc của tôi: bài vừa tải lên, và bài đang dùng nếu không phải nhạc thư viện (thiệp mở lại)
   const myMusic: UploadedMusic[] =
     currentMusic?.src &&
-    !LIBRARY_SRC.has(currentMusic.src) &&
+    library.status !== "loading" &&
+    !library.tracks.some((song) => song.src === currentMusic.src) &&
     !uploadedMusic.some((song) => withUploadedMedia(song.src) === currentMusic.src || song.src === currentMusic.src)
       ? [
           { id: currentMusic.src, name: currentMusic.name, src: currentMusic.src, duration: currentMusic.duration },
@@ -222,11 +139,12 @@ export const MusicTab: React.FC = () => {
       : uploadedMusic;
 
   const renderSongRow = (
-    song: { key: string; name: string; meta: string },
+    song: { key: string; name: string; meta: string; src?: string },
     onUse: () => void,
     extra?: React.ReactNode,
   ) => {
-    const isCurrent = currentMusic?.name === song.name;
+    const isCurrent = song.src ? withUploadedMedia(song.src) === currentSrc || song.src === currentSrc : currentMusic?.name === song.name;
+    const playing = !!song.src && preview.playing === song.src;
     return (
       <li
         key={song.key}
@@ -235,13 +153,20 @@ export const MusicTab: React.FC = () => {
         }`}
         onClick={onUse}
       >
-        <span
-          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-            isCurrent ? "bg-primary text-white" : "text-ink-3"
+        <button
+          type="button"
+          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+            playing || isCurrent ? "bg-primary text-white" : "text-ink-3 hover:bg-white hover:text-ink"
           }`}
+          disabled={!song.src}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (song.src) preview.toggle(song.src);
+          }}
+          aria-label={playing ? `Dừng nghe ${song.name}` : `Nghe thử ${song.name}`}
         >
-          <Play size={12} fill="currentColor" className="ml-0.5" />
-        </span>
+          <MorphIcon icon={playing ? PauseData : PlayData} size={12} fill="currentColor" className={playing ? undefined : "ml-0.5"} />
+        </button>
         <div className="flex-1 min-w-0">
           <div className="text-sm leading-5 text-ink line-clamp-2">
             {song.name}
@@ -279,7 +204,7 @@ export const MusicTab: React.FC = () => {
                     ? "bg-primary text-white hover:bg-accent"
                     : "bg-surface-muted text-ink-4 cursor-not-allowed"
                 }`}
-                onClick={handlePlayPause}
+                onClick={() => currentSrc && preview.toggle(currentSrc)}
                 disabled={!currentMusic.src}
                 title={
                   currentMusic.src
@@ -302,9 +227,8 @@ export const MusicTab: React.FC = () => {
                   {currentMusic.name}
                 </div>
                 <div className="text-xs text-ink-3 truncate">
-                  {currentMusic.artist} ·{" "}
                   {currentMusic.src
-                    ? `${formatTime(currentTime)} / ${formatTime(duration)}`
+                    ? `${formatDuration(currentTime)} / ${isLoaded && preview.time.duration ? formatDuration(preview.time.duration) : currentMusic.duration}`
                     : currentMusic.duration}
                 </div>
               </div>
@@ -322,9 +246,10 @@ export const MusicTab: React.FC = () => {
               <Slider
                 value={currentTime}
                 min={0}
-                max={duration || 100}
-                onChange={handleSeek}
-                tooltip={{ formatter: (val) => formatTime(val || 0) }}
+                max={(isLoaded && preview.time.duration) || 100}
+                disabled={!isLoaded}
+                onChange={preview.seek}
+                tooltip={{ formatter: (val) => formatDuration(val || 0) }}
                 className="mt-3! mb-0! mx-1!"
               />
             )}
@@ -332,11 +257,17 @@ export const MusicTab: React.FC = () => {
               <Volume2 size={15} className="text-ink-3 shrink-0" />
               <Slider
                 value={volume}
-                onChange={(val) => setVolume(val)}
+                onChange={setDragVolume}
+                onChangeComplete={(val) => {
+                  setDragVolume(null);
+                  setCanvasSettings({ backgroundMusic: { ...currentMusic, volume: val } });
+                }}
+                ariaLabelForHandle="Âm lượng nhạc nền"
                 className="flex-1 my-1!"
                 tooltip={{ formatter: (val) => `${val}%` }}
               />
             </div>
+            <p className="px-1 text-xs leading-4 text-ink-3">Mức nhạc khách nghe trên thiệp. Trên iPhone, nhạc theo âm lượng của máy.</p>
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-xl border border-dashed border-line p-3 text-[13px] leading-[19px] text-ink-3">
@@ -368,7 +299,7 @@ export const MusicTab: React.FC = () => {
               placeholder="Tìm bài hát"
             />
             <ChipRow>
-              {FILTERS.map((filter) => (
+              {MUSIC_FILTERS.map((filter) => (
                 <Chip
                   key={filter.key}
                   active={musicFilter === filter.key}
@@ -386,18 +317,17 @@ export const MusicTab: React.FC = () => {
                 {filteredMusic.map((song) =>
                   renderSongRow(
                     {
-                      key: String(song.id),
+                      key: song.id,
                       name: song.name,
-                      meta: song.duration,
+                      meta: `${song.artist} · ${formatDuration(song.duration)}`,
+                      src: song.src,
                     },
-                    () => handleSelectMusic(song),
+                    () => handleSelectMusic({ ...song, duration: formatDuration(song.duration) }),
                   ),
                 )}
               </ul>
             ) : (
-              <p className="py-12 text-center text-[13px] text-ink-3">
-                Không tìm thấy bài hát
-              </p>
+              <MusicLibraryNotice library={library} onUploadOwn={() => setMusicSubTab("mymusic")} />
             )}
           </div>
         </>
@@ -425,6 +355,9 @@ export const MusicTab: React.FC = () => {
                 MP3, WAV, OGG, M4A · tối đa {MAX_AUDIO_MB}MB
               </div>
             </Upload.Dragger>
+            <p className="mt-2 text-xs leading-4 text-ink-3">
+              Hãy dùng bài bạn có quyền sử dụng. Bạn chịu trách nhiệm bản quyền với bài tự tải lên.
+            </p>
           </div>
 
           {myMusic.length > 0 ? (
@@ -437,7 +370,7 @@ export const MusicTab: React.FC = () => {
               <ul className="flex flex-col gap-0.5">
                 {myMusic.map((song) =>
                   renderSongRow(
-                    { key: song.id, name: song.name, meta: song.duration },
+                    { key: song.id, name: song.name, meta: song.duration, src: song.src },
                     () =>
                       handleSelectMusic({
                         name: song.name,

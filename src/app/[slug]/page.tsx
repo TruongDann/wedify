@@ -31,7 +31,7 @@ import { editorTemplateHref, getEditorTemplate } from "@/data/editorTemplates";
 import { setViewerRuntime } from "@/lib/viewerRuntime";
 import { subscribeNothing, useIsClient } from "@/hooks/useIsClient";
 import { IntroOverlay } from "@/features/card/components/IntroOverlay";
-import { bindMusicTrim } from "@/features/card/utils/musicTrim";
+import { bindMusicTrim, musicVolume } from "@/features/card/utils/musicTrim";
 import { PanelTabs } from "@/features/editor/panels/left/ui";
 import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import GiftModal, { type GiftCatalogItem } from "@/features/invitation/components/GiftModal";
@@ -511,11 +511,13 @@ export default function PublicInvitationPage() {
   const musicSrc: string | undefined = canvasSettings.backgroundMusic?.src;
   const musicStart: number | undefined = canvasSettings.backgroundMusic?.startTime;
   const musicEnd: number | undefined = canvasSettings.backgroundMusic?.endTime;
+  const musicLevel = musicVolume(canvasSettings.backgroundMusic);
+  const musicAutoPlay = canvasSettings.backgroundMusic?.autoPlay !== false;
   useEffect(() => {
     if (!musicSrc) return;
     const audio = new Audio(musicSrc);
     audio.loop = true;
-    audio.volume = 0.4;
+    audio.volume = musicLevel;
     audioRef.current = audio;
     const unbindTrim = bindMusicTrim(audio, { startTime: musicStart, endTime: musicEnd });
 
@@ -523,7 +525,7 @@ export default function PublicInvitationPage() {
       audio.play().then(() => setMusicOn(true)).catch(() => undefined);
       window.removeEventListener("pointerdown", start);
     };
-    if (canvasSettings.isMusicPlaying !== false) {
+    if (musicAutoPlay) {
       audio.play().then(() => setMusicOn(true)).catch(() => window.addEventListener("pointerdown", start, { once: true }));
     }
     return () => {
@@ -532,7 +534,7 @@ export default function PublicInvitationPage() {
       audio.pause();
       audioRef.current = null;
     };
-  }, [musicSrc, musicStart, musicEnd, canvasSettings.isMusicPlaying]);
+  }, [musicSrc, musicStart, musicEnd, musicLevel, musicAutoPlay]);
 
   const toggleMusic = () => {
     const audio = audioRef.current;
@@ -554,7 +556,7 @@ export default function PublicInvitationPage() {
   // Bấm "Mở thiệp" là thao tác của người dùng nên trình duyệt cho phép phát nhạc nền ngay
   // (trừ khi chủ thiệp đã tắt tự phát nhạc trong editor).
   const handleCoverOpen = () => {
-    if (canvasSettings.isMusicPlaying === false) return;
+    if (!musicAutoPlay) return;
     audioRef.current?.play().then(() => setMusicOn(true)).catch(() => undefined);
   };
 

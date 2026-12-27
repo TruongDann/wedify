@@ -426,6 +426,10 @@ export interface BackgroundMusic {
   /** Đoạn được phát (giây); bỏ trống = từ đầu / tới hết bài. Phát lặp trong đoạn này */
   startTime?: number;
   endTime?: number;
+  /** Âm lượng khách nghe trên thiệp, 0–100; bỏ trống = DEFAULT_MUSIC_VOLUME */
+  volume?: number;
+  /** Tự phát khi khách mở thiệp; bỏ trống = có */
+  autoPlay?: boolean;
 }
 
 export interface CanvasSettings {
@@ -437,6 +441,7 @@ export interface CanvasSettings {
   /** Video chạy lặp, không tiếng, phủ trên màu / ảnh nền và nằm dưới mọi phần tử */
   backgroundVideo?: BackgroundVideo | null;
   backgroundMusic: BackgroundMusic | null;
+  /** Đang nghe thử trong trình sửa (chỉ để xoay nút nhạc trên khung vẽ) */
   isMusicPlaying: boolean;
   /** Hiệu ứng rơi phủ lên thiệp (hoa, tim, tuyết...) */
   fallingEffect?: FallingEffect | null;

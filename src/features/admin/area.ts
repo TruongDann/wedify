@@ -10,6 +10,7 @@ import {
   MessageSquareHeart,
   MessageSquarePlus,
   MonitorPlay,
+  Music,
   PackagePlus,
   ReceiptText,
   Server,
@@ -54,6 +55,7 @@ export const ADMIN_AREA: DashboardArea = {
         { label: "Thiệp online", icon: Mails, href: "/admin/invitations" },
         { label: "Video & LED", icon: MonitorPlay, href: "/admin/led" },
         { label: "Lời chúc", icon: MessageSquareHeart, href: "/admin/wishes" },
+        { label: "Thư viện nhạc", icon: Music, href: "/admin/music" },
       ],
     },
     {

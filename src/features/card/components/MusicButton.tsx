@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Music, Disc3, Music2, Music3, Music4, Headphones } from "lucide-react";
 import { BackgroundMusic } from "@/types/editor";
-import { bindMusicTrim } from "../utils/musicTrim";
+import { bindMusicTrim, musicVolume } from "../utils/musicTrim";
 
 const MUSIC_ICONS: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
   music: Music,
@@ -31,6 +31,7 @@ export const MusicButton: React.FC<MusicButtonProps> = ({ music, scale, style })
   const [playing, setPlaying] = useState(false);
   const [broken, setBroken] = useState(false);
   const userPaused = useRef(false);
+  const autoPlay = music.autoPlay !== false;
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -53,9 +54,9 @@ export const MusicButton: React.FC<MusicButtonProps> = ({ music, scale, style })
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     document.addEventListener("visibilitychange", onVisibility);
-    KICK_EVENTS.forEach((t) => document.addEventListener(t, kick, { capture: true, passive: true }));
+    if (autoPlay) KICK_EVENTS.forEach((t) => document.addEventListener(t, kick, { capture: true, passive: true }));
     const unbindTrim = bindMusicTrim(audio, music);
-    kick();
+    if (autoPlay) kick();
 
     return () => {
       unbindTrim();
@@ -65,7 +66,12 @@ export const MusicButton: React.FC<MusicButtonProps> = ({ music, scale, style })
       KICK_EVENTS.forEach((t) => document.removeEventListener(t, kick, true));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ cần đoạn phát, không phải cả object nhạc
-  }, [music.src, music.startTime, music.endTime]);
+  }, [music.src, music.startTime, music.endTime, autoPlay]);
+
+  const volume = musicVolume(music);
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
 
   if (!music.src || broken) return null;
 

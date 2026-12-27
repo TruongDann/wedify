@@ -170,6 +170,7 @@ Mọi quy tắc ở trên áp dụng cho cả `/admin`.
 | `/admin/withdrawals` | `GET /admin/withdrawals`, `PATCH /admin/withdrawals/:id` |
 | `/admin/invitations`, `/admin/led`, `/admin/wishes` | `/admin/invitations`, `/admin/led-screens`, `/admin/wishes` |
 | `/admin/plans`, `/admin/addons`, `/admin/gifts` | `/plans`, `/admin/addons`, `/admin/gifts`, `/admin/gift-items` |
+| `/admin/music` | `GET\|POST /admin/music`, `PATCH\|DELETE /admin/music/:id`, `POST /uploads/library-audios`; trình sửa đọc `GET /music` |
 | `/admin/templates` | Mẫu trong code + `GET /template-stats` (chỉ xem) |
 | `/admin/support`, `/admin/feedback` | `/admin/support/tickets`, `/admin/feedback` |
 | `/admin/affiliates`, `/admin/system` | `/affiliates`, `GET /admin/system/health` |

@@ -19,8 +19,21 @@ export const audioFileError = (file: File): string | null => {
   return null;
 };
 export const uploadAudio = (file: File): Promise<string> => uploadTo("audios", file, "Không thể tải nhạc lên");
+/** Nhạc cho thư viện chung (chỉ quản trị viên), trả về tên file để ghi vào danh sách bài */
+export const uploadLibraryAudio = async (file: File): Promise<string> =>
+  (await uploadTo("library-audios", file, "Không thể tải nhạc lên")).split("/").pop() ?? "";
 
-const uploadTo = async (path: "photos" | "videos" | "audios", file: File, fallbackError: string): Promise<string> => {
+/** Độ dài bài (giây), `null` nếu trình duyệt không đọc được */
+export const audioDuration = (src: string) =>
+  new Promise<number | null>((resolve) => {
+    const audio = new Audio();
+    audio.preload = "metadata";
+    audio.addEventListener("loadedmetadata", () => resolve(Number.isFinite(audio.duration) ? audio.duration : null));
+    audio.addEventListener("error", () => resolve(null));
+    audio.src = src;
+  });
+
+const uploadTo = async (path: "photos" | "videos" | "audios" | "library-audios", file: File, fallbackError: string): Promise<string> => {
   const body = new FormData();
   body.append("file", file);
   const response = await authFetch(`/uploads/${path}`, { method: "POST", body });

@@ -52,6 +52,17 @@ export class UploadsController {
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
   uploadAudio(@UploadedFile() file?: UploadedImage) { return this.uploadsService.saveAudio(file); }
 
+  // Nhạc cho thư viện chung: quản trị viên thường tải nhiều bài một lượt.
+  @ApiBearerAuth()
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @RateLimit(300, 600)
+  @Post('library-audios')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_AUDIO_BYTES, files: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
+  uploadLibraryAudio(@UploadedFile() file?: UploadedImage) { return this.uploadsService.saveAudio(file); }
+
   @Public()
   @SkipRateLimit()
   @UseGuards(HotlinkGuard)
