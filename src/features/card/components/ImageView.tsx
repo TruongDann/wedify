@@ -55,7 +55,7 @@ const ImageView: React.FC<{ element: ImageElement }> = ({ element }) => {
           draggable={false}
           loading="lazy"
           decoding="async"
-          onLoad={(e) => setNaturalWidth(e.currentTarget.naturalWidth)}
+          onLoad={f.blur > 0 ? (e) => setNaturalWidth(e.currentTarget.naturalWidth) : undefined}
           style={{
             position: "absolute",
             left: padding.left,

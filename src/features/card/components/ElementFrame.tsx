@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimationType, EditorElement, ElementAnimation, TextElement } from "@/types/editor";
 import { DEFAULT_APPEAR_DURATION } from "@/constants/animation";
 import { OPEN_GIFT_EVENT, getClickAction, scrollToElement } from "../utils/clickAction";
+import { type RevealPhase, watchReveal } from "../utils/reveal";
 import { safeHref } from "../utils/safeHref";
 
 type Animation = ElementAnimation | undefined;
@@ -50,6 +51,9 @@ export const getAnimation = (animation: Animation): { css: string; appear: boole
   const css = loop[animation.type];
   return css ? { css, appear: false } : null;
 };
+
+/** Hiệu ứng rút gọn khi khách đang lướt nhanh: cùng kiểu, không chờ, xong sớm */
+const QUICK = { duration: 0.45, delay: 0 };
 
 const LINK_STYLE: React.CSSProperties = {
   position: "absolute",
@@ -131,33 +135,28 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
   children,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const animation = getAnimation((element as TextElement).animation);
+  // Hiệu ứng xuất hiện chỉ gắn vào phần tử trong lúc nó chạy. Trình duyệt tách mỗi phần tử có hiệu ứng thành
+  // một lớp riêng trên card đồ họa, nên giữ cả trăm hiệu ứng (đang chờ, đã xong) làm cuộn nhanh bị giật.
+  const [phase, setPhase] = useState<"waiting" | RevealPhase>("waiting");
+
+  const settings = (element as TextElement).animation;
+  const animation = getAnimation(settings && phase === "quick" ? { ...settings, ...QUICK } : settings);
   const appear = animation?.appear ?? false;
-  const [inView, setInView] = useState(false);
+  const waiting = appear && phase === "waiting";
 
   useEffect(() => {
     const node = ref.current;
-    if (!appear || !node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [appear]);
+    if (!waiting || !node) return;
+    return watchReveal(node, setPhase);
+  }, [waiting]);
 
   const content = withClickAction(element, children);
 
   return (
     <>
-      {/* Mốc vô hình để biết khi nào cuộn tới — không dùng chính phần tử vì lúc chờ nó đang
-          ở khung hình đầu của hiệu ứng (vd. scale(0) thì không có diện tích để quan sát) */}
-      {appear && (
+      {/* Mốc vô hình để biết khi nào cuộn tới — không dùng chính phần tử vì lúc hiện
+          nó bị dời chỗ, thu nhỏ theo hiệu ứng */}
+      {waiting && (
         <div
           ref={ref}
           aria-hidden
@@ -175,7 +174,8 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
       {/* Lớp ngoài: vị trí + hiệu ứng (trong hệ toạ độ của thiệp, như node.x/y của Konva) */}
       <div
         data-el-id={element.id}
-        className={animation ? "wc-anim" : undefined}
+        className={animation ? `wc-anim${waiting ? " wc-waiting" : ""}` : undefined}
+        onAnimationEnd={appear ? (e) => e.target === e.currentTarget && setPhase("done") : undefined}
         style={{
           position: "absolute",
           left: element.position.x,
@@ -186,9 +186,7 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
           transformOrigin: "0 0",
           // Hiệu ứng hạt chỉ để nhìn: không chặn bấm vào phần tử bên dưới
           pointerEvents: element.type === "widget" && element.widget === "particle" ? "none" : undefined,
-          animation: animation?.css,
-          // Hiệu ứng xuất hiện đứng ở khung hình đầu tiên cho tới khi cuộn tới
-          animationPlayState: appear && !inView ? "paused" : undefined,
+          animation: appear && (waiting || phase === "done") ? undefined : animation?.css,
         }}
       >
         {/* Lớp trong: xoay + độ mờ */}
