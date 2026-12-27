@@ -275,6 +275,31 @@ model AddonPurchase {
 }
 
 // =============================================================================
+// THU VIEN NHAC NEN (trinh sua thiep + man hinh LED)
+// =============================================================================
+
+enum MusicCategory {
+  INTERNATIONAL
+  VPOP
+  INSTRUMENTAL
+}
+
+model MusicTrack {
+  id        String        @id @default(uuid())
+  name      String        @db.VarChar(120)
+  artist    String        @db.VarChar(120)
+  category  MusicCategory
+  file      String // ten file trong uploads/audios
+  duration  Int // giay
+  license   String        @db.VarChar(300) // can cu duoc dung bai nay, chi admin thay
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+
+  @@index([isActive, name])
+  @@map("music_tracks")
+}
+
+// =============================================================================
 // TEMPLATE SYSTEM (muc 3.4)
 // =============================================================================
 

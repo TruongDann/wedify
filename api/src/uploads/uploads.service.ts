@@ -94,6 +94,14 @@ export class UploadsService {
     return { filename, url: this.publicUrl(`audios/${filename}`), size: file.size, mimeType: file.mimetype };
   }
 
+  audioUrl(filename: string) {
+    return this.publicUrl(`audios/${filename}`);
+  }
+
+  async hasAudio(filename: string) {
+    try { return (await stat(resolve(this.audioDir, filename))).isFile(); } catch { return false; }
+  }
+
   /** Mở video, cắt theo header Range nếu có (`bytes=start-end`, `bytes=start-`, `bytes=-suffix`). */
   async openVideo(filename: string, rangeHeader?: string): Promise<VideoStream> {
     if (!/^[a-f0-9-]+\.(mp4|webm)$/.test(filename)) throw new NotFoundException('Không tìm thấy video');

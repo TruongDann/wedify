@@ -31,6 +31,7 @@ import { WeddingProfileModule } from './wedding-profile/wedding-profile.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SupportModule } from './support/support.module';
 import { LedScreensModule } from './led-screens/led-screens.module';
+import { MusicModule } from './music/music.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { LedScreensModule } from './led-screens/led-screens.module';
     WeddingProfileModule,
     SupportModule,
     LedScreensModule,
+    MusicModule,
   ],
   providers: [
     // Chay truoc JwtAuthGuard: chan goi don dap truoc khi dung toi DB

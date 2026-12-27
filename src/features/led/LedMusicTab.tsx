@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { App, Slider, Upload } from "antd";
 import { ArrowDown, ArrowUp, Music, Repeat, Repeat1, Shuffle, Trash2, Upload as UploadIcon, Volume2 } from "lucide-react";
 import { Pause as PauseData, Play as PlayData } from "lucide";
-import { MUSIC_LIBRARY } from "@/constants/music";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
+import { useAudioPreview } from "@/features/editor/shared/useAudioPreview";
 import { Chip, ChipRow, PanelTabs, SearchBox, SectionTitle } from "@/features/editor/panels/left/ui";
+import { MUSIC_FILTERS, formatDuration, searchMusic, useMusicLibrary, type MusicFilter } from "@/features/music/library";
+import { MusicLibraryNotice } from "@/features/music/MusicLibraryNotice";
 import { MAX_AUDIO_MB, uploadAudio } from "@/lib/upload";
 import { DEFAULT_LED_MUSIC, LED_TRACK_LIMIT, type LedKind, type LedMusic, type LedTrack } from "./led";
 
@@ -15,88 +17,10 @@ import { DEFAULT_LED_MUSIC, LED_TRACK_LIMIT, type LedKind, type LedMusic, type L
 // phát cả một danh sách: thẻ trên cùng chứa danh sách phát (sắp xếp, xoá), lặp lại và ngẫu nhiên.
 
 type MusicSubTab = "library" | "mymusic";
-type MusicFilter = "all" | "international" | "vpop";
-
-const FILTERS: { key: MusicFilter; label: string }[] = [
-  { key: "all", label: "Tất cả" },
-  { key: "international", label: "Nhạc ngoại" },
-  { key: "vpop", label: "V-POP" },
-];
-
-const LIBRARY_SRC = new Set(MUSIC_LIBRARY.map((song) => song.src).filter(Boolean));
-
 const newTrackId = () => `t-${Math.random().toString(36).slice(2, 10)}`;
-
-const formatTime = (time: number) => {
-  if (!time || Number.isNaN(time)) return "0:00";
-  return `${Math.floor(time / 60)}:${Math.floor(time % 60)
-    .toString()
-    .padStart(2, "0")}`;
-};
 
 const smallButton =
   "grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-muted hover:text-ink disabled:pointer-events-none disabled:opacity-35";
-
-/** Nghe thử trong trình sửa: một thẻ audio dùng chung, có thời gian để tua */
-const usePreview = (volume: number) => {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [time, setTime] = useState({ current: 0, duration: 0 });
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume / 100;
-  }, [volume]);
-
-  useEffect(
-    () => () => {
-      audioRef.current?.pause();
-    },
-    [],
-  );
-
-  const audio = () => {
-    if (!audioRef.current) {
-      const element = new Audio();
-      element.addEventListener("timeupdate", () => setTime({ current: element.currentTime, duration: element.duration || 0 }));
-      element.addEventListener("loadedmetadata", () => setTime({ current: 0, duration: element.duration || 0 }));
-      element.addEventListener("ended", () => setPlaying(null));
-      element.addEventListener("error", () => setPlaying(null));
-      audioRef.current = element;
-    }
-    return audioRef.current;
-  };
-
-  const toggle = (src: string) => {
-    const element = audio();
-    if (playing === src) {
-      element.pause();
-      setPlaying(null);
-      return;
-    }
-    if (loadedSrc !== src) {
-      element.src = src;
-      setLoadedSrc(src);
-      setTime({ current: 0, duration: 0 });
-    }
-    element.volume = volume / 100;
-    void element.play().catch(() => setPlaying(null));
-    setPlaying(src);
-  };
-
-  const stop = () => {
-    audioRef.current?.pause();
-    setPlaying(null);
-  };
-
-  const seek = (value: number) => {
-    if (!audioRef.current) return;
-    audioRef.current.currentTime = value;
-    setTime((prev) => ({ ...prev, current: value }));
-  };
-
-  return { playing, time, loadedSrc, toggle, stop, seek };
-};
 
 export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: (music: LedMusic) => void }> = ({ kind, music, onChange }) => {
   const { message } = App.useApp();
@@ -108,7 +32,8 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
   const [uploading, setUploading] = useState(false);
   const [uploads, setUploads] = useState<LedTrack[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const preview = usePreview(current.volume);
+  const preview = useAudioPreview(current.volume);
+  const library = useMusicLibrary();
   const full = tracks.length >= LED_TRACK_LIMIT;
 
   const selected = tracks.find((track) => track.id === selectedId) ?? tracks[0];
@@ -161,25 +86,19 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
     }
   };
 
-  const library = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return MUSIC_LIBRARY.filter(
-      (song) =>
-        song.src &&
-        (filter === "all" || song.category === filter) &&
-        (!term || `${song.name} ${song.artist}`.toLowerCase().includes(term)),
-    );
-  }, [query, filter]);
+  const found = useMemo(() => searchMusic(library.tracks, filter, query), [library.tracks, filter, query]);
 
   // Nhạc của tôi: bài tải lên trong phiên này và các bài tải lên đã có trong danh sách phát
   const myMusic = useMemo(() => {
     const seen = new Set<string>();
-    return [...uploads, ...tracks.filter((track) => !LIBRARY_SRC.has(track.src))].filter((track) => {
+    const librarySrc = new Set(library.tracks.map((song) => song.src));
+    const own = library.status === "loading" ? [] : tracks.filter((track) => !librarySrc.has(track.src));
+    return [...uploads, ...own].filter((track) => {
       if (seen.has(track.src)) return false;
       seen.add(track.src);
       return true;
     });
-  }, [uploads, tracks]);
+  }, [uploads, tracks, library]);
 
   const renderSongRow = (song: { key: string; name: string; meta: string; src: string }, onAdd: () => void, extra?: React.ReactNode) => {
     const added = inPlaylist(song.src);
@@ -251,7 +170,7 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
                 <div className="truncate text-sm font-medium text-ink">{selected.name}</div>
                 <div className="truncate text-xs text-ink-3">
                   {selected.artist ? `${selected.artist} · ` : ""}
-                  {selectedLoaded ? `${formatTime(preview.time.current)} / ${formatTime(preview.time.duration)}` : "0:00"}
+                  {selectedLoaded ? `${formatDuration(preview.time.current)} / ${formatDuration(preview.time.duration)}` : "0:00"}
                 </div>
               </div>
             </div>
@@ -262,7 +181,7 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
               max={(selectedLoaded && preview.time.duration) || 100}
               disabled={!selectedLoaded}
               onChange={preview.seek}
-              tooltip={{ formatter: (value) => formatTime(value || 0) }}
+              tooltip={{ formatter: (value) => formatDuration(value || 0) }}
               className="mx-1! mt-3! mb-0!"
             />
             <div className="mt-2 flex items-center gap-1 px-1">
@@ -379,7 +298,7 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
           <div className="flex shrink-0 flex-col gap-2.5 px-4 pt-3 pb-2">
             <SearchBox value={query} onChange={setQuery} placeholder="Tìm bài hát" />
             <ChipRow>
-              {FILTERS.map((item) => (
+              {MUSIC_FILTERS.map((item) => (
                 <Chip key={item.key} active={filter === item.key} onClick={() => setFilter(item.key)}>
                   {item.label}
                 </Chip>
@@ -387,16 +306,16 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
             </ChipRow>
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-6">
-            {library.length > 0 ? (
+            {found.length > 0 ? (
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {library.map((song) =>
-                  renderSongRow({ key: String(song.id), name: song.name, meta: song.duration, src: song.src! }, () =>
-                    add({ name: song.name, artist: song.artist, src: song.src! }),
+                {found.map((song) =>
+                  renderSongRow({ key: song.id, name: song.name, meta: `${song.artist} · ${formatDuration(song.duration)}`, src: song.src }, () =>
+                    add({ name: song.name, artist: song.artist, src: song.src }),
                   ),
                 )}
               </ul>
             ) : (
-              <p className="py-12 text-center text-[13px] text-ink-3">Không tìm thấy bài hát</p>
+              <MusicLibraryNotice library={library} onUploadOwn={() => setSubTab("mymusic")} />
             )}
           </div>
         </>
@@ -422,6 +341,9 @@ export const LedMusicTab: React.FC<{ kind: LedKind; music?: LedMusic; onChange: 
               </div>
               <div className="mt-0.5 text-xs text-ink-3">MP3, WAV, OGG, M4A · tối đa {MAX_AUDIO_MB}MB</div>
             </Upload.Dragger>
+            <p className="m-0 mt-2 text-xs leading-4 text-ink-3">
+              Hãy dùng bài bạn có quyền sử dụng. Bạn chịu trách nhiệm bản quyền với bài tự tải lên.
+            </p>
           </div>
 
           {myMusic.length > 0 ? (
