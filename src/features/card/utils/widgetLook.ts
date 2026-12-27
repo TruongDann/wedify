@@ -29,15 +29,32 @@ export const BRUSH_HEART: ReadonlyArray<readonly [string, number]> = [
 export const markerSize = (el: WidgetElement, colWidth: number, rowHeight: number) =>
   Math.min(colWidth, rowHeight) * (el.dayMarker === "brush" ? 1.08 : 0.92);
 
-/** Đếm ngược kiểu "small": số và nhãn cùng cỡ, nét thường, nhãn viết thường. */
+/** Đếm ngược kiểu "small": số và nhãn cùng cỡ, nét thường, nhãn viết thường. "column": như "small" nhưng bốn ô xếp dọc. */
 export const countdownBoxes = (el: WidgetElement) => {
   const { width, height } = el.size;
-  if (el.countdownStyle !== "small") {
-    return layoutCountdown(width, height, el.countdownStyle).map((box) => ({ ...box, small: false }));
+  const style = el.countdownStyle ?? "boxes";
+  if (style !== "small" && style !== "column") {
+    return layoutCountdown(width, height, style).map((box) => ({ ...box, y: 0, small: false }));
   }
-  return layoutCountdown(width, height, "boxes").map((box) => {
-    const size = Math.min(height * 0.22, box.width * 0.26);
-    const top = (height - size * 2.6) / 2;
-    return { ...box, small: true, label: box.label.toLocaleLowerCase("vi"), valueSize: size, labelSize: size, valueY: top, labelY: top + size * 1.35 };
+  const column = style === "column";
+  const gap = height * 0.07;
+  const boxHeight = column ? (height - gap * 3) / 4 : height;
+  return layoutCountdown(width, height, "boxes").map((box, i) => {
+    const boxWidth = column ? width : box.width;
+    const size = Math.min(boxHeight * (column ? 0.27 : 0.22), boxWidth * 0.26);
+    const top = (boxHeight - size * 2.6) / 2;
+    return {
+      ...box,
+      x: column ? 0 : box.x,
+      y: column ? i * (boxHeight + gap) : 0,
+      width: boxWidth,
+      height: boxHeight,
+      small: true,
+      label: box.label.toLocaleLowerCase("vi"),
+      valueSize: size,
+      labelSize: size,
+      valueY: top,
+      labelY: top + size * 1.35,
+    };
   });
 };

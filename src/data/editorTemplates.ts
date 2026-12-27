@@ -25,8 +25,16 @@ import { blushRuffleTemplate } from "./blushRuffleTemplate";
 import { crimsonDrapeTemplate } from "./crimsonDrapeTemplate";
 import { mossOrchidTemplate } from "./mossOrchidTemplate";
 import { lotusAodaiTemplate } from "./lotusAodaiTemplate";
+import { burgundyArchTemplate } from "./burgundyArchTemplate";
+import { silverWhiteTemplate } from "./silverWhiteTemplate";
+import { redRibbonTemplate } from "./redRibbonTemplate";
+import { blueEnvelopeTemplate } from "./blueEnvelopeTemplate";
 
 export const EDITOR_TEMPLATES: Template[] = [
+  burgundyArchTemplate,
+  silverWhiteTemplate,
+  redRibbonTemplate,
+  blueEnvelopeTemplate,
   blushRuffleTemplate,
   crimsonDrapeTemplate,
   mossOrchidTemplate,

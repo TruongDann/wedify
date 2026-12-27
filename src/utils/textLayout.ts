@@ -124,12 +124,18 @@ export const fitTextElement = (
 };
 
 /**
+ * Phần cung dài hơn dòng chữ: Konva bỏ hẳn chữ cuối nếu cung không đủ chỗ cho cả khoảng giãn sau chữ đó,
+ * và nó cộng bề rộng từng chữ một (không tính kerning) nên có khi dài hơn cả dòng một chút.
+ */
+const curveSlack = (el: TextElement) => 2 * Math.max(el.letterSpacing, 0) + el.fontSize * 0.2;
+
+/**
  * Chữ cong: khung vừa khít cung tròn (dài bằng dòng chữ), giữ nguyên tâm khi đổi độ cong / cỡ chữ
  * để chữ cong quanh chỗ cũ chứ không trôi đi.
  */
 const fitCurvedText = (el: TextElement): TextElement => {
   const { width, height } = curveBoxSize(
-    measureNaturalWidth(el),
+    measureNaturalWidth(el) + curveSlack(el),
     el.fontSize,
     el.textEffect?.curveAmount ?? 0,
     el.lineHeight,

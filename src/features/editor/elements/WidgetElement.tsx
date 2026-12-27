@@ -134,7 +134,7 @@ const Countdown: React.FC<BodyProps> = ({ element }) => {
   return (
     <>
       {countdownBoxes(element).map((box, i, all) => (
-        <Group key={box.key} x={box.x}>
+        <Group key={box.key} x={box.x} y={box.y}>
           {(look.style === "boxes" || box.small) && (
             <Rect
               width={box.width}
