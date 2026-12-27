@@ -120,6 +120,18 @@ export const WidgetEnvelopeSection: React.FC<SectionProps> = ({ element, isExpan
               onChange={(e) => set({ sealText: e.target.value })}
             />
           </PropertyRow>
+          <PropertyRow label="Mặt giấy">
+            <Segmented
+              block
+              className="flex-1"
+              value={envelope.flat ? "flat" : "grain"}
+              options={[
+                { label: "Có vân", value: "grain" },
+                { label: "Phẳng", value: "flat" },
+              ]}
+              onChange={(value) => set({ flat: value === "flat" })}
+            />
+          </PropertyRow>
           <PropertyRow label="Cách mở">
             <Segmented
               block

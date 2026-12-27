@@ -9,6 +9,7 @@ import {
   envelopeFlapSvg,
   envelopeFrontSvg,
   envelopeLayout,
+  envelopeSealSvg,
   svgDataUrl,
   widgetEnvelope,
 } from "@/features/card/utils/envelope";
@@ -27,14 +28,17 @@ const EnvelopeShape: React.FC<{ element: WidgetElement }> = ({ element }) => {
     () => ({
       back: svgDataUrl(envelopeBackSvg(W, L.E, s, "b")),
       front: svgDataUrl(envelopeFrontSvg(W, L.E, s, "f")),
-      flap: svgDataUrl(envelopeFlapSvg(W, L.flapDepth, s.liningColor, "i", true)),
+      flap: svgDataUrl(envelopeFlapSvg(W, L.flapDepth, s.liningColor, "i", true, s.flat)),
+      seal: svgDataUrl(envelopeSealSvg(L.seal.r, s.sealColor, s.sealText, element.fontFamily)),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- s là object mới mỗi lần render
-    [W, L.E, L.flapDepth, s.paperColor, s.liningColor],
+    [W, L.E, L.flapDepth, L.seal.r, s.paperColor, s.liningColor, s.sealColor, s.sealText, s.flat, element.fontFamily],
   );
   const [back] = useImage(urls.back);
   const [front] = useImage(urls.front);
   const [flap] = useImage(urls.flap);
+  const [seal] = useImage(urls.seal);
+  const sealSize = L.seal.r * 2.3;
   const [photo] = useImage(s.image, "anonymous");
 
   const pad = Math.max(4, L.card.width * 0.03);
@@ -74,6 +78,10 @@ const EnvelopeShape: React.FC<{ element: WidgetElement }> = ({ element }) => {
         <Rect x={L.card.x + pad} y={L.card.openY + pad} {...inner} fill="#eeeeee" />
       )}
       {front && <KonvaImage image={front} x={0} y={L.top} width={W} height={L.E} />}
+      {/* Kiểu chạm để mở: mở rồi dấu sáp vẫn ở trên túi trước, giống trang xem */}
+      {seal && s.openOn === "tap" && (
+        <KonvaImage image={seal} x={W / 2 - sealSize / 2} y={L.seal.cy - sealSize / 2} width={sealSize} height={sealSize} />
+      )}
     </>
   );
 };

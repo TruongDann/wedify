@@ -9,7 +9,7 @@ import {
   envelopeFrontSvg,
   envelopeLayout,
   envelopeSealSvg,
-  shade,
+  flatFlapColor,
   widgetEnvelope,
 } from "@/features/card/utils/envelope";
 
@@ -71,12 +71,12 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
     () => ({
       back: envelopeBackSvg(W, L.E, settings, `b${uid}`),
       front: envelopeFrontSvg(W, L.E, settings, `f${uid}`),
-      flapOuter: envelopeFlapSvg(W, L.flapDepth, settings.paperColor, `o${uid}`),
-      flapInner: envelopeFlapSvg(W, L.flapDepth, settings.liningColor, `i${uid}`, true),
+      flapOuter: envelopeFlapSvg(W, L.flapDepth, settings.flat ? flatFlapColor(settings.paperColor) : settings.paperColor, `o${uid}`, false, settings.flat),
+      flapInner: envelopeFlapSvg(W, L.flapDepth, settings.liningColor, `i${uid}`, true, settings.flat),
       seal: envelopeSealSvg(L.seal.r, settings.sealColor, settings.sealText, element.fontFamily),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- settings là object mới mỗi lần render
-    [W, L.E, L.flapDepth, L.seal.r, uid, settings.paperColor, settings.liningColor, settings.sealColor, settings.sealText, element.fontFamily],
+    [W, L.E, L.flapDepth, L.seal.r, uid, settings.paperColor, settings.liningColor, settings.sealColor, settings.sealText, settings.flat, element.fontFamily],
   );
 
   const sealSize = L.seal.r * 2.3;
@@ -185,13 +185,12 @@ const EnvelopeView: React.FC<Props> = ({ element, forceOpen }) => {
             position: "absolute",
             left: 0,
             right: 0,
-            bottom: L.E * 0.1,
+            bottom: L.E * 1.09,
             zIndex: 5,
             textAlign: "center",
-            fontSize: Math.max(11, W * 0.036),
-            letterSpacing: 0.5,
-            color: shade(settings.paperColor, -0.55),
-            opacity: open ? 0 : 0.85,
+            fontSize: Math.max(12, W * 0.074),
+            color: element.color,
+            opacity: open ? 0 : 1,
             transition: "opacity 0.3s ease",
             pointerEvents: "none",
           }}

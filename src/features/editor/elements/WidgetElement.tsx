@@ -13,8 +13,6 @@ import {
   formatMonthTitle,
   getCalendarWeeks,
   getCountdown,
-  layoutCalendar,
-  layoutCountdown,
   countdownLook,
   layoutRsvp,
   pad2,
@@ -22,6 +20,7 @@ import {
   widgetFontSize,
   isFramedWidget,
 } from "@/features/card/utils/widgetModel";
+import { BRUSH_HEART, calendarLayout, countdownBoxes, markerSize } from "@/features/card/utils/widgetLook";
 import {
   AlbumShape,
   CallShape,
@@ -46,17 +45,18 @@ interface WidgetElementProps {
 type BodyProps = { element: WidgetElement };
 
 const Calendar: React.FC<BodyProps> = ({ element }) => {
-  const { width, height } = element.size;
+  const { width } = element.size;
   const date = parseEventDate(element.eventDate);
   const weeks = getCalendarWeeks(date);
-  const L = layoutCalendar(width, height, weeks.length);
+  const L = calendarLayout(element, weeks.length);
+  const brush = element.dayMarker === "brush";
   const fs = widgetFontSize(element);
   const font = element.fontFamily;
   const top = L.padding + L.titleHeight + L.weekdayHeight;
 
   return (
     <>
-      <Text
+      {L.header && <Text
         x={L.padding}
         y={L.padding}
         width={width - L.padding * 2}
@@ -68,8 +68,8 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
         fill={element.color}
         align="center"
         verticalAlign="middle"
-      />
-      {WEEKDAYS.map((d, i) => (
+      />}
+      {L.header && WEEKDAYS.map((d, i) => (
         <Text
           key={d}
           x={L.padding + i * L.colWidth}
@@ -78,10 +78,10 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
           height={L.weekdayHeight}
           text={d}
           fontFamily={font}
-          fontSize={fs * 0.9}
-          fontStyle="bold"
+          fontSize={fs * (element.titleFontFamily ? 0.72 : 0.9)}
+          fontStyle={element.titleFontFamily ? "normal" : "bold"}
           fill={element.color}
-          opacity={0.75}
+          opacity={element.titleFontFamily ? 1 : 0.75}
           align="center"
           verticalAlign="middle"
         />
@@ -92,26 +92,29 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
           const x = L.padding + di * L.colWidth;
           const y = top + wi * L.rowHeight;
           const marked = day === date.getDate();
-          const heart = Math.min(L.colWidth, L.rowHeight) * 0.92;
+          const heart = markerSize(element, L.colWidth, L.rowHeight);
           return (
             <Group key={`${wi}-${di}`} x={x} y={y}>
-              {marked && (
-                <Path
-                  data={HEART_PATH}
-                  x={(L.colWidth - heart) / 2}
-                  y={(L.rowHeight - heart) / 2}
-                  scaleX={heart}
-                  scaleY={heart}
-                  fill={element.accentColor}
-                />
-              )}
+              {marked &&
+                (brush ? BRUSH_HEART : [[HEART_PATH, 1] as const]).map(([data, opacity]) => (
+                  <Path
+                    key={data}
+                    data={data}
+                    x={(L.colWidth - heart) / 2}
+                    y={(L.rowHeight - heart) / 2}
+                    scaleX={heart}
+                    scaleY={heart}
+                    fill={element.accentColor}
+                    opacity={opacity}
+                  />
+                ))}
               <Text
                 width={L.colWidth}
                 height={L.rowHeight}
                 text={String(day)}
                 fontFamily={font}
                 fontSize={fs}
-                fontStyle={marked ? "bold" : "normal"}
+                fontStyle={marked && !brush ? "bold" : "normal"}
                 fill={marked ? onColor(element.accentColor) : element.color}
                 align="center"
                 verticalAlign="middle"
@@ -130,9 +133,9 @@ const Countdown: React.FC<BodyProps> = ({ element }) => {
   const look = countdownLook(element);
   return (
     <>
-      {layoutCountdown(element.size.width, element.size.height, look.style).map((box, i, all) => (
+      {countdownBoxes(element).map((box, i, all) => (
         <Group key={box.key} x={box.x}>
-          {look.style === "boxes" && (
+          {(look.style === "boxes" || box.small) && (
             <Rect
               width={box.width}
               height={box.height}
@@ -166,10 +169,10 @@ const Countdown: React.FC<BodyProps> = ({ element }) => {
             y={box.valueY}
             width={box.width}
             height={box.valueSize * 1.15}
-            text={pad2(parts[box.key])}
+            text={box.small ? String(parts[box.key]) : pad2(parts[box.key])}
             fontFamily={element.fontFamily}
             fontSize={box.valueSize}
-            fontStyle="bold"
+            fontStyle={box.small ? "normal" : "bold"}
             fill={look.ink}
             align="center"
             verticalAlign="middle"
@@ -182,7 +185,7 @@ const Countdown: React.FC<BodyProps> = ({ element }) => {
             fontFamily={element.fontFamily}
             fontSize={box.labelSize}
             fill={look.ink}
-            opacity={look.style === "plain" ? 0.75 : 0.9}
+            opacity={box.small ? 1 : look.style === "plain" ? 0.75 : 0.9}
             align="center"
             verticalAlign="middle"
           />
