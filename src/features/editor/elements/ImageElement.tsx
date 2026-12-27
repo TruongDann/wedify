@@ -193,26 +193,19 @@ const ImageElementComponent: React.FC<ImageElementProps> = ({
           ? (ctx) => {
               const width = element.size.width;
               const height = element.size.height;
+              const { topLeft, topRight, bottomRight, bottomLeft } = borderRadius;
+              // Góc lớn hơn cạnh thì thu đều cả bốn góc, bo bằng cung tròn: giống border-radius ở trang xem thiệp
+              const shrink = Math.min(
+                1,
+                width / Math.max(topLeft + topRight, bottomLeft + bottomRight, 1),
+                height / Math.max(topLeft + bottomLeft, topRight + bottomRight, 1),
+              );
               ctx.beginPath();
-              ctx.moveTo(borderRadius.topLeft, 0);
-              ctx.lineTo(width - borderRadius.topRight, 0);
-              ctx.quadraticCurveTo(width, 0, width, borderRadius.topRight);
-              ctx.lineTo(width, height - borderRadius.bottomRight);
-              ctx.quadraticCurveTo(
-                width,
-                height,
-                width - borderRadius.bottomRight,
-                height,
-              );
-              ctx.lineTo(borderRadius.bottomLeft, height);
-              ctx.quadraticCurveTo(
-                0,
-                height,
-                0,
-                height - borderRadius.bottomLeft,
-              );
-              ctx.lineTo(0, borderRadius.topLeft);
-              ctx.quadraticCurveTo(0, 0, borderRadius.topLeft, 0);
+              ctx.moveTo(topLeft * shrink, 0);
+              ctx.arcTo(width, 0, width, height, topRight * shrink);
+              ctx.arcTo(width, height, 0, height, bottomRight * shrink);
+              ctx.arcTo(0, height, 0, 0, bottomLeft * shrink);
+              ctx.arcTo(0, 0, width, 0, topLeft * shrink);
               ctx.closePath();
             }
           : undefined

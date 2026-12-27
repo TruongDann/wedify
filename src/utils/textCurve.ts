@@ -10,7 +10,8 @@
  */
 
 /** Góc lớn nhất của cung ở độ cong ±100: chừa một khe để đầu và cuối chữ không chồng lên nhau */
-const MAX_ANGLE = Math.PI * 2 * 0.94;
+export const MAX_CURVE_TURN = 0.94;
+const MAX_ANGLE = Math.PI * 2 * MAX_CURVE_TURN;
 const STRAIGHT = 0.01;
 
 /** Góc cung (radian) theo độ cong -100..100 */

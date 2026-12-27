@@ -124,7 +124,7 @@ const CountdownView: React.FC<Props> = ({ element }) => {
   return (
     <>
       {countdownBoxes(element).map((box, i, all) => (
-        <div key={box.key} style={{ position: "absolute", left: box.x, top: 0, width: box.width, height: box.height, color: look.ink }}>
+        <div key={box.key} style={{ position: "absolute", left: box.x, top: box.y, width: box.width, height: box.height, color: look.ink }}>
           {look.style !== "plain" && (
             <div
               aria-hidden

@@ -20,6 +20,7 @@ import {
   createTextElement,
   createWidgetElement,
 } from "@/features/editor/store/helpers/elementHelpers";
+import { MAX_CURVE_TURN } from "@/utils/textCurve";
 
 export const WHITE = "#ffffff";
 export const INK = "#1f1f1f";
@@ -68,6 +69,26 @@ export const place = ([left, top, width, height, rotation = 0]: Box) => {
   };
 };
 
+/**
+ * Khung và độ cong cho một dòng chữ chạy theo đường tròn tâm (cx, cy) bán kính `radius`, giữa dòng nằm ở góc `angle`
+ * (độ, 0 = đỉnh, dương = theo chiều kim đồng hồ). `span` là góc cung chữ chiếm, chừa rộng hơn chữ một chút.
+ * `below`: chữ võng xuống theo nửa dưới đường tròn, `angle` tính từ đáy.
+ */
+export const onCircle = (cx: number, cy: number, radius: number, size: number, span: number, angle = 0, below = false): { box: Box; curve: number } => {
+  const half = (span * Math.PI) / 360;
+  const width = 2 * radius * (span > 180 ? 1 : Math.sin(half)) + size;
+  const height = radius * (1 - Math.cos(half)) + size;
+  const turn = (angle * Math.PI) / 180;
+  // Từ tâm đường tròn tới tâm khung, trước khi xoay
+  const reach = (radius + size / 2 - height / 2) * (below ? -1 : 1);
+  const x = cx + reach * Math.sin(turn);
+  const y = cy - reach * Math.cos(turn);
+  const amount = (span / 360 / MAX_CURVE_TURN) * 100;
+  // Làm tròn để máy chủ và trình duyệt vẽ ra cùng một con số
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return { box: [r(x - width / 2), r(y - height / 2), r(width), r(height), angle], curve: r(below ? -amount : amount) };
+};
+
 export const anim = (type: AnimationType, delay = 0): ElementAnimation => ({
   enabled: true,
   continuous: false,
@@ -99,6 +120,8 @@ export interface TextStyle {
   /** Gắn với hồ sơ cưới, vd. "ceremony:1" để nút chỉ đường theo địa chỉ lễ 1 */
   profile?: string;
   opacity?: number;
+  /** Độ cong của chữ (-100..100), khung lấy từ `onCircle` */
+  curve?: number;
 }
 
 /**
@@ -143,6 +166,7 @@ export const createBuilder = (idPrefix: string, eventDate = "2027-05-20T11:00") 
         ...(s.click && { clickAction: s.click }),
         ...(s.profile && { bindProfile: s.profile }),
         ...(s.opacity !== undefined && { opacity: s.opacity }),
+        ...(s.curve && { textEffect: { ...createTextElement().textEffect, type: "curve" as const, curveAmount: s.curve } }),
       }),
     );
 

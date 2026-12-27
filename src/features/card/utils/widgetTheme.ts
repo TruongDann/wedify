@@ -114,6 +114,7 @@ export const COUNTDOWN_STYLES: { key: NonNullable<WidgetElement["countdownStyle"
   { key: "circles", label: "Ô tròn" },
   { key: "plain", label: "Chữ số" },
   { key: "small", label: "Số nhỏ" },
+  { key: "column", label: "Xếp dọc" },
 ];
 
 type Group = "countdown" | "button" | "framed";
