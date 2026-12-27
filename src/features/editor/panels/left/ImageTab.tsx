@@ -2,17 +2,22 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Image as ImageIcon, Upload as UploadIcon } from "lucide-react";
+import { ChevronLeft, Image as ImageIcon, Upload as UploadIcon } from "lucide-react";
 import { Upload } from "antd";
 import { createImageElement, useEditorStore } from "@/features/editor/store/editorStore";
 import { useImageQuotaGuard, useImageUsage } from "@/features/editor/hooks/useImageQuota";
 import { UsageMeter } from "@/features/dashboard/ui/UsageMeter";
 import { STOCK_IMAGES, stockThumb } from "@/constants/assets";
-import { SectionTitle } from "./ui";
+import { PHOTO_GROUPS, type PhotoGroup } from "@/data/templateLibrary";
+import { Chip, ChipRow, LinkButton, SectionTitle } from "./ui";
 import { withUploadedMedia } from "@/lib/embeddedMedia";
 
 const MAX_UPLOAD = 15;
 const MAX_INSERT_WIDTH = 300;
+const PREVIEW_COUNT = 6;
+const ALL = "all";
+
+const LIBRARY: PhotoGroup[] = [...PHOTO_GROUPS, { id: "stock", label: "Ảnh khác", images: STOCK_IMAGES }];
 
 const TILE =
   "aspect-square rounded-[10px] overflow-hidden border border-line bg-surface-muted hover:border-line-strong transition-colors";
@@ -22,6 +27,8 @@ export const ImageTab: React.FC = () => {
   const fitsQuota = useImageQuotaGuard();
   const { used, limit } = useImageUsage();
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [selected, setSelected] = useState(ALL);
+  const opened = LIBRARY.find((group) => group.id === selected);
 
   // Thêm ảnh vào thiệp, giữ tỉ lệ và giới hạn chiều rộng
   const addImage = (src: string) => {
@@ -110,14 +117,38 @@ export const ImageTab: React.FC = () => {
           </section>
         )}
 
-        <section>
-          <SectionTitle title="Thư viện ảnh" />
-          <div className="grid grid-cols-3 gap-2">
-            {STOCK_IMAGES.map((src, i) =>
-              renderTile(src, `Ảnh thư viện ${i + 1}`),
-            )}
-          </div>
-        </section>
+        <ChipRow>
+          <Chip active={!opened} onClick={() => setSelected(ALL)}>
+            Tất cả
+          </Chip>
+          {LIBRARY.map((group) => (
+            <Chip key={group.id} active={selected === group.id} onClick={() => setSelected(group.id)}>
+              {group.label}
+            </Chip>
+          ))}
+        </ChipRow>
+
+        {(opened ? [opened] : LIBRARY).map((group) => (
+          <section key={group.id}>
+            <SectionTitle
+              title={group.label}
+              action={
+                opened ? (
+                  <LinkButton onClick={() => setSelected(ALL)}>
+                    <ChevronLeft size={14} /> Quay lại
+                  </LinkButton>
+                ) : (
+                  <LinkButton onClick={() => setSelected(group.id)}>Xem tất cả</LinkButton>
+                )
+              }
+            />
+            <div className="grid grid-cols-3 gap-2">
+              {(opened ? group.images : group.images.slice(0, PREVIEW_COUNT)).map((src, i) =>
+                renderTile(src, `${group.label} ${i + 1}`),
+              )}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

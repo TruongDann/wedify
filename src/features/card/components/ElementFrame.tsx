@@ -166,6 +166,9 @@ export const ElementFrame: React.FC<ElementFrameProps> = ({
             top: element.position.y,
             width,
             height,
+            // Xoay như phần tử thật, nếu không chữ dọc sát mép thiệp bị coi là nằm ngoài và không bao giờ hiện
+            transformOrigin: "0 0",
+            transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
             visibility: "hidden",
             pointerEvents: "none",
           }}

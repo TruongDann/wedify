@@ -79,6 +79,12 @@ export const shade = (color: string, amount: number) => {
   return `rgb(${r}, ${g}, ${b})`;
 };
 
+const isDark = (color: string) => {
+  if (!/^#[0-9a-f]{3,8}$/i.test(color)) return false;
+  const [r, g, b] = hexToRgb(color);
+  return r * 0.299 + g * 0.587 + b * 0.114 < 140;
+};
+
 /** Vân giấy: nhiễu mịn phủ mờ lên màu giấy. */
 const grain = (id: string) =>
   `<filter id="${id}" x="0" y="0" width="100%" height="100%">` +
@@ -91,8 +97,8 @@ const svg = (w: number, h: number, body: string, overflow = false) =>
     overflow ? ' overflow="visible"' : ""
   }>${body}</svg>`;
 
-/** Giấy phẳng: ba sắc độ cho nắp (đậm), hai cánh bên (vừa) và nắp đáy (sáng) */
-export const flatFlapColor = (paper: string) => shade(paper, -0.11);
+/** Giấy phẳng: ba sắc độ cho nắp (đậm), hai cánh bên (vừa) và nắp đáy (sáng). Giấy sẫm chỉ sáng nhẹ để không ngả phấn */
+export const flatFlapColor = (paper: string) => shade(paper, isDark(paper) ? -0.18 : -0.11);
 const flatFront = (W: number, E: number, paper: string, pocket: string, uid: string) =>
   svg(
     W,
@@ -100,7 +106,7 @@ const flatFront = (W: number, E: number, paper: string, pocket: string, uid: str
     `<defs><clipPath id="c${uid}"><path d="${pocket}"/></clipPath></defs><g clip-path="url(#c${uid})">` +
       `<path d="${pocket}" fill="${paper}"/>` +
       `<path d="M0 ${E} L${W / 2} ${E * 0.52} L${W} ${E} Z" fill="#000" opacity="0.06" transform="translate(0 -2)"/>` +
-      `<path d="M0 ${E} L${W / 2} ${E * 0.52} L${W} ${E} Z" fill="${shade(paper, 0.32)}"/></g>`,
+      `<path d="M0 ${E} L${W / 2} ${E * 0.52} L${W} ${E} Z" fill="${shade(paper, isDark(paper) ? 0.05 : 0.32)}"/></g>`,
   );
 
 /** Lòng phong bì (phía sau thiệp): màu lót có hoạ tiết chéo mảnh. */
@@ -147,7 +153,8 @@ export const envelopeFlapSvg = (W: number, depth: number, color: string, uid: st
   const cx = W / 2;
   const tip = depth;
   const d = `M0 0 L${W} 0 L${cx + W * 0.06} ${tip - depth * 0.1} Q${cx} ${tip} ${cx - W * 0.06} ${tip - depth * 0.1} Z`;
-  if (flat) return svg(W, depth, `<path d="${d}" fill="${color}"/>`);
+  // Chờm 1px qua nếp gấp để lúc mở không hở vạch sáng giữa nắp và thân
+  if (flat) return svg(W, depth, `<path d="${d}" fill="${color}"/><rect x="1" y="-1" width="${W - 2}" height="1.5" fill="${color}"/>`, true);
   return svg(
     W,
     depth,
