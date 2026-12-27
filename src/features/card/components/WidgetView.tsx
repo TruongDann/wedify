@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { MapPin } from "lucide-react";
 import { WidgetElement } from "@/types/editor";
 import { submitRsvp } from "@/lib/rsvpStore";
 import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
@@ -22,6 +23,7 @@ import {
   HEART_PATH,
 } from "@/features/card/utils/widgetModel";
 import { BRUSH_HEART, calendarLayout, countdownBoxes, markerSize } from "@/features/card/utils/widgetLook";
+import { watchSettled } from "@/features/card/utils/reveal";
 import { ElementFrame } from "./ElementFrame";
 import {
   AlbumView,
@@ -280,15 +282,26 @@ const RsvpView: React.FC<Props> = ({ element }) => {
 
 const MapView: React.FC<Props> = ({ element }) => {
   const { map } = element;
+  // Bản đồ Google rất nặng: chỉ tải khi khách dừng lại xem, để lướt ngang qua không bị giật
+  const ref = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => (ref.current ? watchSettled(ref.current, () => setReady(true)) : undefined), []);
   return (
     <>
-      <iframe
-        title={map.placeName || "Bản đồ"}
-        src={mapEmbedUrl(map.address)}
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        style={{ position: "absolute", left: 0, top: 0, width: "100%", height: `calc(100% - ${MAP_FOOTER_HEIGHT}px)`, border: 0 }}
-      />
+      <div
+        ref={ref}
+        style={{ position: "absolute", left: 0, top: 0, width: "100%", height: `calc(100% - ${MAP_FOOTER_HEIGHT}px)`, display: "flex", alignItems: "center", justifyContent: "center", background: "#e8eaed" }}
+      >
+        <MapPin size={36} color="#9aa0a6" aria-hidden />
+        {ready && (
+          <iframe
+            title={map.placeName || "Bản đồ"}
+            src={mapEmbedUrl(map.address)}
+            referrerPolicy="no-referrer-when-downgrade"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+          />
+        )}
+      </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: MAP_FOOTER_HEIGHT, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", background: "#ffffff" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{map.placeName}</div>

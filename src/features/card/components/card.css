@@ -46,6 +46,11 @@
   100% { transform: none; }
 }
 
+/* Chờ cuộn tới mới hiện */
+.wc-waiting {
+  opacity: 0;
+}
+
 @keyframes wc-pulse {
   from { transform: scale(0.95); }
   to { transform: scale(1.05); }
@@ -132,6 +137,9 @@
   .wc-envelope-float,
   .wc-envelope-shadow {
     animation: none !important;
+  }
+  .wc-waiting {
+    opacity: 1;
   }
   .wc-letter-open {
     transform: none;
