@@ -210,7 +210,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ open, onClose, slug, profile, cat
           <div className="mb-4 flex flex-col items-center gap-1 text-center">
             <Illustration name="empty-gifts" size={72} />
             <h3 className="mb-0 text-base font-semibold leading-6 text-ink">Gửi quà mừng</h3>
-            <p className="mb-0 text-sm leading-5 text-ink-3">Tặng quà bằng tim hoặc chuyển khoản trực tiếp cho cô dâu chú rể.</p>
+            <p className="mb-0 text-sm leading-5 text-ink-3">Tặng quà bằng tim hoặc chuyển khoản trực tiếp cho chủ tiệc.</p>
           </div>
         )}
         <Segmented

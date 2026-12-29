@@ -833,7 +833,7 @@ export default function PublicInvitationPage() {
         <EmptyState
           illustration="empty-wishes"
           title="Chưa có lời chúc nào"
-          description="Hãy là người đầu tiên gửi lời chúc tới cô dâu chú rể."
+          description="Hãy là người đầu tiên gửi lời chúc."
         />
       ) : (
         <div className="flex flex-col gap-4">
@@ -1364,7 +1364,7 @@ export default function PublicInvitationPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-ink-2">Lời nhắn (không bắt buộc)</span>
-            <Input.TextArea value={rsvpNote} onChange={(e) => setRsvpNote(e.target.value)} maxLength={500} autoSize={{ minRows: 3, maxRows: 6 }} placeholder="Gửi đôi lời tới cô dâu chú rể" />
+            <Input.TextArea value={rsvpNote} onChange={(e) => setRsvpNote(e.target.value)} maxLength={500} autoSize={{ minRows: 3, maxRows: 6 }} placeholder="Viết đôi lời gửi chủ tiệc" />
           </label>
 
           <Button type="primary" block size="large" loading={sendingRsvp} onClick={submitRsvp}>

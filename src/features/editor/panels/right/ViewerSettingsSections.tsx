@@ -150,7 +150,7 @@ export const ViewerInteractionSection: React.FC<Props> = ({ expandedSections, on
               <Toggle label="Gửi lời chúc" checked={interaction.wishes} onChange={(wishes) => set({ wishes })} />
               <Toggle label="Thích thiệp" checked={interaction.like} onChange={(like) => set({ like })} />
               <Toggle
-                label="Mừng cưới"
+                label="Quà mừng"
                 checked={interaction.gift}
                 onChange={(gift) => set({ gift })}
                 hint={hasGift ? "Mở hộp QR của tiện ích QR mừng cưới." : "Cần thêm tiện ích QR mừng cưới để nút hiện ra."}

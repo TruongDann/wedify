@@ -367,7 +367,7 @@ export const GiftModal: React.FC<{ element: WidgetElement; onClose: () => void }
   return (
     <div
       role="dialog"
-      aria-label="Mừng cưới"
+      aria-label="Quà mừng"
       onClick={onClose}
       style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
     >

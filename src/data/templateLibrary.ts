@@ -1,7 +1,7 @@
 /**
  * Ảnh và họa tiết của các mẫu thiệp, dùng lại trong tab Hình ảnh và Đồ họa của trình chỉnh sửa.
  * Trỏ thẳng tới file trong public/assets/images/templates, không chép thêm bản nào. Đổi tên hay xóa file
- * của mẫu thì sửa cả ở đây. Cặp đôi trong ảnh là nhân vật tạo bằng AI.
+ * của mẫu thì sửa cả ở đây. Người trong ảnh là nhân vật tạo bằng AI.
  */
 const from = (template: string, ...files: string[]) =>
   files.map((file) => `/assets/images/templates/${template}/${file.includes(".") ? file : `${file}.webp`}`);
@@ -113,6 +113,14 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
       ...from("lavender-manor", "photo-groom"),
     ],
   },
+  {
+    id: "birthday",
+    label: "Sinh nhật và thôi nôi",
+    images: [
+      ...from("pink-moon", "shot-hero", "shot-poster", "shot-star", "shot-roses", "shot-smile", "shot-wide", "shot-book", "shot-cake"),
+      ...from("red-lantern", "shot-hero", "shot-peek", "shot-crawl", "shot-panel", "shot-hoop", "shot-banner", "shot-tummy", "shot-close"),
+    ],
+  },
 ];
 
 /** Khóa là id danh mục trong constants/graphics.ts */
@@ -144,6 +152,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("dragon-phoenix", "branch"),
   ],
   "paper-and-pins": [
+    ...from("pink-moon", "paper", "card"),
     ...from("sage-lantern", "note-paper"),
     ...from("silver-white", "note-frame.svg"),
     ...from("crimson-drape", "notes"),
@@ -152,6 +161,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("moss-orchid", "paper"),
   ],
   hearts: [
+    ...from("red-lantern", "heart.svg"),
     ...from("blue-envelope", "paper-heart", "balloon"),
     ...from("blush-ruffle", "hearts.svg", "heart.svg"),
     ...from("moss-orchid", "icon-hearts.svg"),
@@ -172,7 +182,10 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "thread-wave.svg", "thread-loop.svg", "thread-arch.svg", "thread-long.svg", "thread-drop.svg"),
     ...from("burgundy-arch", "thread-loop.svg"),
   ],
+  birthday: [...from("red-lantern", "lion", "firework.svg", "flower.svg"), ...from("pink-moon", "brush.svg")],
+  "mother-and-baby": from("red-lantern", "kid-girl", "kid-boy"),
   "vietnamese-culture": [
+    ...from("red-lantern", "lion", "lantern", "garland", "key.svg"),
     ...from("lotus-blessing", "song-hy.svg"),
     ...from("sage-lantern", "lanterns"),
     ...from("dragon-phoenix", "dragon", "phoenix", "emblem"),
