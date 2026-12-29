@@ -154,7 +154,7 @@ const TOOL_FEATURES: Record<string, { icon: LucideIcon; label: string }> = {
   contactCard: { icon: Phone, label: "Thẻ liên hệ" },
 };
 
-const PHOTO_ALTS = ["Ảnh cưới", "Ảnh sinh nhật"];
+const PHOTO_ALTS = ["Ảnh cưới", "Ảnh sinh nhật", "Ảnh đính hôn"];
 
 /** "Có trong mẫu này": đếm ảnh, tiện ích, nhạc, màn mở đầu và hiệu ứng từ dữ liệu mẫu. */
 export function templateFeatures(template: Template): TemplateFeature[] {

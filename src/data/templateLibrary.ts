@@ -17,6 +17,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "studio",
     label: "Cặp đôi studio",
     images: [
+      ...from("white-studio", "shot-hero", "shot-hug", "shot-veil"),
+      ...from("way-home", "shot-hero", "shot-lean", "shot-cheer", "shot-face", "shot-close", "shot-rings", "shot-floor"),
+      ...from("maroon-ticket", "shot-stand", "shot-arm", "shot-cheek", "shot-chin", "shot-peek", "shot-veil"),
       ...from("sage-lantern", "shot-hero", "shot-cheek", "shot-bouquet", "shot-lift", "shot-side", "shot-stand", "shot-wide", "shot-smile", "shot-hug", "shot-floor", "shot-back", "shot-temple"),
       ...from("burgundy-arch", "shot-hero", "shot-embrace", "shot-cheer", "shot-ring", "shot-lift", "shot-tender", "shot-hug", "shot-back"),
       ...from("silver-white", "shot-hero", "shot-smile", "shot-walk", "shot-rose", "shot-scent", "shot-stroll", "shot-sitting", "shot-long-rose", "shot-veil", "shot-behind", "shot-kiss"),
@@ -32,6 +35,11 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
       ...from("golden-light", "photo-hero", "photo-stand", "photo-studio"),
       ...from("dragon-phoenix", "photo-arch"),
     ],
+  },
+  {
+    id: "engagement",
+    label: "Lễ đính hôn",
+    images: from("ivory-lace", "shot-hero", "shot-embrace", "shot-ring", "shot-kiss", "shot-look", "shot-close", "shot-kneel", "shot-stand", "shot-train", "shot-aside", "shot-her", "shot-him"),
   },
   {
     id: "meadow",
@@ -77,6 +85,8 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "bride",
     label: "Cô dâu",
     images: [
+      ...from("white-studio", "shot-bride"),
+      ...from("maroon-ticket", "shot-bride", "shot-pinch-her"),
       ...from("sage-lantern", "shot-bride"),
       ...from("night-garden", "shot-bride"),
       ...from("noir-villa", "shot-bride", "shot-mirror", "shot-bride-window", "shot-bouquet"),
@@ -98,6 +108,8 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "groom",
     label: "Chú rể",
     images: [
+      ...from("white-studio", "shot-groom"),
+      ...from("maroon-ticket", "shot-groom", "shot-pinch-him"),
       ...from("sage-lantern", "shot-groom"),
       ...from("night-garden", "shot-groom"),
       ...from("noir-villa", "shot-groom"),
@@ -126,6 +138,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
 /** Khóa là id danh mục trong constants/graphics.ts */
 export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   "wedding-elements": [
+    ...from("white-studio", "icon-car", "icon-toast", "icon-ring", "icon-hands", "timeline.svg"),
+    ...from("way-home", "road", "gift", "tag.svg"),
+    ...from("maroon-ticket", "dress", "ring-box", "heels", "bouquet", "map-pin.svg"),
     ...from("sage-lantern", "gift-letter", "rings.svg"),
     ...from("red-ribbon", "ribbon", "mint-letter"),
     ...from("blue-envelope", "love-letter", "cupid-bow", "fan.svg"),
@@ -152,6 +167,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("dragon-phoenix", "branch"),
   ],
   "paper-and-pins": [
+    ...from("white-studio", "calendar-paper.svg"),
     ...from("pink-moon", "paper", "card"),
     ...from("sage-lantern", "note-paper"),
     ...from("silver-white", "note-frame.svg"),
@@ -168,6 +184,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "heart-dot.svg"),
   ],
   characters: [
+    ...from("maroon-ticket", "shot-hero"),
     ...from("sage-lantern", "couple-door", "couple-hug", "couple-arm", "couple-dip", "couple-dance", "groom-mini", "bride-mini"),
     ...from("silver-white", "sketch-couple"),
     ...from("blush-ruffle", "dancing-couple"),
@@ -185,6 +202,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   birthday: [...from("red-lantern", "lion", "firework.svg", "flower.svg"), ...from("pink-moon", "brush.svg")],
   "mother-and-baby": from("red-lantern", "kid-girl", "kid-boy"),
   "vietnamese-culture": [
+    ...from("maroon-ticket", "seal.svg", "seal-line.svg", "red-envelopes"),
     ...from("red-lantern", "lion", "lantern", "garland", "key.svg"),
     ...from("lotus-blessing", "song-hy.svg"),
     ...from("sage-lantern", "lanterns"),

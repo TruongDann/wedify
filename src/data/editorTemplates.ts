@@ -30,6 +30,10 @@ import { silverWhiteTemplate } from "./silverWhiteTemplate";
 import { redRibbonTemplate } from "./redRibbonTemplate";
 import { blueEnvelopeTemplate } from "./blueEnvelopeTemplate";
 import { pinkMoonTemplate } from "./pinkMoonTemplate";
+import { whiteStudioTemplate } from "./whiteStudioTemplate";
+import { wayHomeTemplate } from "./wayHomeTemplate";
+import { maroonTicketTemplate } from "./maroonTicketTemplate";
+import { ivoryLaceTemplate } from "./ivoryLaceTemplate";
 import { redLanternTemplate } from "./redLanternTemplate";
 import { nightGardenTemplate } from "./nightGardenTemplate";
 import { sageLanternTemplate } from "./sageLanternTemplate";
@@ -37,6 +41,10 @@ import { noirVillaTemplate } from "./noirVillaTemplate";
 import { lotusBlessingTemplate } from "./lotusBlessingTemplate";
 
 export const EDITOR_TEMPLATES: Template[] = [
+  whiteStudioTemplate,
+  wayHomeTemplate,
+  maroonTicketTemplate,
+  ivoryLaceTemplate,
   pinkMoonTemplate,
   redLanternTemplate,
   nightGardenTemplate,
