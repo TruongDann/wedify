@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "Mẫu thiệp cưới online đẹp – Wedify",
   description:
-    "Kho mẫu thiệp cưới online có sẵn nhạc nền, bản đồ, đếm ngược và xác nhận tham dự. Chọn mẫu, đổi ảnh và chữ trong vài phút.",
+    "Kho mẫu thiệp cưới, đính hôn, sinh nhật và thôi nôi online, có chỉ đường và xác nhận tham dự. Chọn mẫu, đổi ảnh và chữ trong vài phút.",
   path: "/templates",
 });
 

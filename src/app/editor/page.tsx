@@ -27,6 +27,7 @@ import { useKeyRepeatLimit } from "@/features/editor/hooks/useKeyRepeatLimit";
 import { loadImageQuota, useImageQuotaGuard, useLoadImageQuota } from "@/features/editor/hooks/useImageQuota";
 import { useIsClient } from "@/hooks/useIsClient";
 import { COMPACT_QUERY, MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { DEFAULT_CARD_CATEGORY, defaultCardTitle } from "@/constants/cardCategories";
 import { getEditorTemplate, withTemplateDefaults } from "@/data/editorTemplates";
 import { recordTemplateStat } from "@/features/templates/hooks/useTemplateStats";
 import { userAuth } from "@/lib/auth";
@@ -56,8 +57,8 @@ const EditorPage: React.FC = () => {
   const [canvasZoom, setCanvasZoom] = useState(1);
 
   // Card settings state
-  const [cardTitle, setCardTitle] = useState("Thiệp cưới của tôi");
-  const [cardCategory, setCardCategory] = useState("wedding");
+  /** Tên thiệp người dùng đã đặt; null = chưa đặt, dùng tên gợi ý theo loại thiệp */
+  const [customTitle, setCustomTitle] = useState<string | null>(null);
   const [cardStatus, setCardStatus] = useState("draft");
 
   const {
@@ -69,6 +70,8 @@ const EditorPage: React.FC = () => {
     setViewOption,
     selectedElementId,
   } = useEditorStore();
+  const cardCategory = canvasSettings.category ?? DEFAULT_CARD_CATEGORY;
+  const cardTitle = customTitle ?? defaultCardTitle(cardCategory);
   const canvasScrollRef = useRef<HTMLDivElement>(null);
   const canvasFrameRef = useRef<HTMLDivElement>(null);
   /** Cuộn khung canvas để phần tử nằm giữa vùng nhìn. */
@@ -136,7 +139,7 @@ const EditorPage: React.FC = () => {
     const invitation = await userAuth.apiFetch<{ title?: string; eventDate?: string; profileJson?: InvitationProfile; contentJson?: SavedContent }>(
       `/invitations/${encodeURIComponent(id)}`,
     );
-    if (invitation.title) setCardTitle(invitation.title);
+    if (invitation.title) setCustomTitle(invitation.title);
     if (invitation.eventDate) setExistingEventDate(invitation.eventDate.slice(0, 10));
     setExistingProfile(invitation.profileJson && typeof invitation.profileJson === "object" ? invitation.profileJson : null);
     return invitation.contentJson;
@@ -229,7 +232,11 @@ const EditorPage: React.FC = () => {
     if (!template || params.get("id")) return;
     useEditorStore
       .getState()
-      .loadTemplate(template.elements.map(withTemplateDefaults), { ...template.canvasSettings, isMusicPlaying: false });
+      .loadTemplate(template.elements.map(withTemplateDefaults), {
+        ...template.canvasSettings,
+        category: template.category,
+        isMusicPlaying: false,
+      });
     void recordTemplateStat(template.id, "use");
     params.delete("template");
     const query = params.toString();
@@ -421,8 +428,8 @@ const EditorPage: React.FC = () => {
     cardTitle,
     cardCategory,
     cardStatus,
-    onTitleChange: setCardTitle,
-    onCategoryChange: setCardCategory,
+    onTitleChange: setCustomTitle,
+    onCategoryChange: (category: string) => setCanvasSettings({ category }),
     onStatusChange: setCardStatus,
     onSwitchToImageTab: () => {
       setActiveTab("image");

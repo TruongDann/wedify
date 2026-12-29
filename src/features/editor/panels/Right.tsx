@@ -58,6 +58,7 @@ import { WidgetEnvelopeSection, WidgetParticleSection } from "./right/WidgetEffe
 import { PageSettings } from "./right/PageSettingsSection";
 import { MusicPropertySection } from "./right/MusicPropertySection";
 import { CropModal } from "./right/CropModal";
+import { DEFAULT_CARD_CATEGORY, defaultCardTitle } from "@/constants/cardCategories";
 import {
   removeBackground,
   RemoveBackgroundError,
@@ -86,8 +87,8 @@ interface RightProps {
 
 const Right: React.FC<RightProps> = ({
   activeTab,
-  cardTitle = "Thiệp cưới của tôi",
-  cardCategory = "wedding",
+  cardTitle = defaultCardTitle(DEFAULT_CARD_CATEGORY),
+  cardCategory = DEFAULT_CARD_CATEGORY,
   cardStatus = "draft",
   previewImage = "",
   onTitleChange,

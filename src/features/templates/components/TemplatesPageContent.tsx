@@ -21,7 +21,7 @@ export const TemplatesPageContent: React.FC<{ query: string; initialStats?: Temp
           as="h1"
           eyebrow="Kho mẫu"
           title="Mẫu thiệp cưới online"
-          description="Mẫu nào cũng có sẵn nhạc nền, bản đồ, đếm ngược và xác nhận tham dự. Chọn một mẫu, đổi ảnh và chữ là xong."
+          description="Mẫu nào cũng có chỉ đường và xác nhận tham dự. Chọn một mẫu, đổi ảnh và chữ, thêm bài nhạc bạn thích là xong."
         />
         <h2 className="sr-only">Danh sách mẫu</h2>
         {/* Tìm từ thanh trên thì dựng lại bộ lọc với từ khoá mới */}

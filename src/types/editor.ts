@@ -433,6 +433,8 @@ export interface BackgroundMusic {
 }
 
 export interface CanvasSettings {
+  /** Loại thiệp (cưới, đính hôn, sinh nhật...), lấy từ mẫu; bỏ trống = thiệp cưới */
+  category?: string;
   width: number;
   height: number;
   backgroundColor: string;
