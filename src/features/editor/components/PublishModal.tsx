@@ -18,8 +18,8 @@ interface PublishModalProps {
   /** Hồ sơ thiệp đã có (tên, quà mừng, ảnh mở thiệp...) — giữ nguyên khi lưu từ editor. */
   existingProfile: InvitationProfile | null;
   initialEventDate?: string;
-  /** `content`: nội dung thiệp như máy chủ vừa lưu */
-  onSaved: (id: string, content: SavedContent) => void;
+  /** `content`: nội dung thiệp như máy chủ vừa lưu; `details`: tên và ngày vừa lưu, để lần mở hộp sau không quay về giá trị cũ */
+  onSaved: (id: string, content: SavedContent, details: { title: string; eventDate: string }) => void;
 }
 
 const tomorrow = () => {
@@ -101,7 +101,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
         slug = created.slug;
         savedContent = created.contentJson;
       }
-      onSaved(id, savedContent);
+      onSaved(id, savedContent, { title: payload.title, eventDate: payload.profileJson.weddingDate });
 
       if (publish) {
         const published = await userAuth.apiFetch<{ slug?: string }>(`/invitations/${id}/publish`, { method: "POST" });

@@ -67,7 +67,7 @@ Số ảnh mỗi thiệp phụ thuộc gói: Free 10 ảnh, Basic 50, Premium 10
 
 ## 3. Nhạc nền
 
-1. Mở **Âm nhạc**. Tab **Thư viện nhạc** có sẵn nhạc ngoại và V-POP, bấm **Dùng** để chọn.
+1. Mở **Âm nhạc**. Tab **Thư viện nhạc** là các bài Wedify đã thêm, bấm **Dùng** để chọn. Khi thư viện chưa có bài nào, dùng nhạc của bạn như bước 2.
 2. Muốn dùng bài riêng, mở tab **Nhạc của tôi** và tải file nhạc lên.
 3. Trong bảng thuộc tính, chọn đoạn nhạc bắt đầu phát và kiểu **biểu tượng nhạc** hiện trên thiệp (khách bấm vào để bật / tắt nhạc).
 
