@@ -236,6 +236,9 @@ const TextElementComponent: React.FC<TextElementProps> = ({
   // Vùng nội dung (nơi chứa text) = kích thước gốc của element
   const contentWidth = element.size.width;
   const contentHeight = element.size.height;
+  // Konva bỏ hẳn dòng cuối khi tổng chiều cao các dòng vượt khung, dù chỉ 1e-14 px do làm tròn số lẻ
+  // (máy chủ lưu giãn dòng cũng bị làm tròn), nên chừa dư một chút
+  const textHeight = contentHeight + 0.1;
 
   // Text được đặt tại vị trí padding
   // Thuộc tính align xử lý căn lề ngang/dọc bên trong text box
@@ -265,7 +268,7 @@ const TextElementComponent: React.FC<TextElementProps> = ({
     // Base text component props
     const baseTextProps = {
       width: contentWidth,
-      height: contentHeight,
+      height: textHeight,
       text: element.content,
       fontFamily: element.fontFamily,
       fontSize: element.fontSize,
@@ -537,7 +540,7 @@ const TextElementComponent: React.FC<TextElementProps> = ({
             x={textX}
             y={textY}
             width={contentWidth}
-            height={contentHeight}
+            height={textHeight}
             text={element.content}
             fontFamily={element.fontFamily}
             fontSize={element.fontSize}
