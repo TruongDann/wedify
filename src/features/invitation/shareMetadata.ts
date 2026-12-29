@@ -17,7 +17,7 @@ export const defaultShareDescription = (eventDate?: string | null) => {
     date && !Number.isNaN(date.getTime())
       ? ` vào ngày ${date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })}`
       : "";
-  return `Trân trọng kính mời bạn đến chung vui trong ngày cưới của chúng mình${when}.`;
+  return `Trân trọng kính mời bạn đến chung vui trong ngày đặc biệt của chúng mình${when}.`;
 };
 
 /**

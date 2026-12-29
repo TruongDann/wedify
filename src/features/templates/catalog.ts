@@ -135,11 +135,11 @@ export interface TemplateFeature {
 }
 
 const WIDGET_FEATURES: Record<string, { icon: LucideIcon; label: string }> = {
-  countdown: { icon: Clock, label: "Đếm ngược ngày cưới" },
-  calendar: { icon: CalendarDays, label: "Lịch ngày cưới" },
+  countdown: { icon: Clock, label: "Đếm ngược tới ngày tiệc" },
+  calendar: { icon: CalendarDays, label: "Lịch đánh dấu ngày tiệc" },
   rsvp: { icon: UserCheck, label: "Xác nhận tham dự" },
   map: { icon: MapPin, label: "Bản đồ chỉ đường" },
-  giftQr: { icon: Gift, label: "Hộp mừng cưới (QR)" },
+  giftQr: { icon: Gift, label: "Hộp quà mừng (QR)" },
   envelope: { icon: Mail, label: "Phong bì mở ra ảnh" },
   particle: { icon: Sparkles, label: "Hiệu ứng hạt" },
   album: { icon: Images, label: "Album ảnh" },
@@ -154,6 +154,8 @@ const TOOL_FEATURES: Record<string, { icon: LucideIcon; label: string }> = {
   contactCard: { icon: Phone, label: "Thẻ liên hệ" },
 };
 
+const PHOTO_ALTS = ["Ảnh cưới", "Ảnh sinh nhật"];
+
 /** "Có trong mẫu này": đếm ảnh, tiện ích, nhạc, màn mở đầu và hiệu ứng từ dữ liệu mẫu. */
 export function templateFeatures(template: Template): TemplateFeature[] {
   const features: TemplateFeature[] = [];
@@ -161,8 +163,8 @@ export function templateFeatures(template: Template): TemplateFeature[] {
 
   if (canvas.intro) features.push({ key: "intro", icon: Mail, label: "Màn mở thiệp" });
 
-  // Mẫu dựng bằng templateBuilder: ảnh thay được có alt "Ảnh cưới"; giấy nền, họa tiết dùng alt khác
-  const photos = elements.filter((el) => el.type === "image" && el.alt === "Ảnh cưới").length;
+  // Mẫu dựng bằng templateBuilder: ảnh thay được có alt trong PHOTO_ALTS; giấy nền, họa tiết dùng alt khác
+  const photos = elements.filter((el) => el.type === "image" && PHOTO_ALTS.includes(el.alt)).length;
   if (photos) features.push({ key: "photos", icon: Images, label: `${photos} khung ảnh` });
 
   const seen = new Set<string>();

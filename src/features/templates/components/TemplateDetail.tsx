@@ -23,7 +23,7 @@ import { TemplateCard, TierBadge } from "./TemplateCard";
 
 const STEPS = [
   { icon: WandSparkles, title: "Chọn mẫu", text: "Bấm \"Dùng mẫu này\" để mở mẫu trong trình thiết kế." },
-  { icon: PenLine, title: "Thay ảnh và thông tin", text: "Đổi tên, ngày, địa điểm, ảnh cưới, nhạc nền theo ý bạn." },
+  { icon: PenLine, title: "Thay ảnh và thông tin", text: "Đổi tên, ngày, địa điểm, ảnh, nhạc nền theo ý bạn." },
   { icon: Send, title: "Gửi cho khách", text: "Xuất bản rồi gửi link, mỗi khách thấy đúng tên mình." },
 ];
 
