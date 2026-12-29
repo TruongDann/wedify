@@ -477,8 +477,10 @@ const EditorPage: React.FC = () => {
         invitationId={invitationId}
         existingProfile={existingProfile}
         initialEventDate={existingEventDate}
-        onSaved={(id, content) => {
+        onSaved={(id, content, details) => {
           setInvitationId(id);
+          setCustomTitle(details.title);
+          setExistingEventDate(details.eventDate);
           if (id === openedId) markSaved(content);
           void loadImageQuota(id);
         }}
