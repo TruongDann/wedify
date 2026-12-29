@@ -15,6 +15,7 @@ export const TemplateTab: React.FC = () => {
         .getState()
         .loadTemplate(template.elements.map(withTemplateDefaults), {
           ...template.canvasSettings,
+          category: template.category,
           isMusicPlaying: false,
         });
 

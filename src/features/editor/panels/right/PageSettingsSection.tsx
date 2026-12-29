@@ -13,6 +13,7 @@ import {
 
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
+import { CARD_CATEGORIES } from "@/constants/cardCategories";
 import { COLOR_PALETTE } from "@/constants/colors";
 import {
   ViewerDisplaySection,
@@ -122,14 +123,9 @@ export const CardInfoSection: React.FC<CardInfoSectionProps> = ({
             <Select
               value={cardCategory}
               onChange={onCategoryChange}
+              options={CARD_CATEGORIES}
               className="flex-1"
-            >
-              <Option value="wedding">Thiệp cưới</Option>
-              <Option value="birthday">Sinh nhật</Option>
-              <Option value="invitation">Thiệp mời</Option>
-              <Option value="greeting">Thiệp chúc mừng</Option>
-              <Option value="other">Khác</Option>
-            </Select>
+            />
           </PropertyRow>
 
           <PropertyRow label="Trạng thái">
