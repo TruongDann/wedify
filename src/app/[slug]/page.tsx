@@ -35,6 +35,7 @@ import { bindMusicTrim, musicVolume } from "@/features/card/utils/musicTrim";
 import { PanelTabs } from "@/features/editor/panels/left/ui";
 import { EmptyState, Illustration } from "@/features/dashboard/ui";
 import GiftModal, { type GiftCatalogItem } from "@/features/invitation/components/GiftModal";
+import { cardTailStyle } from "@/features/invitation/cardTail";
 import { GiftArt, INVITATION_ICONS } from "@/features/invitation/giftArt";
 import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import { MusicDisc } from "@/features/card/musicIcons";
@@ -1051,7 +1052,7 @@ export default function PublicInvitationPage() {
                   />
                 )}
                 {/* Chừa chỗ cho thanh tương tác mobile để không che phần cuối thiệp */}
-                <div className="h-24 lg:hidden" aria-hidden />
+                <div className="h-24 lg:hidden" style={elements.length ? cardTailStyle(canvasSettings, frameWidth) : undefined} aria-hidden />
               </div>
 
               {/* Nút nhạc góc trên phải – giống icon nhạc trên canvas editor (icon + màu chủ thiệp chọn) */}

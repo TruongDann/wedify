@@ -66,15 +66,15 @@ export const PublishModal: React.FC<PublishModalProps> = ({ open, onClose, initi
     const { elements, canvasSettings } = useEditorStore.getState();
     if (!elements.length) return message.warning("Thiệp chưa có nội dung nào");
 
-    // Chiều cao trang đủ chứa mọi phần tử (cộng lề dưới)
-    const bottom = elements.reduce((max, el) => Math.max(max, el.position.y + el.size.height + 220), Number(canvasSettings.height) || 0);
+    // Giữ chiều cao trang chủ thiệp đã đặt, chỉ nới khi có phần tử nằm quá mép dưới
+    const pageHeight = Math.ceil(elements.reduce((max, el) => Math.max(max, el.position.y + el.size.height), Number(canvasSettings.height) || 0));
     const buildPayload = () => ({
       title: title.trim(),
       eventDate: new Date(`${eventDate}T12:00:00`).toISOString(),
       location: existingProfile?.location || "Chưa cập nhật",
       // Thiệp đã chỉnh tay trong editor thì không còn "dựng tự động" từ form nữa
       profileJson: { ...(existingProfile ?? {}), weddingDate: eventDate, ...(existingProfile?.guided ? { guided: false } : {}) },
-      contentJson: withUploadedMedia({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: Math.max(canvasSettings.height, bottom) }, elements }),
+      contentJson: withUploadedMedia({ canvasSettings: { ...canvasSettings, width: canvasSettings.width || 600, height: pageHeight }, elements }),
     });
 
     setBusy(publish ? "publish" : "draft");
