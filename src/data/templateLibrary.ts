@@ -17,6 +17,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "studio",
     label: "Cặp đôi studio",
     images: [
+      ...from("sage-lantern", "shot-hero", "shot-cheek", "shot-bouquet", "shot-lift", "shot-side", "shot-stand", "shot-wide", "shot-smile", "shot-hug", "shot-floor", "shot-back", "shot-temple"),
       ...from("burgundy-arch", "shot-hero", "shot-embrace", "shot-cheer", "shot-ring", "shot-lift", "shot-tender", "shot-hug", "shot-back"),
       ...from("silver-white", "shot-hero", "shot-smile", "shot-walk", "shot-rose", "shot-scent", "shot-stroll", "shot-sitting", "shot-long-rose", "shot-veil", "shot-behind", "shot-kiss"),
       ...from("red-ribbon", "shot-hero", "shot-tiara", "shot-foreheads", "shot-tiara-table", "shot-heads", "shot-look-back", "shot-selfie", "shot-back", "shot-kiss-hand"),
@@ -36,6 +37,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "meadow",
     label: "Đồng cỏ và rừng",
     images: [
+      ...from("lotus-blessing", "shot-dusk", "shot-shades", "shot-veil", "shot-piggyback", "shot-cheer", "shot-forehead", "shot-grass", "shot-walk"),
       ...from("moss-orchid", "shot-walk", "shot-run", "shot-smile", "shot-lake-wide", "shot-forest", "shot-flowers", "shot-dip", "shot-lake", "shot-hill"),
       ...from("green-meadow", "photo-lift-sky", "photo-embrace", "photo-laugh", "photo-walk", "photo-hug", "photo-side", "photo-close", "photo-reach", "photo-lift"),
       ...from("golden-light", "photo-veil", "photo-near", "photo-lake", "photo-lawn", "photo-wall"),
@@ -52,7 +54,15 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
   {
     id: "garden-party",
     label: "Tiệc vườn",
-    images: from("lotus-aodai", "shot-cheer", "shot-heart", "shot-dance", "shot-forehead", "shot-veil", "shot-ring", "shot-wave", "shot-shades", "shot-path"),
+    images: [
+      ...from("night-garden", "shot-hero", "shot-toast", "shot-garden", "shot-night", "shot-tower", "shot-pour", "shot-laugh", "shot-clink", "moon"),
+      ...from("lotus-aodai", "shot-cheer", "shot-heart", "shot-dance", "shot-forehead", "shot-veil", "shot-ring", "shot-wave", "shot-shades", "shot-path"),
+    ],
+  },
+  {
+    id: "villa",
+    label: "Biệt thự cổ",
+    images: from("noir-villa", "shot-hero", "shot-veranda", "shot-hands", "shot-doorway", "shot-candle", "shot-near", "shot-spotlight", "shot-window-kiss", "shot-window-bw", "shot-doorway-bw", "shot-balcony"),
   },
   {
     id: "ao-dai",
@@ -67,6 +77,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "bride",
     label: "Cô dâu",
     images: [
+      ...from("sage-lantern", "shot-bride"),
+      ...from("night-garden", "shot-bride"),
+      ...from("noir-villa", "shot-bride", "shot-mirror", "shot-bride-window", "shot-bouquet"),
       ...from("burgundy-arch", "shot-bride", "shot-bride-close"),
       ...from("silver-white", "shot-bride", "shot-shoulder", "shot-bouquet"),
       ...from("red-ribbon", "shot-bride"),
@@ -85,6 +98,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "groom",
     label: "Chú rể",
     images: [
+      ...from("sage-lantern", "shot-groom"),
+      ...from("night-garden", "shot-groom"),
+      ...from("noir-villa", "shot-groom"),
       ...from("burgundy-arch", "shot-groom"),
       ...from("silver-white", "shot-groom"),
       ...from("red-ribbon", "shot-groom"),
@@ -102,6 +118,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
 /** Khóa là id danh mục trong constants/graphics.ts */
 export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   "wedding-elements": [
+    ...from("sage-lantern", "gift-letter", "rings.svg"),
     ...from("red-ribbon", "ribbon", "mint-letter"),
     ...from("blue-envelope", "love-letter", "cupid-bow", "fan.svg"),
     ...from("burgundy-arch", "glasses.svg"),
@@ -114,6 +131,9 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("calla-letter", "envelope-open"),
   ],
   "wedding-flowers": [
+    ...from("lotus-blessing", "lotus-group", "lotus-side", "bud-green", "leaf-top", "petal-1", "petal-2", "petal-4", "gold-lotus-1", "gold-lotus-2", "gold-lotus-3"),
+    ...from("night-garden", "rose-line.svg"),
+    ...from("sage-lantern", "leaf-long", "leaf-curl"),
     ...from("burgundy-arch", "tulip-wine.svg", "tulip-line.svg", "tulip-pale.svg"),
     ...from("moss-orchid", "white-orchid-stem", "white-orchid-bloom", "white-orchid-hang"),
     ...from("lotus-aodai", "pink-lotus-cluster", "pink-lotus-tall", "pink-lotus-row"),
@@ -124,6 +144,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("dragon-phoenix", "branch"),
   ],
   "paper-and-pins": [
+    ...from("sage-lantern", "note-paper"),
     ...from("silver-white", "note-frame.svg"),
     ...from("crimson-drape", "notes"),
     ...from("scrapbook-red", "paper-note", "paper-kraft", "paper-red", "paper-red-band", "paper-red-top", "tape-kraft", "tape-red", "tape-rose", "film", "paperclip", "binder", "pin"),
@@ -137,6 +158,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "heart-dot.svg"),
   ],
   characters: [
+    ...from("sage-lantern", "couple-door", "couple-hug", "couple-arm", "couple-dip", "couple-dance", "groom-mini", "bride-mini"),
     ...from("silver-white", "sketch-couple"),
     ...from("blush-ruffle", "dancing-couple"),
     ...from("green-meadow", "couple-wave"),
@@ -144,12 +166,15 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("blue-sea", "couple-cutout"),
     ...from("scrapbook-red", "couple-sticker", "bride-sticker", "groom-sticker"),
   ],
-  borders: from("blush-ruffle", "ring-dash.svg"),
+  borders: [...from("lotus-blessing", "gold-border"), ...from("blush-ruffle", "ring-dash.svg")],
   dividers: [
+    ...from("lotus-blessing", "gold-divider"),
     ...from("terracotta-arch", "thread-wave.svg", "thread-loop.svg", "thread-arch.svg", "thread-long.svg", "thread-drop.svg"),
     ...from("burgundy-arch", "thread-loop.svg"),
   ],
   "vietnamese-culture": [
+    ...from("lotus-blessing", "song-hy.svg"),
+    ...from("sage-lantern", "lanterns"),
     ...from("dragon-phoenix", "dragon", "phoenix", "emblem"),
     ...from("green-meadow", "song-hy-cut", "song-hy-brush"),
     ...from("blush-ruffle", "song-hy-round.svg"),

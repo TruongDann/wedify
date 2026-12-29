@@ -29,8 +29,16 @@ import { burgundyArchTemplate } from "./burgundyArchTemplate";
 import { silverWhiteTemplate } from "./silverWhiteTemplate";
 import { redRibbonTemplate } from "./redRibbonTemplate";
 import { blueEnvelopeTemplate } from "./blueEnvelopeTemplate";
+import { nightGardenTemplate } from "./nightGardenTemplate";
+import { sageLanternTemplate } from "./sageLanternTemplate";
+import { noirVillaTemplate } from "./noirVillaTemplate";
+import { lotusBlessingTemplate } from "./lotusBlessingTemplate";
 
 export const EDITOR_TEMPLATES: Template[] = [
+  nightGardenTemplate,
+  sageLanternTemplate,
+  noirVillaTemplate,
+  lotusBlessingTemplate,
   burgundyArchTemplate,
   silverWhiteTemplate,
   redRibbonTemplate,
