@@ -170,8 +170,8 @@ export class InvitationsService {
   }
 
   // "Thiệp đã tạo" (muc /thiep-online/khach-hang) - ca thiep so huu lan thiep duoc chia se quyen.
-  findMine(userId: string) {
-    return this.prisma.invitation.findMany({
+  async findMine(userId: string) {
+    const invitations = await this.prisma.invitation.findMany({
       where: {
         OR: [{ userId }, { collaborators: { some: { userId } } }],
       },
@@ -179,8 +179,10 @@ export class InvitationsService {
         template: { select: { id: true, name: true, thumbnailUrl: true } },
         _count: { select: { guests: true, wishes: true } },
       },
-      orderBy: { updatedAt: 'desc' },
     });
+    // Khong orderBy trong MySQL: moi dong keo theo contentJson (co thiep hon 1 MB), vuot bo nho sap xep
+    // cua may chu thi bao loi 1038 "Out of sort memory"
+    return invitations.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }
 
   async findOne(id: string, userId: string) {
