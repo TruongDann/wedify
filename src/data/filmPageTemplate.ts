@@ -84,8 +84,8 @@ say("Thời lượng: cả đời", [185, 819, 304, 26], 21, { color: CREAM });
 /** Hai nút dẫn xuống form xác nhận tham dự (gắn sau khi có form ở phần 8) */
 const REPLIES = ["Sẽ đến", "Rất mong"];
 REPLIES.forEach((label, i) => say(label, [185 + i * 157, 850, 136, 36], 20, { color: "#000000", align: "center", spacing: 0, bg: CREAM, radius: 6 }));
-vector("icon-want", [196, 858, 24, 22], "Trái tim");
-vector("icon-star", [354, 855, 25, 25], "Ngôi sao");
+vector("icon-want", [193, 858, 24, 22], "Trái tim");
+vector("icon-star", [349, 857, 22, 22], "Ngôi sao");
 
 card([24, 933, 452, 149], "#3c2621", 9);
 say("Hai nhân vật chính tự chấm", [36, 944, 240, 28], 19, { color: "#d6aa90" });
@@ -237,7 +237,8 @@ card([71, 9544, 358, rsvpHeight + 40], WHITE, 4);
 widget("rsvp", [92, 9564, 316, rsvpHeight], { ...WIDGET_STYLE, shadow: false, rsvp: RSVP });
 const formId = elements[elements.length - 1].id;
 elements.forEach((el) => {
-  if (el.type === "text" && REPLIES.includes(el.content)) el.clickAction = { type: "scroll", targetId: formId };
+  const reply = el.type === "text" ? REPLIES.includes(el.content) : el.type === "image" && /icon-(want|star)/.test(el.src);
+  if (reply) el.clickAction = { type: "scroll", targetId: formId };
 });
 
 // ===========================================================================

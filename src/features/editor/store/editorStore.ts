@@ -230,6 +230,17 @@ const shiftUnits = (
   });
 };
 
+/** Cấp id mới cho cả nhóm phần tử; nút "cuộn tới" trỏ sang phần tử trong nhóm thì đi theo id mới của nó */
+const withNewIds = (source: EditorElement[]): EditorElement[] => {
+  const newIds = new Map(source.map((el) => [el.id, uuidv4()]));
+  return source.map((el) => {
+    const next = { ...el, id: newIds.get(el.id) ?? uuidv4() };
+    const action = el.clickAction;
+    if (action?.type !== "scroll") return next;
+    return { ...next, clickAction: { ...action, targetId: newIds.get(action.targetId) ?? action.targetId } };
+  });
+};
+
 /** Bản sao có id mới, lệch một chút để không đè lên bản gốc; nhóm được sao thành nhóm mới */
 const cloneElements = (
   source: EditorElement[],
@@ -242,13 +253,12 @@ const cloneElements = (
     if (!newGroupIds.has(groupId)) newGroupIds.set(groupId, uuidv4());
     return newGroupIds.get(groupId);
   };
-  return [...source]
+  return withNewIds(source)
     .sort((a, b) => a.zIndex - b.zIndex)
     .map(
       (el, i) =>
         ({
           ...JSON.parse(JSON.stringify(el)),
-          id: uuidv4(),
           groupId: groupFor(el.groupId),
           zIndex: startZIndex + i + 1,
           position: { x: el.position.x + offset, y: el.position.y + offset },
@@ -792,7 +802,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
   loadTemplate: (elements, canvasSettings) => {
     set({
-      elements: elements.map((el) => ({ ...el, id: uuidv4() })),
+      elements: withNewIds(elements),
       canvasSettings,
       selectedElementId: null,
       selectedElementIds: [],
