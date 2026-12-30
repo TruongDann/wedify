@@ -8,22 +8,21 @@ import { container } from "./HomeSections";
 const HERO_POINTS = ["Miễn phí để bắt đầu", "Khách không cần cài ứng dụng", "Gửi rồi vẫn sửa được"];
 
 /**
- * Bảy bìa thiệp. Ba tấm giữa có `template` là ảnh chụp mẫu trong kho, bấm vào mở trang mẫu; bốn tấm ngoài chỉ minh hoạ
- * phong cách (ảnh tạo bằng AI) nên không gắn link.
+ * Bảy mẫu có thật trong kho, bấm vào mở trang mẫu. Ảnh `hero-card-<id>.webp` chụp phần đầu của mẫu (800×1600).
  * Tấm giữa cao nhất, hai bên thấp và nghiêng dần.
  */
-const FAN: { image: string; className: string; template?: { id: string; name: string } }[] = [
-  { image: "lotus", className: "mt-24 -rotate-6 lg:mt-28" },
-  { image: "papercut", className: "mt-14 -rotate-4 lg:mt-16" },
-  { image: "calla-letter-3", className: "mt-6 -rotate-2 lg:mt-7", template: { id: "calla-letter", name: "Thư hoa calla" } },
-  { image: "green-meadow-3", className: "", template: { id: "green-meadow", name: "Đồng cỏ xanh" } },
-  { image: "daisy-envelope-3", className: "mt-6 rotate-2 lg:mt-7", template: { id: "daisy-envelope", name: "Phong bì hoa cúc" } },
-  { image: "wisteria", className: "mt-14 rotate-4 lg:mt-16" },
-  { image: "toile", className: "mt-24 rotate-6 lg:mt-28" },
+const FAN: { id: string; name: string; className: string }[] = [
+  { id: "lotus-aodai", name: "Áo dài hoa sen", className: "mt-24 -rotate-6 lg:mt-28" },
+  { id: "navy-rose", name: "Hồng xanh navy", className: "mt-14 -rotate-4 lg:mt-16" },
+  { id: "green-letter", name: "Thư xanh lá", className: "mt-6 -rotate-2 lg:mt-7" },
+  { id: "sunset-coast", name: "Hoàng hôn biển", className: "" },
+  { id: "blush-studio", name: "Hồng khói", className: "mt-6 rotate-2 lg:mt-7" },
+  { id: "burgundy-arch", name: "Vòm đỏ đô", className: "mt-14 rotate-4 lg:mt-16" },
+  { id: "sage-lantern", name: "Nhà có hỷ", className: "mt-24 rotate-6 lg:mt-28" },
 ];
 
 export const HomeHero: React.FC = () => (
-  <section className="relative isolate overflow-hidden pt-10 lg:pt-14">
+  <section className="relative isolate overflow-clip pt-10 lg:pt-14">
     {/* Tường và hoa hai bên, mờ dần lên màu nền trang */}
     <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,black_45%)]">
       <Image src="/assets/images/home/scene-hero.webp" alt="" fill unoptimized loading="eager" className="object-cover object-bottom" />
@@ -56,14 +55,16 @@ export const HomeHero: React.FC = () => (
 
     {/* Tràn hai mép màn hình và cắt ở đáy như xấp thiệp đang rút lên */}
     <div className="mt-9 flex h-[296px] items-start justify-center gap-3 lg:mt-10 lg:h-[412px] lg:gap-5">
-      {FAN.map(({ image, className, template }, index) => {
-        const card = {
-          style: { animationDelay: `${Math.abs(index - 3) * 70}ms` },
-          className: `home-card-rise block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 lg:w-[218px] lg:rounded-[20px] ${className}`,
-        };
-        const picture = (
+      {FAN.map(({ id, name, className }, index) => (
+        <Link
+          key={id}
+          href={templateDetailHref(id)}
+          aria-label={`Xem mẫu ${name}`}
+          style={{ animationDelay: `${Math.abs(index - 3) * 70}ms` }}
+          className={`home-card-rise block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:w-[218px] lg:rounded-[20px] ${className}`}
+        >
           <Image
-            src={`/assets/images/home/hero-card-${image}.webp`}
+            src={`/assets/images/home/hero-card-${id}.webp`}
             alt=""
             width={800}
             height={1600}
@@ -72,23 +73,8 @@ export const HomeHero: React.FC = () => (
             loading="eager"
             className="block h-auto w-full"
           />
-        );
-        return template ? (
-          <Link
-            key={image}
-            href={templateDetailHref(template.id)}
-            aria-label={`Xem mẫu ${template.name}`}
-            {...card}
-            className={`${card.className} focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary`}
-          >
-            {picture}
-          </Link>
-        ) : (
-          <div key={image} aria-hidden {...card}>
-            {picture}
-          </div>
-        );
-      })}
+        </Link>
+      ))}
     </div>
   </section>
 );
