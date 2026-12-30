@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SHARE_HEIGHT, SHARE_WIDTH, shareImageFile, shareImagePath } from "./shareFrame";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
 export interface ShareInfo {
   title: string;
@@ -24,7 +25,7 @@ export const defaultShareDescription = (eventDate?: string | null) => {
  * Thông tin chia sẻ của thiệp. `"missing"`: chắc chắn không có thiệp đã công bố ở đường dẫn này;
  * `null`: chưa biết (API lỗi, mất mạng), để trang tự tải và báo lỗi.
  */
-async function getShareInfo(slug: string): Promise<ShareInfo | "missing" | null> {
+export async function getShareInfo(slug: string): Promise<ShareInfo | "missing" | null> {
   // Đường dẫn thiệp chỉ có chữ, số, "-": file lạ (/.env, /wp-login.php…) khỏi hỏi API
   if (slug.includes(".")) return "missing";
   try {
@@ -46,7 +47,12 @@ export async function invitationShareMetadata(slug: string): Promise<Metadata> {
   const info = await getShareInfo(slug);
   if (!info || info === "missing") return PRIVATE;
   const description = info.description || defaultShareDescription(info.eventDate);
-  const images = info.imageUrl ? [{ url: info.imageUrl }] : undefined;
+  const file = shareImageFile(info.imageUrl, API_BASE_URL);
+  const images = file
+    ? [{ url: shareImagePath(slug, file), width: SHARE_WIDTH, height: SHARE_HEIGHT, type: "image/jpeg" }]
+    : info.imageUrl
+      ? [{ url: info.imageUrl }]
+      : undefined;
   return {
     ...PRIVATE,
     title: info.title,

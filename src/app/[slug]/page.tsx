@@ -960,7 +960,7 @@ export default function PublicInvitationPage() {
               <div className="flex items-center justify-center bg-surface-muted" style={{ aspectRatio: "4 / 3" }}>
                 {previewImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={previewImage} alt={invitation.title} className="h-full w-full object-cover" />
+                  <img src={previewImage} alt={invitation.title} className="h-full w-full object-cover object-[50%_15%]" />
                 ) : (
                   <Illustration name="empty-invitations" size={112} />
                 )}
