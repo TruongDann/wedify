@@ -22,6 +22,8 @@ const SCREENS = [
 /** Màn hình LED trong ảnh hội trường: bấm ảnh nhỏ để đổi cảnh đang chiếu. `heading` dựng ở server cho nhẹ. */
 export const HomeScreens: React.FC<{ heading: React.ReactNode }> = ({ heading }) => {
   const [active, setActive] = useState(SCREENS[0]);
+  /** Cảnh vừa chiếu, nằm dưới để cảnh mới hiện chồng lên mà không chớp nền đen */
+  const [previous, setPrevious] = useState<(typeof SCREENS)[number] | null>(null);
   /** Bản chuyển động khá nặng: chỉ tải trên máy tính, khi cuộn tới, và khi máy không bật giảm chuyển động */
   const [live, setLive] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -48,13 +50,14 @@ export const HomeScreens: React.FC<{ heading: React.ReactNode }> = ({ heading })
           <Image src={`${IMG}/home/scene-stage.webp`} alt="" fill unoptimized className="object-cover" />
           {/* Vị trí màn LED trong ảnh */}
           <div className="absolute top-[7.9%] left-[19.95%] aspect-video w-[60.25%] overflow-hidden bg-ink shadow-[0_0_0_3px_var(--color-ink)]">
+            {previous && <Image src={`${IMG}/home/led-${previous.key}.webp`} alt="" fill unoptimized className="object-cover" />}
             <Image
               key={active.key}
               src={`${IMG}/home/led-${active.key}.webp`}
               alt={`Màn hình LED đám cưới mẫu ${active.name}`}
               fill
               unoptimized
-              className="object-cover"
+              className={`object-cover ${previous ? "pop-in [--pop-from:1.08]" : ""}`}
             />
             {live && <HomeLiveScreen key={`live-${active.key}`} templateKey={active.key} paused={!visible} />}
           </div>
@@ -69,7 +72,11 @@ export const HomeScreens: React.FC<{ heading: React.ReactNode }> = ({ heading })
         {SCREENS.map((screen) => {
           const selected = screen.key === active.key;
           return (
-            <button key={screen.key} type="button" aria-pressed={selected} onClick={() => setActive(screen)} className="group w-[132px] shrink-0 text-center">
+            <button key={screen.key} type="button" aria-pressed={selected} onClick={() => {
+                if (selected) return;
+                setPrevious(active);
+                setActive(screen);
+              }} className="group press w-[132px] shrink-0 text-center">
               <span
                 className={`block overflow-hidden rounded-xl border-2 bg-white p-0.5 transition-colors ${
                   selected ? "border-primary" : "border-line group-hover:border-lavender"

@@ -210,6 +210,13 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
   const hero = heroTemplates.find((item) => item.key === heroKey) ?? templates[0];
   const [group, setGroup] = useState<LedTemplateGroup | "all">("all");
   const [opened, setOpened] = useState<LedTemplate | null>(null);
+  // Đóng hộp xem mẫu rồi mới bỏ nội dung, để hộp không xẹp lại lúc đang trượt ra
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => {
+    if (previewOpen) return;
+    const timer = window.setTimeout(() => setOpened(null), 300);
+    return () => window.clearTimeout(timer);
+  }, [previewOpen]);
   const groups = (Object.keys(LED_TEMPLATE_GROUPS) as LedTemplateGroup[]).filter((key) => templates.some((item) => item.group === key));
 
   return (
@@ -268,7 +275,15 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
               {templates
                 .filter((item) => group === "all" || item.group === group)
                 .map((item) => (
-                  <TemplateCard key={item.key} template={item} kind={kind} onOpen={() => setOpened(item)} />
+                  <TemplateCard
+                    key={item.key}
+                    template={item}
+                    kind={kind}
+                    onOpen={() => {
+                      setOpened(item);
+                      setPreviewOpen(true);
+                    }}
+                  />
                 ))}
             </div>
           </div>
@@ -321,7 +336,7 @@ export const LedLanding: React.FC<{ kind: LedKind }> = ({ kind }) => {
       </main>
       <HomeFooter />
 
-      <Dialog open={Boolean(opened)} onClose={() => setOpened(null)} title={opened?.label ?? "Xem mẫu"}>
+      <Dialog open={previewOpen} onClose={() => setPreviewOpen(false)} title={opened?.label ?? "Xem mẫu"}>
         {opened && (
           <>
             <LedTemplateStage template={opened} kind={kind} className="w-full rounded-xl" />

@@ -186,6 +186,9 @@ export const formatCount = (value: number) =>
 
 export const templateDetailHref = (id: string) => `/templates/${encodeURIComponent(id)}`;
 
+/** Tên nối ảnh mẫu giữa hai trang (`<ViewTransition name>`): ảnh ở thẻ mẫu phóng thành khung xem trước ở trang chi tiết. */
+export const templateMorphName = (id: string) => `template-${id}`;
+
 /** Cộng / trừ lượt thích đang hiển thị khi người dùng bấm thích (trước khi tải lại thống kê). */
 export const bumpLikes = (stats: TemplateStatsMap, templateId: string, delta: number): TemplateStatsMap => {
   const current = stats[templateId] ?? EMPTY_STATS;

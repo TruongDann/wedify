@@ -95,7 +95,7 @@ export const HomeHeader: React.FC = () => {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 px-3 pt-3 lg:px-6">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-30 px-3 pt-3 lg:px-6">
       <div
         data-scrolled={scrolled}
         className={`home-glass relative mx-auto backdrop-blur-xl backdrop-saturate-150 flex h-16 items-center gap-4 rounded-full border border-white/80 pr-2 pl-4 sm:pl-5 ${
@@ -129,8 +129,8 @@ export const HomeHeader: React.FC = () => {
               <div key={link.href} className="group/menu relative">
                 {item}
                 {/* Khoảng đệm trên nối liền với nút để đưa chuột xuống không bị đóng */}
-                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 transition-[opacity,visibility] group-focus-within/menu:visible group-focus-within/menu:opacity-100 group-hover/menu:visible group-hover/menu:opacity-100">
-                  <ul className="m-0 list-none rounded-2xl border border-line bg-white p-1.5 shadow-lg">
+                <div className="invisible absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/menu:visible group-focus-within/menu:opacity-100 group-hover/menu:visible group-hover/menu:opacity-100">
+                  <ul className="m-0 origin-top scale-92 list-none rounded-2xl border border-line bg-white p-1.5 shadow-lg transition-[scale] duration-350 ease-spring-soft group-focus-within/menu:scale-100 group-hover/menu:scale-100">
                     {PRODUCT_LINKS.map((product) => (
                       <li key={product.href}>
                         <Link
@@ -154,7 +154,7 @@ export const HomeHeader: React.FC = () => {
           {isLoggedIn ? (
             <Link
               href="/dashboard"
-              className="home-clay-btn flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-semibold text-white!"
+              className="home-clay-btn press flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-semibold text-white!"
             >
               <Mail size={16} />
               Thiệp của tôi
@@ -169,7 +169,7 @@ export const HomeHeader: React.FC = () => {
               </Link>
               <Link
                 href="/register"
-                className="home-clay-btn group flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-white! sm:px-5"
+                className="home-clay-btn press group flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-white! sm:px-5"
               >
                 <Sparkles
                   size={16}
@@ -184,7 +184,7 @@ export const HomeHeader: React.FC = () => {
             type="button"
             aria-label="Mở menu"
             onClick={() => setMenuOpen(true)}
-            className="home-clay-soft flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:text-link lg:hidden"
+            className="home-clay-soft press flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-link lg:hidden"
           >
             <Menu size={18} />
           </button>

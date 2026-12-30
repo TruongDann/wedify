@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useSyncExternalStore } from "react";
+import React, { ViewTransition, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button, Tooltip } from "antd";
 import { ChevronRight, Eye, Heart, Maximize2, PenLine, Send, WandSparkles } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   relatedTemplates,
   templateDetailHref,
   templateFeatures,
+  templateMorphName,
 } from "../catalog";
 import { recordTemplateStat, useTemplateStats } from "../hooks/useTemplateStats";
 import { useTemplateFavorites } from "../hooks/useTemplateFavorites";
@@ -41,6 +42,7 @@ const previewWidth = () => Math.min(PREVIEW_WIDTH, window.innerWidth - 32);
 export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId }) => {
   const frameWidth = useSyncExternalStore(subscribeResize, previewWidth, () => PREVIEW_WIDTH);
   const template = getEditorTemplate(templateId);
+  const [justToggled, setJustToggled] = useState(false);
   const { stats, setStats } = useTemplateStats();
   const favorites = useTemplateFavorites((id, delta) => setStats((current) => bumpLikes(current, id, delta)));
 
@@ -73,15 +75,18 @@ export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId })
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-14">
           <div className="flex flex-col items-center gap-3 lg:sticky lg:top-28 lg:self-start">
-            <div className="relative overflow-hidden rounded-[28px]">
-              <TemplatePreview
-                template={template}
-                width={frameWidth}
-                height={Math.round((frameWidth * PREVIEW_HEIGHT) / PREVIEW_WIDTH)}
-                autoScroll
-              />
-              <div className="template-watermark" aria-hidden />
-            </div>
+            <ViewTransition name={templateMorphName(template.id)} share="template-morph" default="none">
+              <div className="relative overflow-hidden rounded-[28px]">
+                <TemplatePreview
+                  template={template}
+                  width={frameWidth}
+                  height={Math.round((frameWidth * PREVIEW_HEIGHT) / PREVIEW_WIDTH)}
+                  autoScroll
+                  poster={template.thumbnail}
+                />
+                <div className="template-watermark" aria-hidden />
+              </div>
+            </ViewTransition>
             <Link href={`${templateDetailHref(template.id)}/preview`} target="_blank">
               <Button type="text" shape="round" icon={<Maximize2 size={15} />}>
                 Xem toàn màn hình
@@ -127,8 +132,11 @@ export const TemplateDetail: React.FC<{ templateId: string }> = ({ templateId })
                   shape="round"
                   size="large"
                   aria-pressed={liked}
-                  icon={<Heart size={16} className={liked ? "fill-primary text-primary" : ""} />}
-                  onClick={() => favorites.toggle(template.id)}
+                  icon={<Heart size={16} className={liked ? `fill-primary text-primary ${justToggled ? "heart-pop" : ""}` : ""} />}
+                  onClick={() => {
+                    setJustToggled(true);
+                    void favorites.toggle(template.id);
+                  }}
                 >
                   {liked ? "Đã lưu" : "Lưu mẫu"}
                 </Button>

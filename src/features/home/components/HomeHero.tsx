@@ -1,8 +1,8 @@
-import React from "react";
+import React, { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { templateDetailHref } from "@/features/templates/catalog";
+import { templateDetailHref, templateMorphName } from "@/features/templates/catalog";
 import { container } from "./HomeSections";
 
 const HERO_POINTS = ["Miễn phí để bắt đầu", "Khách không cần cài ứng dụng", "Gửi rồi vẫn sửa được"];
@@ -60,19 +60,21 @@ export const HomeHero: React.FC = () => (
           key={id}
           href={templateDetailHref(id)}
           aria-label={`Xem mẫu ${name}`}
-          style={{ animationDelay: `${Math.abs(index - 3) * 70}ms` }}
-          className={`home-card-rise block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line transition-[translate] duration-300 hover:-translate-y-2 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:w-[218px] lg:rounded-[20px] ${className}`}
+          style={{ "--from-center": index - 3, zIndex: 3 - Math.abs(index - 3) } as React.CSSProperties}
+          className={`home-card-fan block w-40 shrink-0 overflow-hidden rounded-2xl bg-surface-muted shadow-[0_18px_40px_-18px_rgba(31,32,64,0.45)] ring-1 ring-line focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:w-[218px] lg:rounded-[20px] ${className}`}
         >
-          <Image
-            src={`/assets/images/home/hero-card-${id}.webp`}
-            alt=""
-            width={800}
-            height={1600}
-            // Khai rộng hơn khung thật để ảnh vẫn nét khi tấm thiệp nghiêng
-            sizes="(min-width: 1024px) 320px, 200px"
-            loading="eager"
-            className="block h-auto w-full"
-          />
+          <ViewTransition name={templateMorphName(id)} share="template-morph" default="none">
+            <Image
+              src={`/assets/images/home/hero-card-${id}.webp`}
+              alt=""
+              width={800}
+              height={1600}
+              // Khai rộng hơn khung thật để ảnh vẫn nét khi tấm thiệp nghiêng
+              sizes="(min-width: 1024px) 320px, 200px"
+              loading="eager"
+              className="block h-auto w-full"
+            />
+          </ViewTransition>
         </Link>
       ))}
     </div>
