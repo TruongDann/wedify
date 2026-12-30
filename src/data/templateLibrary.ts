@@ -17,6 +17,8 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "studio",
     label: "Cặp đôi studio",
     images: [
+      ...from("beige-light", "shot-hero", "shot-laugh", "shot-hug", "shot-side", "shot-apart"),
+      ...from("blush-studio", "shot-wave", "shot-stand", "shot-table", "shot-glance"),
       ...from("white-studio", "shot-hero", "shot-hug", "shot-veil"),
       ...from("way-home", "shot-hero", "shot-lean", "shot-cheer", "shot-face", "shot-close", "shot-rings", "shot-floor"),
       ...from("maroon-ticket", "shot-stand", "shot-arm", "shot-cheek", "shot-chin", "shot-peek", "shot-veil"),
@@ -45,6 +47,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "meadow",
     label: "Đồng cỏ và rừng",
     images: [
+      ...from("green-letter", "shot-smile", "shot-cheek", "shot-back", "shot-walk", "shot-farewell", "shot-hands"),
       ...from("lotus-blessing", "shot-dusk", "shot-shades", "shot-veil", "shot-piggyback", "shot-cheer", "shot-forehead", "shot-grass", "shot-walk"),
       ...from("moss-orchid", "shot-walk", "shot-run", "shot-smile", "shot-lake-wide", "shot-forest", "shot-flowers", "shot-dip", "shot-lake", "shot-hill"),
       ...from("green-meadow", "photo-lift-sky", "photo-embrace", "photo-laugh", "photo-walk", "photo-hug", "photo-side", "photo-close", "photo-reach", "photo-lift"),
@@ -70,7 +73,10 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
   {
     id: "villa",
     label: "Biệt thự cổ",
-    images: from("noir-villa", "shot-hero", "shot-veranda", "shot-hands", "shot-doorway", "shot-candle", "shot-near", "shot-spotlight", "shot-window-kiss", "shot-window-bw", "shot-doorway-bw", "shot-balcony"),
+    images: [
+      ...from("blush-studio", "shot-veil", "shot-run", "shot-cool"),
+      ...from("noir-villa", "shot-hero", "shot-veranda", "shot-hands", "shot-doorway", "shot-candle", "shot-near", "shot-spotlight", "shot-window-kiss", "shot-window-bw", "shot-doorway-bw", "shot-balcony"),
+    ],
   },
   {
     id: "ao-dai",
@@ -85,6 +91,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "bride",
     label: "Cô dâu",
     images: [
+      ...from("green-letter", "shot-bride", "shot-veil"),
+      ...from("beige-light", "shot-bride", "shot-dream", "shot-bouquet"),
+      ...from("blush-studio", "shot-bride"),
       ...from("white-studio", "shot-bride"),
       ...from("maroon-ticket", "shot-bride", "shot-pinch-her"),
       ...from("sage-lantern", "shot-bride"),
@@ -108,6 +117,9 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "groom",
     label: "Chú rể",
     images: [
+      ...from("green-letter", "shot-groom"),
+      ...from("beige-light", "shot-groom"),
+      ...from("blush-studio", "shot-groom"),
       ...from("white-studio", "shot-groom"),
       ...from("maroon-ticket", "shot-groom", "shot-pinch-him"),
       ...from("sage-lantern", "shot-groom"),
@@ -129,6 +141,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "birthday",
     label: "Sinh nhật và thôi nôi",
     images: [
+      ...from("brown-bear", "shot-sit", "shot-face", "shot-teddy", "shot-mug", "shot-wave", "shot-plant", "shot-clap", "shot-glance"),
       ...from("pink-moon", "shot-hero", "shot-poster", "shot-star", "shot-roses", "shot-smile", "shot-wide", "shot-book", "shot-cake"),
       ...from("red-lantern", "shot-hero", "shot-peek", "shot-crawl", "shot-panel", "shot-hoop", "shot-banner", "shot-tummy", "shot-close"),
     ],
@@ -138,6 +151,8 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
 /** Khóa là id danh mục trong constants/graphics.ts */
 export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   "wedding-elements": [
+    ...from("green-letter", "envelope-sealed", "envelope-back", "seal", "gift-box"),
+    ...from("blush-studio", "heart-box.svg", "icon-arch.svg", "icon-plate.svg"),
     ...from("white-studio", "icon-car", "icon-toast", "icon-ring", "icon-hands", "timeline.svg"),
     ...from("way-home", "road", "gift", "tag.svg"),
     ...from("maroon-ticket", "dress", "ring-box", "heels", "bouquet", "map-pin.svg"),
@@ -154,6 +169,8 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("calla-letter", "envelope-open"),
   ],
   "wedding-flowers": [
+    ...from("green-letter", "daisies", "corsage"),
+    ...from("blush-studio", "tulip-line.svg"),
     ...from("lotus-blessing", "lotus-group", "lotus-side", "bud-green", "leaf-top", "petal-1", "petal-2", "petal-4", "gold-lotus-1", "gold-lotus-2", "gold-lotus-3"),
     ...from("night-garden", "rose-line.svg"),
     ...from("sage-lantern", "leaf-long", "leaf-curl"),
@@ -167,6 +184,8 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("dragon-phoenix", "branch"),
   ],
   "paper-and-pins": [
+    ...from("green-letter", "ticket.svg"),
+    ...from("brown-bear", "board.svg"),
     ...from("white-studio", "calendar-paper.svg"),
     ...from("pink-moon", "paper", "card"),
     ...from("sage-lantern", "note-paper"),
@@ -177,6 +196,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("moss-orchid", "paper"),
   ],
   hearts: [
+    ...from("green-letter", "heart-rays.svg"),
     ...from("red-lantern", "heart.svg"),
     ...from("blue-envelope", "paper-heart", "balloon"),
     ...from("blush-ruffle", "hearts.svg", "heart.svg"),
@@ -199,8 +219,12 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "thread-wave.svg", "thread-loop.svg", "thread-arch.svg", "thread-long.svg", "thread-drop.svg"),
     ...from("burgundy-arch", "thread-loop.svg"),
   ],
-  birthday: [...from("red-lantern", "lion", "firework.svg", "flower.svg"), ...from("pink-moon", "brush.svg")],
-  "mother-and-baby": from("red-lantern", "kid-girl", "kid-boy"),
+  birthday: [
+    ...from("brown-bear", "bear-one", "bear-heart", "bear-head", "bear-wave", "bear-ears", "bunting", "popper", "icon-cake.svg", "icon-car.svg"),
+    ...from("red-lantern", "lion", "firework.svg", "flower.svg"),
+    ...from("pink-moon", "brush.svg"),
+  ],
+  "mother-and-baby": [...from("brown-bear", "bear-wave", "bear-heart"), ...from("red-lantern", "kid-girl", "kid-boy")],
   "vietnamese-culture": [
     ...from("maroon-ticket", "seal.svg", "seal-line.svg", "red-envelopes"),
     ...from("red-lantern", "lion", "lantern", "garland", "key.svg"),
