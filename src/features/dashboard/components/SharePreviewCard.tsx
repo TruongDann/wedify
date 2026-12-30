@@ -21,6 +21,7 @@ import {
   uploadPhoto,
   type Invitation,
 } from "@/features/dashboard/api";
+import { SharePicture } from "@/features/dashboard/components/SharePicture";
 import { Card } from "@/features/dashboard/ui";
 import { defaultShareDescription } from "@/features/invitation/shareMetadata";
 
@@ -191,12 +192,7 @@ export function SharePreviewCard({
           className="group relative block aspect-[1.91/1] w-full overflow-hidden bg-surface-muted"
         >
           {shown.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={shown.imageUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
+            <SharePicture src={shown.imageUrl} />
           ) : (
             <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[13px] text-ink-3">
               <ImagePlus size={22} className="text-ink-4" />
@@ -273,12 +269,7 @@ export function SharePreviewCard({
             >
               {draft.imageUrl && !dragOver ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={draft.imageUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
+                  <SharePicture src={draft.imageUrl} />
                   <span className="absolute inset-0 flex items-center justify-center bg-ink/0 text-sm font-semibold text-white opacity-0 transition-all group-hover:bg-ink/35 group-hover:opacity-100">
                     Bấm hoặc kéo thả để đổi ảnh
                   </span>
