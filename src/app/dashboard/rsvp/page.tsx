@@ -100,7 +100,7 @@ export default function RsvpPage() {
                 className="w-full"
                 options={[
                   { value: "responses", label: "Nhiều phản hồi" },
-                  { value: "event", label: "Ngày cưới" },
+                  { value: "event", label: "Ngày tổ chức" },
                   { value: "name", label: "Tên thiệp" },
                 ]}
               />
@@ -156,7 +156,7 @@ export default function RsvpPage() {
                 <div className="min-w-0">
                   <div className="truncate text-[15px] font-semibold text-ink">{invitation.title}</div>
                   <div className="mt-0.5 text-xs text-ink-3">
-                    {invitation.eventDate ? formatDate(invitation.eventDate) : "Chưa có ngày cưới"} ·{" "}
+                    {invitation.eventDate ? formatDate(invitation.eventDate) : "Chưa có ngày tổ chức"} ·{" "}
                     {formatNumber(stats?.total ?? 0)} khách mời
                   </div>
                 </div>

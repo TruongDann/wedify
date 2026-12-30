@@ -108,7 +108,7 @@ export function SlugSettings<T extends Invitation>({
   return (
     <Card
       title="Đường dẫn thiệp"
-      description="Đặt tên dễ nhớ cho đường dẫn, ví dụ tên hai bạn, trước khi in mã QR."
+      description="Đặt tên dễ nhớ cho đường dẫn, ví dụ tên người trong thiệp, trước khi in mã QR."
     >
       <Form layout="vertical" requiredMark={false} onFinish={confirmSave}>
         <Form.Item

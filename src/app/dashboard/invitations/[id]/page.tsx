@@ -220,7 +220,7 @@ export default function InvitationDetailPage() {
               {status.label}
             </Tag>
             {invitation.eventDate && (
-              <span>Ngày cưới {formatDate(invitation.eventDate)}</span>
+              <span>Ngày tổ chức {formatDate(invitation.eventDate)}</span>
             )}
           </span>
         }
@@ -415,7 +415,7 @@ export default function InvitationDetailPage() {
             gửi lời chúc.
           </li>
           <li>
-            Gửi thiệp trước ngày cưới 2–4 tuần và nhắc lại vài ngày trước tiệc.
+            Gửi thiệp trước ngày tổ chức 2–4 tuần và nhắc lại vài ngày trước tiệc.
           </li>
         </ul>
       </Modal>

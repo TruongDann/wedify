@@ -137,7 +137,7 @@ export function SharePreviewCard({
       message.error("Tên hiển thị không được để trống");
       return;
     }
-    // Giá trị trùng mặc định thì không lưu, để sau này đổi tên / ngày cưới vẫn tự cập nhật
+    // Giá trị trùng mặc định thì không lưu, để sau này đổi tên / ngày tổ chức vẫn tự cập nhật
     const share = {
       title: title === invitation.title ? "" : title,
       description:
