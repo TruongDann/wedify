@@ -161,7 +161,7 @@ export const brownBearTemplate: Template = {
     width: 500,
     height: HEIGHT,
     backgroundColor: "#fffdf1",
-    backgroundImage: asset("paper-long"),
+    backgroundImage: asset("paper-tall"),
     backgroundSize: "cover",
     backgroundMusic: null,
     isMusicPlaying: false,
