@@ -215,7 +215,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "heart-dot.svg"),
   ],
   characters: [
-    ...from("navy-rose", "family", "chibi", "friends"),
+    ...from("navy-rose", "wide-family", "chibi", "friends"),
     ...from("maroon-ticket", "shot-hero"),
     ...from("sage-lantern", "couple-door", "couple-hug", "couple-arm", "couple-dip", "couple-dance", "groom-mini", "bride-mini"),
     ...from("silver-white", "sketch-couple"),

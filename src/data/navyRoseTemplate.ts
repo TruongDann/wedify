@@ -75,7 +75,8 @@ light("TRÂN TRỌNG KÍNH MỜI!", [288, 659, 182, 24], 12, { font: "Arial" });
 // 2. Tranh vui cả nhà
 // ===========================================================================
 say("Chào mừng đến đám cưới tụi mình", [20, 752, 460, 34], 23, { font: "UTM Aquarelle", color: "#222222" });
-draw("family", [0, 794, 500, 282], "Cả nhà chụp ảnh cưới", "slideUp");
+// Tên bắt đầu bằng wide- để link chia sẻ dùng tranh này: mẫu không có ảnh chụp nào (lib/cardImages.ts)
+draw("wide-family", [0, 794, 500, 282], "Cả nhà chụp ảnh cưới", "slideUp");
 
 // ===========================================================================
 // 3. Hai nhà trên nền navy

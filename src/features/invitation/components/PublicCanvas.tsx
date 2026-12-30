@@ -12,6 +12,7 @@ import { parseCssGradient } from "@/utils/gradient";
 import { FallingEffectLayer } from "@/features/card/components/FallingEffectLayer";
 import { fillGuestName } from "@/features/card/utils/guestName";
 import { safeHref } from "@/features/card/utils/safeHref";
+import { scrollToElement } from "@/features/card/utils/clickAction";
 import ToolElementComponent from "@/features/editor/elements/ToolElement";
 import { Group } from "react-konva";
 import { Html } from "react-konva-utils";
@@ -111,12 +112,19 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
     if (placeholders.guest) content = fillGuestName(content, placeholders.guest);
     return { ...next, content };
   };
-  // Khách bấm vào phần tử: liên kết, gọi điện hoặc mở hộp quà (clickAction của editor)
+  // Đích của các nút "cuộn tới". Phần tử ở xa chưa được dựng, còn phần tử trên canvas không có thẻ HTML, nên đánh dấu sẵn vị trí.
+  const scrollTargets = useMemo(() => {
+    const ids = new Set(elements.flatMap((el) => (el.clickAction?.type === "scroll" ? [el.clickAction.targetId] : [])));
+    return elements.filter((el) => ids.has(el.id));
+  }, [elements]);
+
+  // Khách bấm vào phần tử: liên kết, gọi điện, mở hộp quà hoặc cuộn tới phần khác (clickAction của editor)
   const openLink = (element: EditorElement) => () => {
     const action = element.clickAction;
     if (action?.type === "link" && /^https?:\/\//i.test(action.url ?? "")) window.open(action.url, "_blank", "noopener,noreferrer");
     else if (action?.type === "call" && action.phone) window.location.href = "tel:" + String(action.phone).replace(/[^0-9+]/g, "");
     else if (action?.type === "gift") onAction?.("gift", {});
+    else if (action?.type === "scroll") scrollToElement(action.targetId);
     else {
       const href = safeHref(hyperlinkOf(element));
       if (href) window.open(href, "_blank", "noopener,noreferrer");
@@ -126,6 +134,14 @@ const PublicCanvas: React.FC<PublicCanvasProps> = ({ elements, canvasSettings, d
   return (
     <div style={{ position: "relative", overflow: "clip", width: displayWidth, height: height * scale, background: canvasSettings.backgroundColor || "#fff" }}>
       {canvasSettings.fallingEffect ? <FallingEffectLayer effect={canvasSettings.fallingEffect} scale={scale} /> : null}
+      {scrollTargets.map((el) => (
+        <div
+          key={el.id}
+          aria-hidden
+          data-el-id={el.id}
+          style={{ position: "absolute", left: 0, top: el.position.y * scale, width: 1, height: el.size.height * scale, pointerEvents: "none" }}
+        />
+      ))}
       {fontsReady && displayWidth > 0 ? (
         <ViewerContext.Provider value={viewerValue}>
         <Stage width={displayWidth} height={height * scale} scaleX={scale} scaleY={scale}>
