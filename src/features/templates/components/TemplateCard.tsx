@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { ViewTransition, useState } from "react";
 import Link from "next/link";
 import { Button, Tooltip } from "antd";
 import { Crown, Eye, Heart } from "lucide-react";
@@ -12,6 +12,7 @@ import {
   categoryLabel,
   formatCount,
   templateDetailHref,
+  templateMorphName,
   templateTier,
   type TemplateStats,
 } from "../catalog";
@@ -41,19 +42,23 @@ export const TierBadge: React.FC<{ template: Template; className?: string }> = (
 /** Thẻ mẫu ở kho mẫu: ảnh (bấm để xem chi tiết), nhãn gói, nút thích, tên, mã và số liệu. */
 export const TemplateCard: React.FC<TemplateCardProps> = ({ template, stats = EMPTY_STATS, liked, onToggleLike }) => {
   const detailHref = templateDetailHref(template.id);
+  // Chỉ nảy khi vừa bấm, không nảy lúc danh sách đã thích tải xong
+  const [justToggled, setJustToggled] = useState(false);
   const likeLabel = liked ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích";
 
   return (
     <article className="group min-w-0">
-      <div className="relative aspect-3/4 overflow-hidden rounded-2xl border border-line bg-surface-muted transition-colors group-hover:border-line-strong">
+      <div className="relative aspect-3/4 overflow-hidden rounded-2xl border border-line bg-surface-muted transition-[border-color,scale] duration-400 ease-spring-soft group-hover:border-line-strong has-[a:active]:scale-[0.98]">
         <Link href={detailHref} aria-label={`Xem mẫu ${template.name}`} className="block h-full w-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={template.thumbnail}
-            alt={template.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
+          <ViewTransition name={templateMorphName(template.id)} share="template-morph" default="none">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={template.thumbnail}
+              alt={template.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-600 ease-spring group-hover:scale-[1.04]"
+            />
+          </ViewTransition>
         </Link>
 
         <TierBadge template={template} className="pointer-events-none absolute top-2 left-2 shadow-sm backdrop-blur" />
@@ -65,16 +70,19 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({ template, stats = EM
             type="button"
             aria-label={likeLabel}
             aria-pressed={liked}
-            onClick={() => onToggleLike(template.id)}
-            className={`absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm backdrop-blur transition hover:bg-white ${
+            onClick={() => {
+              setJustToggled(true);
+              onToggleLike(template.id);
+            }}
+            className={`absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm backdrop-blur press hover:bg-white ${
               liked ? "" : "md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             }`}
           >
-            <Heart size={15} className={liked ? "fill-primary text-primary" : ""} />
+            <Heart size={15} className={liked ? `fill-primary text-primary ${justToggled ? "heart-pop" : ""}` : ""} />
           </button>
         </Tooltip>
 
-        <div className="absolute inset-x-0 bottom-0 hidden gap-2 p-3 md:flex md:translate-y-2 md:opacity-0 md:transition md:duration-200 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 hidden gap-2 p-3 md:flex md:translate-y-3 md:opacity-0 md:[transition:opacity_150ms_linear,translate_400ms_var(--ease-spring-soft)] md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
           <Link href={detailHref} className="min-w-0 flex-1">
             <Button shape="round" block className="px-2!">
               Xem chi tiết

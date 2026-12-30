@@ -9,6 +9,8 @@ const SAMPLES = ["Cô Hạnh", "Anh Tuấn và gia đình", "Nhóm bạn cấp b
 /** Gõ tên khách, chữ trên tấm thiệp giấy trong ảnh đổi theo ngay */
 export const GuestNameDemo: React.FC = () => {
   const [name, setName] = useState(SAMPLES[0]);
+  /** Tăng khi bấm tên gợi ý, để tên trên thiệp hiện lại có chuyển động; gõ tay thì chữ đổi thẳng */
+  const [picked, setPicked] = useState(0);
   const [ready, setReady] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -60,8 +62,11 @@ export const GuestNameDemo: React.FC = () => {
               key={sample}
               type="button"
               aria-pressed={name === sample}
-              onClick={() => setName(sample)}
-              className={`h-9 rounded-full border px-4 text-sm font-medium transition-colors ${
+              onClick={() => {
+                setName(sample);
+                setPicked((count) => count + 1);
+              }}
+              className={`h-9 rounded-full border px-4 text-sm font-medium press ${
                 name === sample ? "border-primary bg-primary-soft text-link" : "border-line bg-white text-ink-2 hover:border-line-strong"
               }`}
             >
@@ -83,7 +88,9 @@ export const GuestNameDemo: React.FC = () => {
               style={{ fontFamily: `"${FONT}", cursive` }}
               className={`mt-[3cqw] mb-0 max-w-full text-[8.4cqw] leading-[1.3] text-balance break-words text-primary transition-opacity ${ready ? "" : "opacity-0"}`}
             >
-              {name.trim() || "Quý khách"}
+              <span key={picked} className={picked ? "pop-in inline-block" : "inline-block"}>
+                {name.trim() || "Quý khách"}
+              </span>
             </p>
             <p className="mt-[2.6cqw] mb-0 text-[3cqw] leading-[1.55] text-ink-2">
               đến dự bữa tiệc thân mật mừng lễ thành hôn

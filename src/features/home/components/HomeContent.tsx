@@ -8,7 +8,7 @@ import { SiteShell } from "./SiteShell";
 /** `children` nằm trên phần câu hỏi thường gặp (bài viết mới) */
 export const HomeContent: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
   <SiteShell banner={<HomeAnnouncement />}>
-    <main>
+    <main className="scroll-rise">
       <HomeHero />
       <HomeTemplates />
       <HomeGuestName />

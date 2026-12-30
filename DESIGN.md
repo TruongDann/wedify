@@ -148,6 +148,21 @@ không dứt khi kéo thanh trượt và làm sập trang. Đặt `<App>` ngoài
 - Ô đang focus: viền `border-primary` (`focus-within:border-primary`).
 - Thao tác nhanh nên có phím tắt (xem `src/app/editor/page.tsx`), bỏ qua khi người dùng đang gõ trong ô nhập.
 
+**Chuyển động** (khai báo trong `globals.css`)
+
+| Việc | Dùng |
+|---|---|
+| Đổi màu, mờ / hiện | `ease-smooth` 200ms, hoặc mờ đều 150ms. Không kéo dài độ mờ theo quãng di chuyển |
+| Di chuyển, đổi cỡ | `ease-spring` 300–600ms. `ease-spring-soft` (lố rất nhẹ) cho nút, thẻ; `ease-spring-bounce` chỉ cho biểu tượng nhỏ như trái tim |
+| Nút, chip ở trang công khai | Class `press` thay cho `transition-colors`: lún khi nhấn rồi bật lại |
+| Nội dung vừa đổi tại chỗ | Class `pop-in` |
+| Hộp thoại | `Dialog`: mở theo lò xo, đóng nhanh hơn, trên điện thoại trượt từ đáy |
+| Ảnh mẫu đi từ thẻ sang trang chi tiết | `<ViewTransition name={templateMorphName(id)} share="template-morph" default="none">` ở cả hai trang |
+
+- Chỉ chuyển động `translate`, `scale`, `rotate`, `opacity`. Không chuyển động `width`, `top`, bóng mờ lớn trên vùng rộng.
+- Chuyển động phải cho biết điều gì đó (vật đi đâu, vừa bấm gì). Không thêm hiệu ứng lặp vô hạn để trang trí.
+- Hiệu ứng mới phải tắt trong khối `prefers-reduced-motion` ở `globals.css`.
+
 ## 10. Ngoại lệ và nợ thiết kế hiện có
 
 Khi sửa các chỗ này thì chuyển sang token; không nhân rộng thêm.

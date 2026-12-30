@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { ViewTransition, addTransitionType, startTransition, useMemo, useState } from "react";
 import { Button, Input, Popover, Select } from "antd";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/features/editor/panels/left/ui";
@@ -28,6 +28,15 @@ interface TemplateLibraryProps {
   initialSearch?: string;
 }
 
+const FILTER = "template-filter";
+
+/** Đổi bộ lọc có chuyển động: thẻ bị loại mờ đi, thẻ mới hiện ra. Gõ tìm kiếm thì đổi thẳng cho nhanh. */
+const withMotion = (change: () => void) =>
+  startTransition(() => {
+    addTransitionType(FILTER);
+    change();
+  });
+
 /** Kho mẫu: chip danh mục, tìm theo tên / mã, lọc gói, sắp xếp và lưới thẻ mẫu. */
 export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
   stats,
@@ -50,10 +59,14 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
     [category, tier, sort, search, favoritesOnly, favorites, stats],
   );
   const filtered = category !== "all" || tier !== "all" || search.trim() !== "";
+  const changeTier = (value: TierFilter) => withMotion(() => setTier(value));
+  const changeSort = (value: TemplateSort) => withMotion(() => setSort(value));
   const resetFilters = () => {
-    setCategory("all");
-    setTier("all");
     setSearch("");
+    withMotion(() => {
+      setCategory("all");
+      setTier("all");
+    });
   };
 
   return (
@@ -64,7 +77,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
           {/* Điện thoại: hàng chip tràn ra sát mép màn hình để vuốt ngang mà không bị cắt cụt ở lề trang */}
           <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 scrollbar-hide lg:mx-0 lg:px-0">
             {TEMPLATE_CATEGORIES.map((item) => (
-              <Chip key={item.key} active={category === item.key} onClick={() => setCategory(item.key)}>
+              <Chip key={item.key} active={category === item.key} onClick={() => withMotion(() => setCategory(item.key))}>
                 {item.label}
               </Chip>
             ))}
@@ -92,7 +105,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
                     <div className="text-[13px] font-semibold text-ink-2">Gói</div>
                     <div className="flex flex-wrap gap-2">
                       {TIER_FILTERS.map((item) => (
-                        <Chip key={item.value} active={tier === item.value} onClick={() => setTier(item.value)}>
+                        <Chip key={item.value} active={tier === item.value} onClick={() => changeTier(item.value)}>
                           {item.label}
                         </Chip>
                       ))}
@@ -102,7 +115,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
                     <div className="text-[13px] font-semibold text-ink-2">Sắp xếp</div>
                     <div className="flex flex-wrap gap-2">
                       {SORT_OPTIONS.map((item) => (
-                        <Chip key={item.value} active={sort === item.value} onClick={() => setSort(item.value)}>
+                        <Chip key={item.value} active={sort === item.value} onClick={() => changeSort(item.value)}>
                           {item.label}
                         </Chip>
                       ))}
@@ -114,7 +127,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
               <button
                 type="button"
                 aria-label={filterCount ? `Bộ lọc, đang chọn ${filterCount}` : "Bộ lọc"}
-                className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors sm:hidden ${
+                className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium press sm:hidden ${
                   filterCount ? "border-primary bg-primary-soft text-link" : "border-line-strong bg-white text-ink hover:bg-surface-subtle"
                 }`}
               >
@@ -129,14 +142,14 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
             </Popover>
             <Select<TierFilter>
               value={tier}
-              onChange={setTier}
+              onChange={changeTier}
               options={TIER_FILTERS.map((item) => ({ value: item.value, label: item.label }))}
               aria-label="Lọc theo gói"
               className="min-w-30 max-sm:hidden!"
             />
             <Select<TemplateSort>
               value={sort}
-              onChange={setSort}
+              onChange={changeSort}
               options={SORT_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
               aria-label="Sắp xếp"
               className="min-w-36 max-sm:hidden!"
@@ -174,13 +187,20 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({
           <p className="mb-4 text-[13px] leading-5 text-ink-3">{visible.length} mẫu</p>
           <div className="grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 xl:grid-cols-4">
             {visible.map((template) => (
-              <TemplateCard
+              <ViewTransition
                 key={template.id}
-                template={template}
-                stats={stats[template.id]}
-                liked={favorites.includes(template.id)}
-                onToggleLike={onToggleFavorite}
-              />
+                enter={{ [FILTER]: "card-in", default: "none" }}
+                exit={{ [FILTER]: "card-out", default: "none" }}
+                update={{ [FILTER]: "card-in", default: "none" }}
+                default="none"
+              >
+                <TemplateCard
+                  template={template}
+                  stats={stats[template.id]}
+                  liked={favorites.includes(template.id)}
+                  onToggleLike={onToggleFavorite}
+                />
+              </ViewTransition>
             ))}
           </div>
         </>
