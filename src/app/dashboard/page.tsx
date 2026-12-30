@@ -115,7 +115,7 @@ export default function DashboardOverviewPage() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-ink">{item.title}</div>
                         <div className="mt-0.5 flex items-center gap-3 text-xs text-ink-3">
-                          <span>{item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày cưới"}</span>
+                          <span>{item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày tổ chức"}</span>
                           <span className="flex items-center gap-1">
                             <Eye size={12} /> {item.viewCount ?? 0}
                           </span>

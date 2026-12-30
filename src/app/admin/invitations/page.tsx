@@ -89,7 +89,7 @@ export default function AdminInvitationsPage() {
           },
           { title: "Chủ thiệp", key: "user", render: (_, item) => <UserCell user={item.user} /> },
           {
-            title: "Ngày cưới",
+            title: "Ngày tổ chức",
             dataIndex: "eventDate",
             render: (value: string | null) => <span className="text-[13px] whitespace-nowrap">{formatDate(value) || "—"}</span>,
           },

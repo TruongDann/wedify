@@ -54,7 +54,7 @@ export default function GiftsPage() {
 
   return (
     <>
-      <PageHeader title="Quà tặng & mừng cưới" description="Theo dõi quà khách gửi qua thiệp và rút về tài khoản ngân hàng." />
+      <PageHeader title="Quà tặng" description="Theo dõi quà khách gửi qua thiệp và rút về tài khoản ngân hàng." />
 
       {error && <ErrorState message={error} onRetry={reload} />}
 

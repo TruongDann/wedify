@@ -174,7 +174,7 @@ export default function InvitationsPage() {
             className="w-40 shrink-0"
             options={[
               { value: "updated", label: "Sửa gần nhất" },
-              { value: "event", label: "Ngày cưới" },
+              { value: "event", label: "Ngày tổ chức" },
               { value: "views", label: "Nhiều lượt xem" },
             ]}
           />
