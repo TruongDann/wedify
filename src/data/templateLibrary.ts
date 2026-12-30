@@ -17,6 +17,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "studio",
     label: "Cặp đôi studio",
     images: [
+      ...from("film-page", "shot-poster", "shot-veil", "shot-kiss", "shot-faces", "shot-pair", "shot-tulips", "shot-lean", "shot-dance"),
       ...from("beige-light", "shot-hero", "shot-laugh", "shot-hug", "shot-side", "shot-apart"),
       ...from("blush-studio", "shot-wave", "shot-stand", "shot-table", "shot-glance"),
       ...from("white-studio", "shot-hero", "shot-hug", "shot-veil"),
@@ -47,6 +48,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "meadow",
     label: "Đồng cỏ và rừng",
     images: [
+      ...from("film-page", "shot-hill-dance", "shot-hill-roses", "shot-hill-walk", "shot-near", "shot-lake", "shot-dusk", "shot-sunray", "shot-afterglow"),
       ...from("green-letter", "shot-smile", "shot-cheek", "shot-back", "shot-walk", "shot-farewell", "shot-hands"),
       ...from("lotus-blessing", "shot-dusk", "shot-shades", "shot-veil", "shot-piggyback", "shot-cheer", "shot-forehead", "shot-grass", "shot-walk"),
       ...from("moss-orchid", "shot-walk", "shot-run", "shot-smile", "shot-lake-wide", "shot-forest", "shot-flowers", "shot-dip", "shot-lake", "shot-hill"),
@@ -58,6 +60,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "sea-mountain",
     label: "Biển và núi",
     images: [
+      ...from("sunset-coast", "shot-cover", "shot-hug", "shot-backlight", "shot-pull", "shot-nose", "shot-road", "shot-sunlight", "shot-hands", "shot-palm", "shot-wall", "shot-walk", "shot-sand", "shot-back", "shot-wrap"),
       ...from("blue-sea", "photo-hero", "photo-embrace", "photo-close", "photo-laugh", "photo-lean", "photo-rocks", "photo-dusk", "photo-dip", "photo-apart", "photo-back"),
       ...from("daisy-envelope", "photo-sky-blue", "photo-rocks", "photo-shore", "photo-laugh", "photo-gaze", "photo-dip", "photo-apart", "photo-lead-dusk"),
     ],
@@ -91,6 +94,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "bride",
     label: "Cô dâu",
     images: [
+      ...from("film-page", "shot-bride"),
       ...from("green-letter", "shot-bride", "shot-veil"),
       ...from("beige-light", "shot-bride", "shot-dream", "shot-bouquet"),
       ...from("blush-studio", "shot-bride"),
@@ -117,6 +121,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "groom",
     label: "Chú rể",
     images: [
+      ...from("film-page", "shot-groom"),
       ...from("green-letter", "shot-groom"),
       ...from("beige-light", "shot-groom"),
       ...from("blush-studio", "shot-groom"),
@@ -141,6 +146,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
     id: "birthday",
     label: "Sinh nhật và thôi nôi",
     images: [
+      ...from("pink-bow", "shot-wish", "shot-cake", "shot-balloons", "shot-gift", "shot-cosmos"),
       ...from("brown-bear", "shot-sit", "shot-face", "shot-teddy", "shot-mug", "shot-wave", "shot-plant", "shot-clap", "shot-glance"),
       ...from("pink-moon", "shot-hero", "shot-poster", "shot-star", "shot-roses", "shot-smile", "shot-wide", "shot-book", "shot-cake"),
       ...from("red-lantern", "shot-hero", "shot-peek", "shot-crawl", "shot-panel", "shot-hoop", "shot-banner", "shot-tummy", "shot-close"),
@@ -151,6 +157,7 @@ export const PHOTO_GROUPS: PhotoGroup[] = [
 /** Khóa là id danh mục trong constants/graphics.ts */
 export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   "wedding-elements": [
+    ...from("navy-rose", "envelope", "seal", "icon-ring.svg", "sketch-arch.svg", "sketch-camera.svg", "sketch-toast.svg"),
     ...from("green-letter", "envelope-sealed", "envelope-back", "seal", "gift-box"),
     ...from("blush-studio", "heart-box.svg", "icon-arch.svg", "icon-plate.svg"),
     ...from("white-studio", "icon-car", "icon-toast", "icon-ring", "icon-hands", "timeline.svg"),
@@ -169,6 +176,8 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("calla-letter", "envelope-open"),
   ],
   "wedding-flowers": [
+    ...from("navy-rose", "rose-corner", "lilies", "sketch-bouquet.svg"),
+    ...from("film-page", "lily-line.svg"),
     ...from("green-letter", "daisies", "corsage"),
     ...from("blush-studio", "tulip-line.svg"),
     ...from("lotus-blessing", "lotus-group", "lotus-side", "bud-green", "leaf-top", "petal-1", "petal-2", "petal-4", "gold-lotus-1", "gold-lotus-2", "gold-lotus-3"),
@@ -196,6 +205,8 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("moss-orchid", "paper"),
   ],
   hearts: [
+    ...from("pink-bow", "heart-balloon"),
+    ...from("sunset-coast", "heart.svg"),
     ...from("green-letter", "heart-rays.svg"),
     ...from("red-lantern", "heart.svg"),
     ...from("blue-envelope", "paper-heart", "balloon"),
@@ -204,6 +215,7 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
     ...from("terracotta-arch", "heart-dot.svg"),
   ],
   characters: [
+    ...from("navy-rose", "family", "chibi", "friends"),
     ...from("maroon-ticket", "shot-hero"),
     ...from("sage-lantern", "couple-door", "couple-hug", "couple-arm", "couple-dip", "couple-dance", "groom-mini", "bride-mini"),
     ...from("silver-white", "sketch-couple"),
@@ -215,11 +227,14 @@ export const TEMPLATE_GRAPHICS: Record<string, string[]> = {
   ],
   borders: [...from("lotus-blessing", "gold-border"), ...from("blush-ruffle", "ring-dash.svg")],
   dividers: [
+    ...from("navy-rose", "divider.svg"),
+    ...from("film-page", "scribble.svg"),
     ...from("lotus-blessing", "gold-divider"),
     ...from("terracotta-arch", "thread-wave.svg", "thread-loop.svg", "thread-arch.svg", "thread-long.svg", "thread-drop.svg"),
     ...from("burgundy-arch", "thread-loop.svg"),
   ],
   birthday: [
+    ...from("pink-bow", "bow-big", "bow-small", "heart-balloon", "lace-tall.svg", "lace-square.svg"),
     ...from("brown-bear", "bear-one", "bear-heart", "bear-head", "bear-wave", "bear-ears", "bunting", "popper", "icon-cake.svg", "icon-car.svg"),
     ...from("red-lantern", "lion", "firework.svg", "flower.svg"),
     ...from("pink-moon", "brush.svg"),
