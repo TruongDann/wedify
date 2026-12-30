@@ -28,6 +28,7 @@ import {
 
 import { NOTO_ANIMATED_ATTRIBUTION, isNotoAnimatedSrc } from "@/constants/animatedStock";
 import { editorTemplateHref, getEditorTemplate } from "@/data/editorTemplates";
+import { cardPhoto } from "@/lib/cardImages";
 import { setViewerRuntime } from "@/lib/viewerRuntime";
 import { subscribeNothing, useIsClient } from "@/hooks/useIsClient";
 import { IntroOverlay } from "@/features/card/components/IntroOverlay";
@@ -40,7 +41,7 @@ import { GiftArt, INVITATION_ICONS } from "@/features/invitation/giftArt";
 import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import { MusicDisc } from "@/features/card/musicIcons";
 import type { WidgetActionProps } from "@/features/card/context/ViewerContext";
-import type { CanvasSettings, EditorElement, ImageElement, InvitationProfile, WidgetElement } from "@/types/editor";
+import type { CanvasSettings, EditorElement, InvitationProfile, WidgetElement } from "@/types/editor";
 
 const PublicCanvas = dynamic(() => import("@/features/invitation/components/PublicCanvas"), { ssr: false });
 
@@ -787,9 +788,7 @@ export default function PublicInvitationPage() {
   const eventTimeText = typeof profile.weddingTime === "string" && profile.weddingTime ? profile.weddingTime : "";
   const location = profile.location || (invitation.location && invitation.location !== "Chưa cập nhật" ? invitation.location : "");
   const address = typeof profile.address === "string" ? profile.address : "";
-  const coverImage: string | undefined =
-    profile.cover?.image ||
-    elements.find((el): el is ImageElement => el.type === "image" && Number(el.size?.width) >= 500 && typeof el.src === "string")?.src;
+  const coverImage: string | undefined = profile.cover?.image || cardPhoto(invitation.contentJson) || undefined;
   // Ảnh ở thẻ thông tin: ảnh xem trước -> ảnh bìa -> ảnh minh hoạ.
   const previewImage: string | undefined = profile.previewImage || profile.thumbnail || coverImage;
   const mapHref = location || address || profile.mapUrl ? mapTarget() : "";

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CollaboratorRole, GiftType, InvitationStatus, NotificationType, PlanTier, Prisma, RsvpStatus } from '@prisma/client';
-import { countOwnImages } from '../common/card-images';
+import { cardPhoto, countOwnImages } from '../common/card-images';
 import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddCollaboratorDto } from './dto/add-collaborator.dto';
@@ -281,7 +281,7 @@ export class InvitationsService {
   }
 
   // Open Graph cho link thiep: uu tien profileJson.share do chu thiep tu dat, con lai lay ten thiep
-  // va anh mau. Khong tang viewCount (bot cua Messenger/Zalo goi lien tuc).
+  // va anh chup trong thiep. Khong tang viewCount (bot cua Messenger/Zalo goi lien tuc).
   async getShareInfo(slug: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { slug: await this.currentSlug(slug) },
@@ -290,6 +290,7 @@ export class InvitationsService {
         status: true,
         eventDate: true,
         profileJson: true,
+        contentJson: true,
         template: { select: { thumbnailUrl: true } },
       },
     });
@@ -302,12 +303,17 @@ export class InvitationsService {
     return {
       title: text(share.title) ?? invitation.title,
       description: text(share.description),
-      imageUrl: text(share.imageUrl) ?? invitation.template?.thumbnailUrl ?? this.profileCover(profile),
+      imageUrl:
+        text(share.imageUrl) ??
+        cardPhoto(invitation.contentJson) ??
+        this.profileCover(profile) ??
+        invitation.template?.thumbnailUrl ??
+        null,
       eventDate: invitation.eventDate,
     };
   }
 
-  // Anh dau tien trong ho so cuoi (giong invitationCover o frontend)
+  // Anh dau tien trong ho so cuoi (thu tu chon anh giong invitationCover o frontend)
   private profileCover(profile: Record<string, unknown>): string | null {
     const photos = (profile.photos ?? profile.gallery) as unknown;
     if (Array.isArray(photos) && typeof photos[0] === 'string') return photos[0];
