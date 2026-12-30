@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authFetch, userAuth, type PlanTierName } from "@/lib/auth";
+import { cardPhoto } from "@/lib/cardImages";
 import { formatNumber, giftShare } from "./format";
 
 // Kiểu dữ liệu trả về từ API (chỉ những trường dashboard dùng)
@@ -94,6 +95,7 @@ export interface Invitation {
   createdAt?: string;
   updatedAt?: string;
   profileJson?: Record<string, unknown> | null;
+  contentJson?: Record<string, unknown> | null;
   template?: { id: string; name?: string; thumbnailUrl?: string | null } | null;
   _count?: { guests?: number; wishes?: number };
 }
@@ -374,14 +376,15 @@ export const PLAN_NAME: Record<PlanTierName, string> = {
 /** Đường dẫn sửa thiệp: mọi thiệp đều mở trong editor (kể cả thiệp tạo từ luồng điền thông tin cũ). */
 export const invitationEditHref = (item: Invitation) => `/editor?id=${encodeURIComponent(item.id)}&title=${encodeURIComponent(item.title)}`;
 
-/** Ảnh đại diện của thiệp: ảnh mẫu, hoặc ảnh đầu tiên trong hồ sơ cưới. */
+/** Ảnh đại diện của thiệp: ảnh chụp trong thiệp, ảnh đầu tiên trong hồ sơ cưới, rồi mới tới ảnh mẫu. */
 export const invitationCover = (item: Invitation): string | null => {
-  if (item.template?.thumbnailUrl) return item.template.thumbnailUrl;
+  const photo = cardPhoto(item.contentJson);
+  if (photo) return photo;
   const profile = item.profileJson ?? {};
   const photos = (profile.photos ?? profile.gallery) as unknown;
   if (Array.isArray(photos) && typeof photos[0] === "string") return photos[0];
   if (photos && typeof photos === "object" && typeof (photos as { hero?: unknown }).hero === "string") {
     return (photos as { hero: string }).hero;
   }
-  return null;
+  return item.template?.thumbnailUrl ?? null;
 };
