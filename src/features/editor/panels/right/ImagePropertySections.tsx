@@ -98,7 +98,7 @@ interface ImageActionSectionProps {
   objectFit: ImageElement["objectFit"];
   onObjectFitChange: (objectFit: ImageElement["objectFit"]) => void;
   onCropImage: () => void;
-  onSwitchToImageTab: () => void;
+  onReplaceImage: () => void;
   removingBackground: boolean;
   onRemoveBackground: () => void;
   /** Chỉ có khi ảnh đã được xóa nền */
@@ -109,7 +109,7 @@ export const ImageActionSection: React.FC<ImageActionSectionProps> = ({
   objectFit,
   onObjectFitChange,
   onCropImage,
-  onSwitchToImageTab,
+  onReplaceImage,
   removingBackground,
   onRemoveBackground,
   onRestoreOriginal,
@@ -134,7 +134,7 @@ export const ImageActionSection: React.FC<ImageActionSectionProps> = ({
         <Button
           icon={<CameraOutlined />}
           className="flex-1"
-          onClick={onSwitchToImageTab}
+          onClick={onReplaceImage}
         >
           Đổi ảnh
         </Button>

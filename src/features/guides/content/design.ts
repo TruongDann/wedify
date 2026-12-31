@@ -59,7 +59,7 @@ const textImagesMusic = `
 
 1. Mở **Hình ảnh** → **Tải ảnh lên**, hoặc kéo tối đa 15 ảnh vào. Ảnh đã tải nằm trong **Thư viện ảnh**.
 2. Bấm ảnh trong thư viện để thêm vào thiệp.
-3. Với mẫu có nhiều ảnh, dùng thanh **Thay ảnh nhanh** ở cuối khung thiệp: bấm từng ảnh và chọn ảnh mới, vị trí và khung ảnh được giữ nguyên.
+3. Muốn thay ảnh có sẵn trong mẫu, bấm vào ảnh rồi bấm **Đổi ảnh** và chọn ảnh trong máy: vị trí và khung ảnh được giữ nguyên. Mẫu có nhiều ảnh thì mở thanh **Thay ảnh nhanh** ở cuối khung thiệp để tới từng ảnh.
 
 Chọn một ảnh rồi bấm **Xóa nền (AI)** trong bảng thuộc tính để tách người ra khỏi nền. Việc xoá nền chạy ngay trên trình duyệt của bạn, ảnh không bị gửi đi đâu, và bạn luôn khôi phục được ảnh gốc.
 
