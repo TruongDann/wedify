@@ -17,6 +17,7 @@ import Konva from "konva";
 import { GRID_MAJOR, useEditorStore } from "@/features/editor/store/editorStore";
 import { fitTextSize, isFreeformText } from "@/utils/textLayout";
 import { toWorld } from "@/utils/elementBounds";
+import { useTouchScroll } from "@/features/editor/hooks/useTouchScroll";
 import TextElementComponent from "../elements/TextElement";
 import ImageElementComponent from "../elements/ImageElement";
 import ShapeElementComponent from "../elements/ShapeElement";
@@ -185,6 +186,7 @@ const MIN_SIZE = 4;
 const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) => {
   const stageRef = useRef<Konva.Stage>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
+  const touchScrollRef = useTouchScroll(stageRef);
   const [guides, setGuides] = useState<GuideLine[]>([]);
   const isDragging = useRef(false);
 
@@ -602,7 +604,9 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({ canvasHeight, zoom = 1 }) =
   return (
     <div className="flex items-center justify-center">
       <div
-        className="bg-white shadow-lg rounded-sm overflow-hidden canvas-wrapper"
+        ref={touchScrollRef}
+        // touch-action: cho cuộn, không cho chụm hai ngón phóng cả trang trình thiết kế
+        className="bg-white shadow-lg rounded-sm overflow-hidden canvas-wrapper [touch-action:pan-x_pan-y]"
         style={{
           width: canvasSettings.width,
           height: effectiveHeight,
