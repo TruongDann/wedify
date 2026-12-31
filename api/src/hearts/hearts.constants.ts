@@ -1,6 +1,6 @@
 // Bang gia / quy doi tim. Co the doi qua bien moi truong, khong can sua code.
 export const DEFAULT_HEART_BUY_VND = 1000; // khach nap 1.000đ -> 1 tim
-export const DEFAULT_HEART_CASHOUT_VND = 700; // host doi 1 tim nhan duoc -> 700đ (nen tang giu 30%)
+// Chu thiep doi 1 tim nhan duoc = DEFAULT_HEART_BUY_VND x Plan.giftSharePercent (Free 0%, Basic 70%, Premium 90%)
 
 export const HEART_PACKAGES = [10, 20, 50, 100, 200, 500];
 export const MIN_TOPUP_HEARTS = 10;

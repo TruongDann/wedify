@@ -43,3 +43,7 @@ next-env.d.ts
 
 # runtime uploads
 /api/storage/
+
+# WordPress chạy trên máy (wordpress/local/setup.php)
+/wordpress/local/site/
+/wordpress/local/dang-nhap.txt

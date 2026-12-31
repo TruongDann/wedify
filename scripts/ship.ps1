@@ -82,7 +82,7 @@ if (-not $NoIssue) {
 }
 
 $slug = ConvertTo-Slug $Title
-$branchType = if ($Type -eq 'feat') { 'feature' } else { $Type }
+$branchType = $Type  # khớp quy ước nhánh trong .githooks/pre-push (feat/…, fix/…)
 $branch = if ($issue) { "$branchType/$issue-$slug" } else { "$branchType/$slug" }
 
 Step "Branch: $branch (from $current)"

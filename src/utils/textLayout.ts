@@ -71,6 +71,9 @@ export const measureTextHeight = (el: TextMetrics, width: number): number => {
 /** Chữ uốn cong vẽ theo cung tròn, không xuống dòng: khung tính theo cung (xem utils/textCurve) */
 export const isFreeformText = (el: TextElement) => el.textEffect?.type === "curve";
 
+/** Khung không có chữ (chỉ dùng nền hoặc viền làm thẻ, khung trang trí): không có gì để ôm nên giữ kích thước đã đặt */
+export const isEmptyFrame = (el: TextElement) => !el.content.trim();
+
 /**
  * Kích thước vùng nội dung ôm vừa chữ cho một chiều ngang mong muốn.
  * `maxWidth` giới hạn trên (thường là chiều ngang canvas trừ padding).
@@ -82,7 +85,7 @@ export const fitTextSize = (
 ): { width: number; height: number } => {
   const minWidth = Math.min(Math.max(MIN_WIDTH, measureLongestWord(el)), maxWidth);
   const width = Math.round(Math.min(Math.max(desiredWidth, minWidth), Math.max(maxWidth, minWidth)));
-  return { width, height: measureTextHeight(el, width) };
+  return { width, height: isEmptyFrame(el) ? el.size.height : measureTextHeight(el, width) };
 };
 
 /**
@@ -98,6 +101,7 @@ export const fitTextElement = (
   options: { anchor?: "top" | "center"; maxWidth?: number } = {},
 ): TextElement => {
   if (typeof window === "undefined") return el;
+  if (isEmptyFrame(el)) return el;
   if (isFreeformText(el)) return fitCurvedText(el);
   const { width, height } = fitTextSize(el, el.size.width, options.maxWidth);
   if (width === el.size.width && height === el.size.height) return el;
@@ -120,12 +124,18 @@ export const fitTextElement = (
 };
 
 /**
+ * Phần cung dài hơn dòng chữ: Konva bỏ hẳn chữ cuối nếu cung không đủ chỗ cho cả khoảng giãn sau chữ đó,
+ * và nó cộng bề rộng từng chữ một (không tính kerning) nên có khi dài hơn cả dòng một chút.
+ */
+const curveSlack = (el: TextElement) => 2 * Math.max(el.letterSpacing, 0) + el.fontSize * 0.2;
+
+/**
  * Chữ cong: khung vừa khít cung tròn (dài bằng dòng chữ), giữ nguyên tâm khi đổi độ cong / cỡ chữ
  * để chữ cong quanh chỗ cũ chứ không trôi đi.
  */
 const fitCurvedText = (el: TextElement): TextElement => {
   const { width, height } = curveBoxSize(
-    measureNaturalWidth(el),
+    measureNaturalWidth(el) + curveSlack(el),
     el.fontSize,
     el.textEffect?.curveAmount ?? 0,
     el.lineHeight,

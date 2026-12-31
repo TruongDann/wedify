@@ -12,6 +12,8 @@ import {
 } from "@ant-design/icons";
 
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { useImageQuotaGuard } from "@/features/editor/hooks/useImageQuota";
+import { CARD_CATEGORIES } from "@/constants/cardCategories";
 import { COLOR_PALETTE } from "@/constants/colors";
 import {
   ViewerDisplaySection,
@@ -121,14 +123,9 @@ export const CardInfoSection: React.FC<CardInfoSectionProps> = ({
             <Select
               value={cardCategory}
               onChange={onCategoryChange}
+              options={CARD_CATEGORIES}
               className="flex-1"
-            >
-              <Option value="wedding">Thiệp cưới</Option>
-              <Option value="birthday">Sinh nhật</Option>
-              <Option value="invitation">Thiệp mời</Option>
-              <Option value="greeting">Thiệp chúc mừng</Option>
-              <Option value="other">Khác</Option>
-            </Select>
+            />
           </PropertyRow>
 
           <PropertyRow label="Trạng thái">
@@ -322,6 +319,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
   onToggle,
 }) => {
   const { canvasSettings, setCanvasSettings } = useEditorStore();
+  const fitsQuota = useImageQuotaGuard();
   const backgroundColor = canvasSettings.backgroundColor;
   const backgroundImage = canvasSettings.backgroundImage;
   const backgroundSize = canvasSettings.backgroundSize;
@@ -333,7 +331,9 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setCanvasSettings({ backgroundImage: event.target?.result as string });
+        const image = event.target?.result as string;
+        if (!fitsQuota((c) => [c.elements, { ...c.canvasSettings, backgroundImage: image }])) return;
+        setCanvasSettings({ backgroundImage: image });
         message.success("Đã tải lên ảnh nền!");
       };
       reader.readAsDataURL(file);
@@ -350,7 +350,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
         onToggle={onToggle}
       />
       <Collapsible open={expandedSections.includes("background")}>
-        <div className="px-4 pt-3 pb-4 space-y-4">
+        <div className="px-4 pt-3 pb-4 flex flex-col gap-4">
           {/* Màu nền */}
           <div>
             <PropertyRow label="Màu nền">
@@ -385,7 +385,7 @@ export const BackgroundSection: React.FC<BackgroundSectionProps> = ({
             <span className="text-sm font-medium text-ink-2 block mb-2">Ảnh nền</span>
 
             {backgroundImage ? (
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 <div className="relative">
                   <img
                     src={backgroundImage}
@@ -466,7 +466,7 @@ export const PageSettings: React.FC<PageSettingsProps> = ({
   sizeLinked,
   onToggleSizeLinked,
 }) => (
-  <div className="p-4 space-y-3">
+  <div className="p-4 flex flex-col gap-3">
     <CardInfoSection
       cardTitle={cardTitle}
       cardCategory={cardCategory}

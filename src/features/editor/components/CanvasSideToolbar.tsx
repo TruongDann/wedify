@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Palette,
   Ruler,
+  TextCursorInput,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
 } from "@/features/editor/store/editorStore";
 import type { TabKey } from "./EditorSidebar";
 import type { CanvasSettings, EditorElement } from "@/types/editor";
+import { QuickTextModal } from "./QuickTextModal";
 import { collectCardColors, isLightColor, replaceCardColor } from "@/utils/cardColors";
 
 /** Khối nổi dạng viên thuốc chứa các nút icon */
@@ -117,7 +119,7 @@ const GridSettings: React.FC = () => {
   const setViewOption = useEditorStore((s) => s.setViewOption);
 
   return (
-    <div className="w-72 space-y-4 p-1">
+    <div className="w-72 flex flex-col gap-4 p-1">
       <div className="flex items-center justify-between">
         <span className="text-base font-semibold text-ink">Bật / tắt lưới</span>
         <Switch
@@ -127,7 +129,7 @@ const GridSettings: React.FC = () => {
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div className="text-sm font-medium text-ink-2">Màu lưới</div>
         <div className="flex gap-2">
           {GRID_COLORS.map((color) => {
@@ -156,7 +158,7 @@ const GridSettings: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div className="text-sm font-medium text-ink-2">Kích thước</div>
         <InputNumber
           min={GRID_SIZE_MIN}
@@ -340,6 +342,10 @@ const CardColorList: React.FC<{ open: boolean }> = ({ open }) => {
 // ---------------------------------------------------------------------------
 interface CanvasSideToolbarProps extends ZoomControlProps {
   onOpenTab: (tab: TabKey) => void;
+  /** Cuộn khung canvas tới phần tử (dùng cho Sửa nhanh chữ) */
+  onFocusElement?: (element: EditorElement) => void;
+  /** Mở trang ở trạng thái thu gọn (điện thoại, để không che thiệp). */
+  defaultCollapsed?: boolean;
 }
 
 export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
@@ -347,13 +353,16 @@ export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
   onZoomChange,
   onZoomReset,
   onOpenTab,
+  onFocusElement,
+  defaultCollapsed = false,
 }) => {
   const { message } = App.useApp();
   const viewOptions = useEditorStore((s) => s.viewOptions);
   const setViewOption = useEditorStore((s) => s.setViewOption);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [quickTextOpen, setQuickTextOpen] = useState(false);
 
   return (
     <div className="flex h-full flex-col items-end gap-3">
@@ -393,9 +402,17 @@ export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
                   icon={Ruler}
                   active={viewOptions.rulers}
                   onClick={() => setViewOption("rulers", !viewOptions.rulers)}
+                  className="max-md:hidden"
                 />
-                <IconButton label="Phím tắt" icon={Keyboard} onClick={() => setShortcutsOpen(true)} />
+                {/* Điện thoại không có bàn phím vật lý: ẩn thước kẻ và phím tắt */}
+                <IconButton
+                  label="Phím tắt"
+                  icon={Keyboard}
+                  onClick={() => setShortcutsOpen(true)}
+                  className="max-md:hidden"
+                />
                 <IconButton label="Lớp" icon={Layers} onClick={() => onOpenTab("layers")} />
+                <IconButton label="Sửa nhanh chữ" icon={TextCursorInput} onClick={() => setQuickTextOpen(true)} />
               </div>
 
               <ZoomControl zoom={zoom} onZoomChange={onZoomChange} onZoomReset={onZoomReset} />
@@ -440,6 +457,11 @@ export const CanvasSideToolbar: React.FC<CanvasSideToolbarProps> = ({
       </Tooltip>
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <QuickTextModal
+        open={quickTextOpen}
+        onClose={() => setQuickTextOpen(false)}
+        onFocusElement={onFocusElement}
+      />
     </div>
   );
 };

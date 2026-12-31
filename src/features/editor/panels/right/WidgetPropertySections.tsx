@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ColorPicker, Input, Select, Slider, Switch } from "antd";
+import { ColorPicker, Input, Select, Slider, Switch, Segmented } from "antd";
 import {
   CalendarOutlined,
   EnvironmentOutlined,
@@ -14,6 +14,7 @@ import { loadGoogleFont } from "@/utils/fontLoader";
 import { layoutRsvp } from "@/features/card/utils/widgetModel";
 import { PropertyRow, SectionHeader } from "@/features/editor/shared";
 import { Collapsible } from "@/features/editor/shared/Collapsible";
+import { WidgetPresetPicker } from "./WidgetPresetPicker";
 
 interface SectionProps {
   element: WidgetElement;
@@ -33,6 +34,8 @@ export const WIDGET_LABELS: Record<WidgetElement["widget"], string> = {
   slideshow: "Trình chiếu ảnh",
   album: "Album ảnh",
   giftQr: "QR mừng cưới",
+  envelope: "Phong bì",
+  particle: "Hiệu ứng hạt",
 };
 
 const Color: React.FC<{ value: string; onChange: (hex: string) => void }> = ({
@@ -67,6 +70,7 @@ export const WidgetStyleSection: React.FC<SectionProps> = ({
       />
       <Collapsible open={isExpanded}>
         <div className="px-4 pt-3 pb-1">
+          <WidgetPresetPicker element={element} onUpdate={onUpdate} />
           {usesDate && (
             <PropertyRow label="Ngày giờ cưới">
               <Input
@@ -75,6 +79,34 @@ export const WidgetStyleSection: React.FC<SectionProps> = ({
                 onChange={(e) => e.target.value && onUpdate({ eventDate: e.target.value })}
               />
             </PropertyRow>
+          )}
+          {element.widget === "calendar" && (
+            <>
+              <PropertyRow label="Tháng và thứ">
+                <Segmented
+                  block
+                  className="flex-1"
+                  value={element.calendarHeader === false ? "hide" : "show"}
+                  options={[
+                    { label: "Hiện", value: "show" },
+                    { label: "Ẩn", value: "hide" },
+                  ]}
+                  onChange={(value) => onUpdate({ calendarHeader: value === "show" })}
+                />
+              </PropertyRow>
+              <PropertyRow label="Dấu ngày cưới">
+                <Segmented
+                  block
+                  className="flex-1"
+                  value={element.dayMarker ?? "heart"}
+                  options={[
+                    { label: "Trái tim", value: "heart" },
+                    { label: "Vệt cọ", value: "brush" },
+                  ]}
+                  onChange={(value) => onUpdate({ dayMarker: value as WidgetElement["dayMarker"] })}
+                />
+              </PropertyRow>
+            </>
           )}
           <PropertyRow label="Font">
             <Select

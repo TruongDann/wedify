@@ -2,67 +2,70 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { App, Button, Form, Input, InputNumber, Space, Tag } from "antd";
+import { App, Button, Form, InputNumber, Space, Tag } from "antd";
 import { ArrowLeft, Clock, History, Wallet } from "lucide-react";
 import {
   api,
+  fetchBankAccount,
   fetchWallet,
   formatDate,
   formatNumber,
   formatVnd,
+  groupedNumberInput,
   useDashboardQuery,
+  type BankAccount,
+  WITHDRAW_STATUS,
   type Withdrawal,
 } from "@/features/dashboard/api";
-import { useDashboardSession } from "@/features/dashboard/session";
-import { Card, DataTable, EmptyState, ErrorState, Illustration, PageHeader, StatCard } from "@/features/dashboard/ui";
+import { BankAccountSection } from "@/features/dashboard/components/BankAccountSection";
+import { legalHref } from "@/features/legal/links";
+import { Callout, Card, DataTable, EmptyState, ErrorState, Illustration, PageHeader, StatCard } from "@/features/dashboard/ui";
 
 interface HeartInfo {
   receivedHearts: number;
   heartBalance: number;
+  /** Tiền nhận được cho mỗi tim khi đổi, theo gói hiện tại (0 = gói chưa đổi được) */
   cashoutRateVnd: number;
+  sharePercent: number;
+  planName: string;
 }
-
-const WITHDRAW_STATUS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "Đang xử lý", color: "gold" },
-  APPROVED: { label: "Đã duyệt", color: "blue" },
-  PAID: { label: "Đã thanh toán", color: "green" },
-  REJECTED: { label: "Từ chối", color: "red" },
-};
 
 const MIN_WITHDRAW = 50_000;
 
 interface WithdrawForm {
   amount: number;
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
 }
 
 export default function WalletPage() {
   const { message } = App.useApp();
-  const { me } = useDashboardSession();
   const [form] = Form.useForm<WithdrawForm>();
   const [submitting, setSubmitting] = useState(false);
   const [exchangeAmount, setExchangeAmount] = useState<number | null>(null);
   const [exchanging, setExchanging] = useState(false);
 
-  const { data, loading, error, reload } = useDashboardQuery(async () => {
-    const [wallet, hearts] = await Promise.all([
+  const { data, setData, loading, error, reload } = useDashboardQuery(async () => {
+    const [wallet, hearts, bankAccount] = await Promise.all([
       fetchWallet(),
-      api<HeartInfo>("/hearts/me").catch(() => ({ receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0 })),
+      api<HeartInfo>("/hearts/me").catch(() => null),
+      fetchBankAccount().catch(() => null),
     ]);
-    return { wallet, hearts };
+    return { wallet, hearts, bankAccount };
   });
+  const bankAccount = data?.bankAccount ?? null;
+  const setBankAccount = (account: BankAccount | null) =>
+    setData((current) => (current ? { ...current, bankAccount: account } : current));
 
   const balance = data?.wallet.balance ?? 0;
   const withdrawals = useMemo(() => data?.wallet.withdrawals ?? [], [data]);
-  const hearts = data?.hearts ?? { receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0 };
+  const hearts = data?.hearts ?? { receivedHearts: 0, heartBalance: 0, cashoutRateVnd: 0, sharePercent: 0, planName: "" };
+  // Gói Free nhận 0% giá trị quà tim: tim vẫn giữ trong ví, nâng gói thì đổi được
+  const canExchange = hearts.cashoutRateVnd > 0;
   const paid = withdrawals.filter((w) => w.status === "PAID").reduce((sum, w) => sum + Number(w.amount), 0);
   const pending = withdrawals
     .filter((w) => w.status === "PENDING" || w.status === "APPROVED")
     .reduce((sum, w) => sum + Number(w.amount), 0);
 
-  // Điền sẵn tài khoản ngân hàng của lần rút gần nhất
+  // Chưa lưu tài khoản: gợi ý tài khoản của lần rút gần nhất
   const lastBank = withdrawals.find((w) => w.bankInfo?.accountNumber)?.bankInfo;
 
   const exchangeHearts = async () => {
@@ -88,14 +91,8 @@ export default function WalletPage() {
     try {
       await api("/wallet/withdrawals", {
         method: "POST",
-        body: JSON.stringify({
-          amount: Number(values.amount),
-          bankInfo: {
-            bankName: values.bankName.trim(),
-            accountNumber: values.accountNumber.trim(),
-            accountHolder: values.accountHolder.trim(),
-          },
-        }),
+        // Không gửi bankInfo: API rút về tài khoản đã lưu
+        body: JSON.stringify({ amount: Number(values.amount) }),
       });
       message.success("Đã gửi yêu cầu rút tiền. Wedify sẽ xử lý trong thời gian sớm nhất.");
       form.resetFields(["amount"]);
@@ -126,9 +123,15 @@ export default function WalletPage() {
       </div>
 
       <Card
-        className="mb-4"
+        className="mb-4!"
         title="Tim nhận được từ quà tặng"
-        description={hearts.cashoutRateVnd ? `1 tim = ${formatVnd(hearts.cashoutRateVnd)}. Tiền sau khi đổi được cộng vào số dư.` : undefined}
+        description={
+          !data?.hearts
+            ? undefined
+            : canExchange
+              ? `Gói ${hearts.planName} nhận ${hearts.sharePercent}% giá trị quà: 1 tim = ${formatVnd(hearts.cashoutRateVnd)}. Tiền sau khi đổi được cộng vào số dư.`
+              : `Gói ${hearts.planName} chưa đổi được tim nhận được ra tiền. Tim vẫn được giữ trong ví.`
+        }
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           <div className="flex items-center gap-2 text-2xl font-semibold text-ink tabular-nums">
@@ -139,6 +142,7 @@ export default function WalletPage() {
             <InputNumber
               min={1}
               max={hearts.receivedHearts || undefined}
+              disabled={!canExchange}
               value={exchangeAmount}
               onChange={(value) => setExchangeAmount(value ? Math.floor(Number(value)) : null)}
               placeholder="Số tim muốn đổi"
@@ -148,30 +152,41 @@ export default function WalletPage() {
             <Button
               type="primary"
               loading={exchanging}
-              disabled={!exchangeAmount || exchangeAmount > hearts.receivedHearts}
+              disabled={!canExchange || !exchangeAmount || exchangeAmount > hearts.receivedHearts}
               onClick={exchangeHearts}
             >
               Đổi sang tiền
             </Button>
           </Space.Compact>
         </div>
+        {data?.hearts && !canExchange && (
+          <Callout
+            className="mt-4"
+            action={
+              <Link href="/dashboard/plan">
+                <Button type="primary" shape="round" size="small">
+                  Xem gói
+                </Button>
+              </Link>
+            }
+          >
+            Nâng cấp gói để đổi tim ra tiền và rút về ngân hàng. Mỗi gói nhận một phần trăm giá trị quà khác nhau, tính theo gói lúc bạn đổi.
+          </Callout>
+        )}
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div id="withdraw" className="scroll-mt-20 lg:col-span-5">
           <Card title="Yêu cầu rút tiền" description={`Tối thiểu ${formatVnd(MIN_WITHDRAW)} mỗi lần.`}>
-            <Form<WithdrawForm>
-              form={form}
-              layout="vertical"
-              requiredMark={false}
-              onFinish={requestWithdrawal}
-              initialValues={{
-                bankName: lastBank?.bankName ?? "",
-                accountNumber: lastBank?.accountNumber ?? "",
-                accountHolder: lastBank?.accountHolder ?? (me?.name ?? "").toUpperCase(),
-              }}
-              key={lastBank?.accountNumber ?? "empty"}
-            >
+            <div className="mb-5">
+              <BankAccountSection
+                account={bankAccount}
+                suggestion={lastBank}
+                loading={loading && !data}
+                onChange={setBankAccount}
+              />
+            </div>
+            <Form<WithdrawForm> form={form} layout="vertical" requiredMark={false} onFinish={requestWithdrawal}>
               <Form.Item
                 label="Số tiền muốn rút"
                 name="amount"
@@ -184,25 +199,32 @@ export default function WalletPage() {
                 <InputNumber<number>
                   className="w-full!"
                   step={50_000}
-                  formatter={(value) => `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}
-                  parser={(value) => Number(value?.replace(/\./g, "")) || 0}
+                  {...groupedNumberInput}
                   addonAfter="đ"
                   placeholder="500.000"
                 />
               </Form.Item>
-              <Form.Item label="Ngân hàng" name="bankName" rules={[{ required: true, message: "Nhập tên ngân hàng" }]}>
-                <Input placeholder="VD: Vietcombank" />
-              </Form.Item>
-              <Form.Item label="Số tài khoản" name="accountNumber" rules={[{ required: true, message: "Nhập số tài khoản" }]}>
-                <Input inputMode="numeric" placeholder="VD: 0123456789" />
-              </Form.Item>
-              <Form.Item label="Tên chủ tài khoản" name="accountHolder" rules={[{ required: true, message: "Nhập tên chủ tài khoản" }]}>
-                <Input placeholder="VD: NGUYEN VAN AN" />
-              </Form.Item>
-              <Button type="primary" htmlType="submit" block loading={submitting} disabled={balance < MIN_WITHDRAW}>
-                {balance < MIN_WITHDRAW ? "Số dư chưa đủ để rút" : "Gửi yêu cầu rút tiền"}
+              <Button
+                type="primary"
+                htmlType="submit"
+                block
+                loading={submitting}
+                disabled={balance < MIN_WITHDRAW || !bankAccount}
+              >
+                {balance < MIN_WITHDRAW
+                  ? "Số dư chưa đủ để rút"
+                  : !bankAccount
+                    ? "Thêm tài khoản để rút"
+                    : "Gửi yêu cầu rút tiền"}
               </Button>
             </Form>
+            <p className="mt-3 mb-0 text-xs text-ink-3">
+              Xem cách tính tiền quà và quy trình rút tiền ở{" "}
+              <Link href={legalHref("chinh-sach-qua-tang")} className="text-link!">
+                chính sách quà tặng
+              </Link>
+              .
+            </p>
           </Card>
         </div>
 

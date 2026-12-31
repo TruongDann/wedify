@@ -293,8 +293,6 @@ export const GRAPHICS_MANIFEST: Record<string, string[]> = {
     "imgi_122_8ynpa7567o83lfqoax74bm.webp"
   ],
   "dividers": [
-    "download (1).svg",
-    "download.svg",
     "imgi_3_16cvdln0hsto193fhow8kr.svg",
     "imgi_4_18dny130zxalxd2ti99o2s.svg",
     "imgi_5_3r98hnjndkxpu9zf004mj.svg",

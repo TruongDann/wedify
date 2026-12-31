@@ -13,14 +13,14 @@ import {
   formatMonthTitle,
   getCalendarWeeks,
   getCountdown,
-  layoutCalendar,
-  layoutCountdown,
+  countdownLook,
   layoutRsvp,
   pad2,
   parseEventDate,
   widgetFontSize,
   isFramedWidget,
 } from "@/features/card/utils/widgetModel";
+import { BRUSH_HEART, calendarLayout, countdownBoxes, markerSize } from "@/features/card/utils/widgetLook";
 import {
   AlbumShape,
   CallShape,
@@ -29,6 +29,9 @@ import {
   SlideshowShape,
   YoutubeShape,
 } from "./WidgetExtraShapes";
+import EnvelopeShape from "./EnvelopeShape";
+import { onColor } from "@/features/card/utils/widgetTheme";
+import ParticleShape from "./ParticleShape";
 
 interface WidgetElementProps {
   element: WidgetElement;
@@ -42,30 +45,31 @@ interface WidgetElementProps {
 type BodyProps = { element: WidgetElement };
 
 const Calendar: React.FC<BodyProps> = ({ element }) => {
-  const { width, height } = element.size;
+  const { width } = element.size;
   const date = parseEventDate(element.eventDate);
   const weeks = getCalendarWeeks(date);
-  const L = layoutCalendar(width, height, weeks.length);
+  const L = calendarLayout(element, weeks.length);
+  const brush = element.dayMarker === "brush";
   const fs = widgetFontSize(element);
   const font = element.fontFamily;
   const top = L.padding + L.titleHeight + L.weekdayHeight;
 
   return (
     <>
-      <Text
+      {L.header && <Text
         x={L.padding}
         y={L.padding}
         width={width - L.padding * 2}
         height={L.titleHeight}
         text={formatMonthTitle(date)}
-        fontFamily={font}
-        fontSize={fs * 1.3}
-        fontStyle="bold"
+        fontFamily={element.titleFontFamily ?? font}
+        fontSize={fs * (element.titleFontFamily ? 1.8 : 1.3)}
+        fontStyle={element.titleFontFamily ? "normal" : "bold"}
         fill={element.color}
         align="center"
         verticalAlign="middle"
-      />
-      {WEEKDAYS.map((d, i) => (
+      />}
+      {L.header && WEEKDAYS.map((d, i) => (
         <Text
           key={d}
           x={L.padding + i * L.colWidth}
@@ -74,10 +78,10 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
           height={L.weekdayHeight}
           text={d}
           fontFamily={font}
-          fontSize={fs * 0.9}
-          fontStyle="bold"
+          fontSize={fs * (element.titleFontFamily ? 0.72 : 0.9)}
+          fontStyle={element.titleFontFamily ? "normal" : "bold"}
           fill={element.color}
-          opacity={0.75}
+          opacity={element.titleFontFamily ? 1 : 0.75}
           align="center"
           verticalAlign="middle"
         />
@@ -88,27 +92,30 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
           const x = L.padding + di * L.colWidth;
           const y = top + wi * L.rowHeight;
           const marked = day === date.getDate();
-          const heart = Math.min(L.colWidth, L.rowHeight) * 0.92;
+          const heart = markerSize(element, L.colWidth, L.rowHeight);
           return (
             <Group key={`${wi}-${di}`} x={x} y={y}>
-              {marked && (
-                <Path
-                  data={HEART_PATH}
-                  x={(L.colWidth - heart) / 2}
-                  y={(L.rowHeight - heart) / 2}
-                  scaleX={heart}
-                  scaleY={heart}
-                  fill={element.accentColor}
-                />
-              )}
+              {marked &&
+                (brush ? BRUSH_HEART : [[HEART_PATH, 1] as const]).map(([data, opacity]) => (
+                  <Path
+                    key={data}
+                    data={data}
+                    x={(L.colWidth - heart) / 2}
+                    y={(L.rowHeight - heart) / 2}
+                    scaleX={heart}
+                    scaleY={heart}
+                    fill={element.accentColor}
+                    opacity={opacity}
+                  />
+                ))}
               <Text
                 width={L.colWidth}
                 height={L.rowHeight}
                 text={String(day)}
                 fontFamily={font}
                 fontSize={fs}
-                fontStyle={marked ? "bold" : "normal"}
-                fill={marked ? "#ffffff" : element.color}
+                fontStyle={marked && !brush ? "bold" : "normal"}
+                fill={marked ? onColor(element.accentColor) : element.color}
                 align="center"
                 verticalAlign="middle"
               />
@@ -123,39 +130,64 @@ const Calendar: React.FC<BodyProps> = ({ element }) => {
 const Countdown: React.FC<BodyProps> = ({ element }) => {
   // Trên canvas chỉ cần ảnh tĩnh: số ngày/giờ còn lại tại lúc vẽ
   const parts = getCountdown(parseEventDate(element.eventDate));
+  const look = countdownLook(element);
   return (
     <>
-      {layoutCountdown(element.size.width, element.size.height).map((box) => (
-        <Group key={box.key} x={box.x}>
-          <Rect
-            width={box.width}
-            height={box.height}
-            fill={element.accentColor}
-            cornerRadius={element.borderRadius}
-          />
+      {countdownBoxes(element).map((box, i, all) => (
+        <Group key={box.key} x={box.x} y={box.y}>
+          {(look.style === "boxes" || box.small) && (
+            <Rect
+              width={box.width}
+              height={box.height}
+              fill={element.accentColor}
+              cornerRadius={element.borderRadius}
+              stroke={look.border ? look.borderColor : undefined}
+              strokeWidth={look.border}
+              {...(element.shadow && { shadowColor: "#000000", shadowOpacity: 0.12, shadowBlur: 10, shadowOffsetY: 3 })}
+            />
+          )}
+          {look.style === "circles" && (
+            <Circle
+              x={box.width / 2}
+              y={box.height / 2}
+              radius={box.circle / 2 - look.border / 2}
+              fill={element.accentColor}
+              stroke={look.border ? look.borderColor : undefined}
+              strokeWidth={look.border}
+              {...(element.shadow && { shadowColor: "#000000", shadowOpacity: 0.12, shadowBlur: 10, shadowOffsetY: 3 })}
+            />
+          )}
+          {look.style === "plain" && i < all.length - 1 && (
+            <Line
+              points={[box.width + box.gap / 2, box.height * 0.22, box.width + box.gap / 2, box.height * 0.78]}
+              stroke={look.ink}
+              strokeWidth={1}
+              opacity={0.35}
+            />
+          )}
           <Text
-            y={box.height * 0.12}
+            y={box.valueY}
             width={box.width}
-            height={box.height * 0.5}
-            text={pad2(parts[box.key])}
+            height={box.valueSize * 1.15}
+            text={box.small ? String(parts[box.key]) : pad2(parts[box.key])}
             fontFamily={element.fontFamily}
             fontSize={box.valueSize}
-            fontStyle="bold"
-            fill={element.color}
+            fontStyle={box.small ? "normal" : "bold"}
+            fill={look.ink}
             align="center"
-            verticalAlign="bottom"
+            verticalAlign="middle"
           />
           <Text
-            y={box.height * 0.64}
+            y={box.labelY}
             width={box.width}
-            height={box.height * 0.26}
+            height={box.labelSize * 1.3}
             text={box.label}
             fontFamily={element.fontFamily}
             fontSize={box.labelSize}
-            fill={element.color}
-            opacity={0.9}
+            fill={look.ink}
+            opacity={box.small ? 1 : look.style === "plain" ? 0.75 : 0.9}
             align="center"
-            verticalAlign="top"
+            verticalAlign="middle"
           />
         </Group>
       ))}
@@ -234,7 +266,7 @@ const MapPlaceholder: React.FC<BodyProps> = ({ element }) => {
       <Text x={12} y={mapH + 35} width={width - btnW - 34} text={element.map.address} fontFamily={element.fontFamily} fontSize={12} fill={element.color} opacity={0.7} wrap="none" ellipsis />
       <Group x={width - btnW - 12} y={mapH + (MAP_FOOTER_HEIGHT - 34) / 2}>
         <Rect width={btnW} height={34} fill={element.accentColor} cornerRadius={6} />
-        <Text width={btnW} height={34} text={element.map.buttonText} fontFamily={element.fontFamily} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" />
+        <Text width={btnW} height={34} text={element.map.buttonText} fontFamily={element.fontFamily} fontSize={13} fontStyle="bold" fill={onColor(element.accentColor)} align="center" verticalAlign="middle" />
       </Group>
     </>
   );
@@ -251,6 +283,7 @@ const WidgetElementComponent: React.FC<WidgetElementProps> = ({
   useElementAnimation(groupRef, element);
   const { width, height } = element.size;
   const framed = isFramedWidget(element);
+  const border = element.borderWidth ?? 0;
 
   const Body = {
     calendar: Calendar,
@@ -263,6 +296,8 @@ const WidgetElementComponent: React.FC<WidgetElementProps> = ({
     slideshow: SlideshowShape,
     album: AlbumShape,
     giftQr: GiftQrShape,
+    envelope: EnvelopeShape,
+    particle: ParticleShape,
   }[element.widget];
 
   return (
@@ -281,24 +316,53 @@ const WidgetElementComponent: React.FC<WidgetElementProps> = ({
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
       onTransformEnd={onTransformEnd}
-      clipFunc={
-        framed && element.borderRadius > 0
-          ? (ctx) => {
-              ctx.beginPath();
-              ctx.roundRect(0, 0, width, height, element.borderRadius);
-              ctx.closePath();
-            }
-          : undefined
-      }
     >
-      {/* Nền (luôn có để bấm chọn được cả vùng trống) */}
-      <Rect
-        width={width}
-        height={height}
-        fill={framed && element.backgroundColor !== "transparent" ? element.backgroundColor : "rgba(0,0,0,0)"}
-        cornerRadius={framed ? element.borderRadius : 0}
-      />
-      <Body element={element} />
+      {/* Bóng nằm ngoài vùng cắt bo góc nên vẽ ở lớp ngoài */}
+      {framed && element.shadow && element.backgroundColor !== "transparent" && (
+        <Rect
+          width={width}
+          height={height}
+          cornerRadius={element.borderRadius}
+          fill={element.backgroundColor}
+          shadowColor="#000000"
+          shadowOpacity={0.14}
+          shadowBlur={18}
+          shadowOffsetY={6}
+          listening={false}
+        />
+      )}
+      <Group
+        clipFunc={
+          framed && element.borderRadius > 0
+            ? (ctx) => {
+                ctx.beginPath();
+                ctx.roundRect(0, 0, width, height, element.borderRadius);
+                ctx.closePath();
+              }
+            : undefined
+        }
+      >
+        {/* Nền (luôn có để bấm chọn được cả vùng trống) */}
+        <Rect
+          width={width}
+          height={height}
+          fill={framed && element.backgroundColor !== "transparent" ? element.backgroundColor : "rgba(0,0,0,0)"}
+          cornerRadius={framed ? element.borderRadius : 0}
+        />
+        <Body element={element} />
+      </Group>
+      {framed && border > 0 && (
+        <Rect
+          x={border / 2}
+          y={border / 2}
+          width={width - border}
+          height={height - border}
+          cornerRadius={Math.max(0, element.borderRadius - border / 2)}
+          stroke={element.borderColor || element.accentColor}
+          strokeWidth={border}
+          listening={false}
+        />
+      )}
     </Group>
   );
 };

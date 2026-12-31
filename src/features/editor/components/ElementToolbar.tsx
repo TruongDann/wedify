@@ -21,6 +21,7 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   Group,
+  ImageUp,
   Trash2,
   Ungroup,
   Layers,
@@ -29,6 +30,8 @@ import {
 import { Lock, LockOpen } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { useReplaceImage } from "@/features/editor/hooks/useReplaceImage";
+import { isSvgSource } from "@/utils/imageSource";
 import { EditorElement, Position } from "@/types/editor";
 import {
   elementBox,
@@ -43,14 +46,69 @@ interface Props {
   zoom: number;
 }
 
-const TOOLBAR_HEIGHT = 44;
-const GAP = 22;
-const ROTATE_GAP = 36;
+export const TOOLBAR_HEIGHT = 44;
+export const TOOLBAR_GAP = 22;
+export const ROTATE_GAP = 36;
+const GAP = TOOLBAR_GAP;
 
-const btn =
+export const toolbarBtn =
   "w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-surface-muted transition-colors";
 
-interface RotateDrag {
+/** Phần tử cao hơn mức này (px màn hình) mà sát mép trên thiệp thì thanh công cụ nằm đè lên đầu phần tử */
+const TALL = 240;
+
+/**
+ * Thanh công cụ nổi phía trên khung chọn (hết chỗ thì xuống dưới). Không tràn ra ngoài mép trái / phải thiệp,
+ * và bám theo khi cuộn để phần tử cao hơn màn hình vẫn thấy thanh. Các số đo là px trên vùng làm việc.
+ */
+const FloatingBar: React.FC<{
+  centerX: number;
+  top: number;
+  bottom: number;
+  zoom: number;
+  children: React.ReactNode;
+}> = ({ centerX, top, bottom, zoom, children }) => {
+  const frameWidth = useEditorStore((state) => state.canvasSettings.width) * zoom;
+  const above = top - TOOLBAR_HEIGHT - GAP;
+  const tall = bottom - top > TALL;
+  // Dời xuống dưới thì chừa chỗ cho nút xoay
+  const barTop = above >= 0 ? above : tall ? Math.max(top, 0) + 8 : bottom + GAP + ROTATE_GAP;
+  return (
+    <div
+      className="absolute inset-x-0"
+      style={{ top: barTop, height: Math.max(bottom - barTop, TOOLBAR_HEIGHT) }}
+    >
+      <div
+        className="pointer-events-auto sticky top-2 flex w-max items-center gap-1 px-2 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)]"
+        style={{
+          // % trong translateX tính theo bề ngang thanh, trong marginLeft theo bề ngang thiệp
+          marginLeft: centerX,
+          height: TOOLBAR_HEIGHT,
+          transform: `translateX(max(${-centerX}px, min(-50%, ${frameWidth - centerX}px - 100%)))`,
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
+const ReplaceImageButton: React.FC<{ elementId: string }> = ({ elementId }) => {
+  const replaceImage = useReplaceImage();
+  return (
+    <button
+      type="button"
+      className={`${toolbarBtn} w-auto! px-3 gap-1.5 whitespace-nowrap text-[13px] font-medium`}
+      onClick={() => replaceImage(elementId)}
+    >
+      <ImageUp size={16} />
+      Đổi ảnh
+    </button>
+  );
+};
+
+export interface RotateDrag {
   /** Vị trí nút xoay (px trên vùng làm việc) trong lúc kéo: chạy vòng quanh tâm theo con trỏ */
   handle: Position;
   /** Góc đang hiển thị trên nhãn */
@@ -115,7 +173,7 @@ const useRotateHandle = (rootRef: React.RefObject<HTMLDivElement | null>, zoom: 
 };
 
 /** Nút xoay tròn dưới khung chọn, kèm nhãn số độ khi đang kéo */
-const RotateHandle: React.FC<{
+export const RotateHandle: React.FC<{
   position: Position;
   drag: RotateDrag | null;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -150,6 +208,7 @@ const RotateHandle: React.FC<{
 const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
   const {
     elements,
+    selectedElementId,
     selectedElementIds,
     groupSelection,
     ungroupSelection,
@@ -202,9 +261,10 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
   const pivot = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
   const canRotate = selected.some((e) => !e.locked);
 
-  const rawTop = minY * zoom - TOOLBAR_HEIGHT - GAP;
-  // Thanh công cụ dời xuống dưới thì chừa chỗ cho nút xoay
-  const top = rawTop < 0 ? maxY * zoom + GAP + ROTATE_GAP : rawTop;
+  // Chạm một phần tử trong nhóm là chọn cả nhóm: đổi đúng ảnh vừa chạm, hoặc ảnh chụp duy nhất của nhóm
+  const photos = selected.filter((e) => e.type === "image" && !isSvgSource(e.src));
+  const tapped = photos.find((e) => e.id === selectedElementId);
+  const replaceable = isGroup ? (tapped ?? (photos.length === 1 ? photos[0] : undefined)) : undefined;
 
   return (
     <div ref={rootRef} className="absolute inset-0 z-30 pointer-events-none">
@@ -215,20 +275,12 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
           onPointerDown={(e) => rotate.start(e, selected, pivot, 0)}
         />
       )}
-      <div
-        className="pointer-events-auto absolute flex items-center gap-1 px-2 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)]"
-        style={{
-          left: ((minX + maxX) / 2) * zoom,
-          top,
-          height: TOOLBAR_HEIGHT,
-          transform: "translateX(-50%)",
-        }}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
+      <FloatingBar zoom={zoom} centerX={pivot.x * zoom} top={minY * zoom} bottom={maxY * zoom}>
+        {replaceable && <ReplaceImageButton elementId={replaceable.id} />}
         <Tooltip title={isGroup ? "Bỏ nhóm (Ctrl+Shift+G)" : "Nhóm (Ctrl+G)"}>
           <button
             type="button"
-            className={`${btn} w-auto! px-3 gap-1.5 text-[13px] font-medium`}
+            className={`${toolbarBtn} w-auto! px-3 gap-1.5 text-[13px] font-medium`}
             onClick={isGroup ? ungroupSelection : groupSelection}
           >
             {isGroup ? <Ungroup size={16} /> : <Group size={16} />}
@@ -237,7 +289,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         </Tooltip>
         <Dropdown menu={{ items: alignItems, onClick: onAlign }} trigger={["click"]}>
           <Tooltip title="Căn chỉnh">
-            <button type="button" className={btn} aria-label="Căn chỉnh">
+            <button type="button" className={toolbarBtn} aria-label="Căn chỉnh">
               <AlignCenterVertical size={16} />
             </button>
           </Tooltip>
@@ -245,7 +297,7 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         <Tooltip title="Nhân đôi (Ctrl+D)">
           <button
             type="button"
-            className={btn}
+            className={toolbarBtn}
             onClick={duplicateSelection}
             aria-label="Nhân đôi"
           >
@@ -255,14 +307,14 @@ const MultiSelectionToolbar: React.FC<Props> = ({ zoom }) => {
         <Tooltip title="Xóa (Delete)">
           <button
             type="button"
-            className={btn}
+            className={toolbarBtn}
             onClick={deleteSelection}
             aria-label="Xóa các phần tử đã chọn"
           >
             <Trash2 size={16} />
           </button>
         </Tooltip>
-      </div>
+      </FloatingBar>
     </div>
   );
 };
@@ -367,10 +419,6 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
   const center = elementCenter(element);
   const rad = (element.rotation * Math.PI) / 180;
 
-  const left = center.x * zoom;
-  const rawTop = minY * zoom - TOOLBAR_HEIGHT - GAP;
-  const top = rawTop < 0 ? maxY * zoom + GAP + ROTATE_GAP : rawTop;
-
   // Nút xoay nằm dưới cạnh đáy của phần tử và xoay theo nó
   const reach = (outerSize(element).height / 2) * zoom + ROTATE_GAP;
   const rotator = {
@@ -390,22 +438,14 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
           onPointerDown={(e) => rotate.start(e, [element], center, element.rotation)}
         />
       )}
-    <div
-      className="pointer-events-auto absolute flex items-center gap-1 px-2 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.18)]"
-      style={{
-        left,
-        top,
-        height: TOOLBAR_HEIGHT,
-        transform: "translateX(-50%)",
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
+      <FloatingBar zoom={zoom} centerX={center.x * zoom} top={minY * zoom} bottom={maxY * zoom}>
       {element.type === "image" && (
         <>
+          <ReplaceImageButton elementId={element.id} />
           <Tooltip title="Lật ngang">
             <button
               type="button"
-              className={btn}
+              className={toolbarBtn}
               onClick={() =>
                 updateElement(element.id, { flipX: !element.flipX })
               }
@@ -418,7 +458,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
           <Tooltip title="Lật dọc">
             <button
               type="button"
-              className={btn}
+              className={toolbarBtn}
               onClick={() =>
                 updateElement(element.id, { flipY: !element.flipY })
               }
@@ -433,7 +473,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
       <Tooltip title="Nhân đôi (Ctrl+D)">
         <button
           type="button"
-          className={btn}
+          className={toolbarBtn}
           onClick={duplicateSelection}
           aria-label="Nhân đôi"
         >
@@ -443,7 +483,7 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
       <Tooltip title="Xóa phần tử (Delete)">
         <button
           type="button"
-          className={btn}
+          className={toolbarBtn}
           onClick={deleteSelection}
           aria-label="Xóa phần tử"
         >
@@ -451,11 +491,11 @@ const ElementToolbar: React.FC<Props> = ({ zoom }) => {
         </button>
       </Tooltip>
       <Dropdown menu={{ items: menuItems }} trigger={["click"]}>
-        <button type="button" className={btn} aria-label="Xem thêm">
+        <button type="button" className={toolbarBtn} aria-label="Xem thêm">
           <Ellipsis size={16} />
         </button>
       </Dropdown>
-    </div>
+      </FloatingBar>
     </div>
   );
 };

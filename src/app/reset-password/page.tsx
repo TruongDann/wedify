@@ -81,7 +81,7 @@ function ResetPasswordContent() {
         <Space direction="vertical" size="large" className="w-full">
           <div className="text-center">
             <KeyOutlined className="text-4xl text-pink-500" />
-            <Typography.Title level={3} className="!mb-1 mt-3">Đặt lại mật khẩu</Typography.Title>
+            <Typography.Title level={3} className="!mb-1 mt-3!">Đặt lại mật khẩu</Typography.Title>
             <Typography.Text type="secondary">Nhập mật khẩu mới cho tài khoản của bạn.</Typography.Text>
           </div>
 

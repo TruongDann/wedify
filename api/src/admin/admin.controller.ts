@@ -1,14 +1,18 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { InvitationStatus, PaymentStatus, UserRole } from '@prisma/client';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { InvitationStatus, UserRole } from '@prisma/client';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import type { JwtPayload } from '../auth/strategies/jwt.strategy';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { SetHiddenDto } from '../wishes/dto/set-hidden.dto';
 import { AdminService } from './admin.service';
-import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
+import { GrantPlanDto } from './dto/admin-commerce.dto';
+import { UpdateAdminInvitationDto } from './dto/admin-invitation.dto';
 import { CreateAdminUserDto, UpdateAdminUserDto } from './dto/admin-user.dto';
-import { CreateAdminInvitationDto, UpdateAdminInvitationDto } from './dto/admin-invitation.dto';
-import { CreateSubscriptionDto } from './dto/create-subscription.dto';
+
+const toPage = (value?: string) => Math.max(1, Math.trunc(Number(value)) || 1);
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -16,67 +20,102 @@ import { CreateSubscriptionDto } from './dto/create-subscription.dto';
 @Roles(UserRole.ADMIN)
 @Controller('admin')
 export class AdminController {
-  constructor(private adminService: AdminService) { }
+  constructor(
+    private adminService: AdminService,
+    private subscriptionsService: SubscriptionsService,
+  ) {}
 
+  /** `days`: khoảng thời gian của phần doanh thu (7, 30 hoặc 90 ngày gần nhất) */
   @Get('dashboard')
-  dashboard() { return this.adminService.dashboard(); }
-
-  @Get('lookups')
-  lookups() { return this.adminService.lookups(); }
+  @ApiQuery({ name: 'days', required: false, enum: [7, 30, 90] })
+  dashboard(@Query('days') days?: string) {
+    return this.adminService.dashboard(Number(days));
+  }
 
   @Post('users')
-  createUser(@Body() dto: CreateAdminUserDto) { return this.adminService.createUser(dto); }
+  createUser(@Body() dto: CreateAdminUserDto) {
+    return this.adminService.createUser(dto);
+  }
+
   @Patch('users/:id')
-  updateUser(@Param('id') id: string, @Body() dto: UpdateAdminUserDto) { return this.adminService.updateUser(id, dto); }
+  updateUser(@CurrentUser() actor: JwtPayload, @Param('id') id: string, @Body() dto: UpdateAdminUserDto) {
+    return this.adminService.updateUser(id, dto, actor.sub);
+  }
+
+  @HttpCode(200)
+  @Post('users/:id/plan')
+  grantPlan(@Param('id') id: string, @Body() dto: GrantPlanDto) {
+    return this.subscriptionsService.grantByAdmin(id, dto.tier, dto.months);
+  }
+
   @Delete('users/:id')
-  deleteUser(@Param('id') id: string) { return this.adminService.deleteUser(id); }
+  deleteUser(@CurrentUser() actor: JwtPayload, @Param('id') id: string) {
+    return this.adminService.deleteUser(id, actor.sub);
+  }
 
   @Get('invitations')
-  invitations(
-    @Query('search') search?: string,
-    @Query('status') status?: InvitationStatus,
-    @Query('page') page?: string,
-  ) { return this.adminService.invitations(search, status, Number(page) || 1); }
-  @Post('invitations')
-  createInvitation(@Body() dto: CreateAdminInvitationDto) { return this.adminService.createInvitation(dto); }
-  @Patch('invitations/:id')
-  updateInvitation(@Param('id') id: string, @Body() dto: UpdateAdminInvitationDto) { return this.adminService.updateInvitation(id, dto); }
-  @Delete('invitations/:id')
-  deleteInvitation(@Param('id') id: string) { return this.adminService.deleteInvitation(id); }
-
-  @Get('subscriptions')
-  subscriptions(
-    @Query('status') status?: PaymentStatus,
-    @Query('page') page?: string,
-  ) { return this.adminService.subscriptions(status, Number(page) || 1); }
-  @Post('subscriptions')
-  createSubscription(@Body() dto: CreateSubscriptionDto) { return this.adminService.createSubscription(dto); }
-
-  @Patch('subscriptions/:id')
-  updateSubscription(@Param('id') id: string, @Body() dto: UpdateSubscriptionDto) {
-    return this.adminService.updateSubscription(id, dto);
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'status', enum: InvitationStatus, required: false })
+  @ApiQuery({ name: 'page', required: false })
+  invitations(@Query('search') search?: string, @Query('status') status?: string, @Query('page') page?: string) {
+    return this.adminService.invitations(search, status, toPage(page));
   }
-  @Delete('subscriptions/:id')
-  deleteSubscription(@Param('id') id: string) { return this.adminService.deleteSubscription(id); }
+
+  @Patch('invitations/:id')
+  updateInvitation(@Param('id') id: string, @Body() dto: UpdateAdminInvitationDto) {
+    return this.adminService.updateInvitation(id, dto.status);
+  }
+
+  @Delete('invitations/:id')
+  deleteInvitation(@Param('id') id: string) {
+    return this.adminService.deleteInvitation(id);
+  }
+
+  @Get('led-screens')
+  @ApiQuery({ name: 'kind', enum: ['led', 'video'], required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  ledScreens(@Query('kind') kind?: string, @Query('search') search?: string, @Query('page') page?: string) {
+    return this.adminService.ledScreens(kind, search, toPage(page));
+  }
+
+  @Delete('led-screens/:id')
+  deleteLedScreen(@Param('id') id: string) {
+    return this.adminService.deleteLedScreen(id);
+  }
 
   @Get('gifts')
-  gifts(@Query('page') page?: string) { return this.adminService.gifts(Number(page) || 1); }
+  @ApiQuery({ name: 'type', enum: ['BANK_QR', 'VIRTUAL_GIFT'], required: false })
+  @ApiQuery({ name: 'page', required: false })
+  gifts(@Query('type') type?: string, @Query('page') page?: string) {
+    return this.adminService.gifts(type, toPage(page));
+  }
 
   @Get('wishes')
-  wishes(@Query('hidden') hidden?: string, @Query('page') page?: string) {
-    return this.adminService.wishes(hidden, Number(page) || 1);
+  @ApiQuery({ name: 'hidden', enum: ['true', 'false'], required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  wishes(@Query('hidden') hidden?: string, @Query('search') search?: string, @Query('page') page?: string) {
+    return this.adminService.wishes(hidden, search, toPage(page));
   }
 
   @Patch('wishes/:id/hidden')
   setWishHidden(@Param('id') id: string, @Body() dto: SetHiddenDto) {
     return this.adminService.setWishHidden(id, dto.isHidden);
   }
+
   @Delete('wishes/:id')
-  deleteWish(@Param('id') id: string) { return this.adminService.deleteWish(id); }
+  deleteWish(@Param('id') id: string) {
+    return this.adminService.deleteWish(id);
+  }
 
   @Delete('affiliates/:id')
-  deleteAffiliate(@Param('id') id: string) { return this.adminService.deleteAffiliate(id); }
+  deleteAffiliate(@Param('id') id: string) {
+    return this.adminService.deleteAffiliate(id);
+  }
 
   @Get('system/health')
-  health() { return this.adminService.health(); }
+  health() {
+    return this.adminService.health();
+  }
 }

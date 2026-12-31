@@ -29,6 +29,8 @@ import {
   type RsvpStats,
 } from "@/features/dashboard/api";
 import { displayName, useDashboardSession } from "@/features/dashboard/session";
+import { effectiveLimits } from "@/features/dashboard/addons";
+import { ViewLimitNotice } from "@/features/dashboard/components/ViewLimitNotice";
 import { InvitationThumb } from "@/features/dashboard/components/InvitationThumb";
 import { Card, CardLink, EmptyState, ErrorState, Illustration, LinkList, PageHeader, UsageMeter } from "@/features/dashboard/ui";
 
@@ -60,6 +62,7 @@ export default function DashboardOverviewPage() {
 
   const recent = data?.invitations.slice(0, 3) ?? [];
   const plan = me?.plan;
+  const limits = effectiveLimits(me);
 
   return (
     <>
@@ -76,9 +79,10 @@ export default function DashboardOverviewPage() {
       />
 
       {error && <ErrorState message={error} onRetry={reload} />}
+      <ViewLimitNotice views={data?.viewCount ?? 0} limit={limits.maxViews} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+        <div className="flex flex-col gap-4 lg:col-span-8">
           <Card title="Thiệp gần đây" action={<CardLink href="/dashboard/invitations">Tất cả thiệp</CardLink>}>
             {loading ? (
               <Skeleton active paragraph={{ rows: 3 }} />
@@ -111,7 +115,7 @@ export default function DashboardOverviewPage() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-ink">{item.title}</div>
                         <div className="mt-0.5 flex items-center gap-3 text-xs text-ink-3">
-                          <span>{item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày cưới"}</span>
+                          <span>{item.eventDate ? formatDate(item.eventDate) : "Chưa có ngày tổ chức"}</span>
                           <span className="flex items-center gap-1">
                             <Eye size={12} /> {item.viewCount ?? 0}
                           </span>
@@ -131,19 +135,26 @@ export default function DashboardOverviewPage() {
             title="Hạn mức & gói"
             description={plan ? `Gói ${plan.name || PLAN_NAME[tier]}` : undefined}
             action={
-              <Link href="/dashboard/plan">
-                <Button size="small" shape="round">
-                  Quản lý gói
-                </Button>
-              </Link>
+              <div className="flex gap-2">
+                <Link href="/dashboard/addons">
+                  <Button size="small" shape="round">
+                    Mua thêm
+                  </Button>
+                </Link>
+                <Link href="/dashboard/plan">
+                  <Button size="small" shape="round">
+                    Quản lý gói
+                  </Button>
+                </Link>
+              </div>
             }
           >
             {loading ? (
               <Skeleton active paragraph={{ rows: 1 }} title={false} />
             ) : (
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <UsageMeter icon={Mails} label="Thiệp" used={data?.invitations.length ?? 0} limit={plan?.maxInvitations} />
-                <UsageMeter icon={Eye} label="Lượt xem" used={data?.viewCount ?? 0} limit={plan?.maxViews} />
+                <UsageMeter icon={Mails} label="Thiệp" used={data?.invitations.length ?? 0} limit={limits.maxInvitations} />
+                <UsageMeter icon={Eye} label="Lượt xem" used={data?.viewCount ?? 0} limit={limits.maxViews} />
               </div>
             )}
           </Card>
@@ -171,7 +182,7 @@ export default function DashboardOverviewPage() {
           </Card>
         </div>
 
-        <div className="space-y-4 lg:col-span-4">
+        <div className="flex flex-col gap-4 lg:col-span-4">
           <Card title="Từ những người thương">
             {loading ? (
               <Skeleton active paragraph={{ rows: 3 }} title={false} />

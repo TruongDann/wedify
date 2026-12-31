@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Gift, Heart, MessageCircleHeart, Send, X } from "lucide-react";
 import type { InteractionSettings, ViewerSettings } from "@/types/editor";
 import { Wish, addWish, loadLikes, loadWishes, toggleLike } from "@/lib/wishesStore";
+import { PrivacyNote } from "@/features/legal/components/PrivacyNote";
 import { OPEN_GIFT_EVENT } from "../utils/clickAction";
 
 export const DEFAULT_VIEWER: ViewerSettings = {
@@ -108,7 +109,7 @@ const WishModal: React.FC<{ onSend: (name: string, message: string) => Promise<v
           </button>
         </div>
         <input required placeholder="Tên của bạn" value={name} onChange={(e) => setName(e.target.value)} style={field} maxLength={40} />
-        <textarea required placeholder="Lời chúc gửi cô dâu chú rể" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} style={field} maxLength={300} />
+        <textarea required placeholder="Viết lời chúc của bạn" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} style={field} maxLength={300} />
         <button
           type="submit"
           disabled={sending}
@@ -116,6 +117,7 @@ const WishModal: React.FC<{ onSend: (name: string, message: string) => Promise<v
         >
           <Send size={16} /> {sending ? "Đang gửi…" : "Gửi"}
         </button>
+        <PrivacyNote style={{ fontSize: 12, lineHeight: "16px", textAlign: "center", opacity: 0.7 }}>Tên và lời chúc có thể hiện trên thiệp, được xử lý theo</PrivacyNote>
       </form>
     </div>
   );
@@ -182,7 +184,7 @@ export const InteractionBar: React.FC<InteractionBarProps> = ({ settings, hasGif
         )}
         {settings.gift && hasGift && (
           <button type="button" style={pill} onClick={() => window.dispatchEvent(new Event(OPEN_GIFT_EVENT))}>
-            <Gift size={16} color="#c0394b" /> Mừng cưới
+            <Gift size={16} color="#c0394b" /> Quà mừng
           </button>
         )}
       </div>

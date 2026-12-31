@@ -62,7 +62,7 @@ const PropertiesPanel: React.FC = () => {
           value={element.content}
           onChange={(e) => handleUpdate({ content: e.target.value })}
           rows={3}
-          className="mb-3"
+          className="mb-3!"
         />
       </Panel>
 
@@ -75,7 +75,7 @@ const PropertiesPanel: React.FC = () => {
               handleUpdate({ fontFamily: value });
             }, 50);
           }}
-          className="w-full mb-3"
+          className="w-full mb-3!"
           virtual={false}
         >
           {FONTS.map((font) => (
@@ -243,7 +243,7 @@ const PropertiesPanel: React.FC = () => {
             />
           </div>
 
-          <Divider className="my-2" />
+          <Divider className="my-2!" />
 
           <div className="property-row">
             <span className="property-label">Viền</span>

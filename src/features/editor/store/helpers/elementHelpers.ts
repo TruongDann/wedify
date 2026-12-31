@@ -13,6 +13,8 @@ import {
   DEFAULT_MEDIA,
   layoutRsvp,
 } from "@/features/card/utils/widgetModel";
+import { DEFAULT_ENVELOPE, envelopeHeight } from "@/features/card/utils/envelope";
+import { DEFAULT_PARTICLE } from "@/features/card/utils/particle";
 
 /**
  * Helper function to create a text element with default values
@@ -189,6 +191,8 @@ const WIDGET_SIZES: Record<WidgetKind, { width: number; height: number }> = {
   slideshow: { width: 340, height: 440 },
   album: { width: 340, height: 228 },
   giftQr: { width: 260, height: 340 },
+  envelope: { width: 320, height: envelopeHeight(320) },
+  particle: { width: 340, height: 300 },
 };
 
 /** Nút gọi / lời nhắc: chữ trắng trên nền màu nhấn, bo tròn hai đầu */
@@ -233,5 +237,7 @@ export const createWidgetElement = (
   }),
   ...(["youtube", "slideshow", "album"].includes(widget) && { media: DEFAULT_MEDIA }),
   ...(widget === "giftQr" && { gift: DEFAULT_GIFT }),
+  ...(widget === "envelope" && { envelope: DEFAULT_ENVELOPE }),
+  ...(widget === "particle" && { particle: DEFAULT_PARTICLE, animation: { enabled: false, continuous: false, type: "fadeIn" } }),
   ...overrides,
 });

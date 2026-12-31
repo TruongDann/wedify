@@ -1,8 +1,8 @@
 import { Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { createHmac } from 'crypto';
 import { Public } from '../auth/decorators/public.decorator';
+import { hmacHex, safeEqual } from '../common/security/signature';
 import { GiftsService } from './gifts.service';
 
 interface VirtualGiftWebhookPayload {
@@ -46,11 +46,7 @@ export class PaymentsWebhookController {
       animationType: payload.animationType ?? null,
     };
 
-    const expected = createHmac('sha256', secret)
-      .update(JSON.stringify(normalized))
-      .digest('hex');
-
-    return payload.signature === expected || payload.signature === expected.toLowerCase();
+    return safeEqual(String(payload.signature), hmacHex(secret, normalized));
   }
 
   @Public()

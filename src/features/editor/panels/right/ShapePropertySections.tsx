@@ -133,7 +133,7 @@ export const ShapeShadowSection: React.FC<ShapeShadowSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={expandedSections.includes("shadow")}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-ink-2">Đổ bóng</span>
           <Switch

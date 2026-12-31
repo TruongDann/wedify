@@ -9,6 +9,7 @@ import ShapeView from "./ShapeView";
 import WidgetView from "./WidgetView";
 import { MusicButton } from "./MusicButton";
 import { FallingEffectLayer } from "./FallingEffectLayer";
+import { elementFonts } from "@/features/card/utils/elementFonts";
 import { IntroOverlay } from "./IntroOverlay";
 import { GiftModal } from "./WidgetExtraViews";
 import { OPEN_GIFT_EVENT } from "../utils/clickAction";
@@ -23,6 +24,7 @@ import {
   useWishes,
 } from "./ViewerExtras";
 import "./card.css";
+import { normalizeBackgroundVideo } from "@/features/card/utils/backgroundVideo";
 
 interface CardRendererProps {
   canvasSettings: CanvasSettings;
@@ -43,11 +45,12 @@ const parseGradientColors = (value: string) => {
 export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elements }) => {
   const { width, height, backgroundColor, backgroundImage } = canvasSettings;
   const gradient = parseGradientColors(backgroundColor);
+  const video = normalizeBackgroundVideo(canvasSettings.backgroundVideo);
   const sorted = [...elements].sort((a, b) => a.zIndex - b.zIndex);
 
   // Tải font Google cho các phần tử chữ
   const fontKey = Array.from(
-    new Set(elements.flatMap((el) => (el.type === "text" || el.type === "widget" ? [el.fontFamily] : []))),
+    new Set(elements.flatMap(elementFonts)),
   ).join("|");
   useEffect(() => {
     if (fontKey) fontKey.split("|").forEach((font) => loadGoogleFont(font));
@@ -55,6 +58,7 @@ export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elem
 
   return (
     <div
+      data-card
       style={{
         position: "relative",
         width,
@@ -87,6 +91,28 @@ export const CardRenderer: React.FC<CardRendererProps> = ({ canvasSettings, elem
             backgroundRepeat: "repeat-y",
             backgroundSize: "100% auto",
             backgroundPosition: "0 0",
+          }}
+        />
+      )}
+
+      {video && (
+        <video
+          aria-hidden
+          src={video.src}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width,
+            height: video.fit === "cover" ? height : "auto",
+            objectFit: "cover",
+            opacity: video.opacity,
+            pointerEvents: "none",
           }}
         />
       )}
@@ -223,7 +249,7 @@ export const CardViewer: React.FC<CardRendererProps> = ({ canvasSettings, elemen
         </>
       )}
 
-      {intro && <IntroOverlay intro={intro} onDone={handleIntroDone} />}
+      {intro && <IntroOverlay intro={intro} elements={elements} onDone={handleIntroDone} />}
       {giftOpen && gift?.type === "widget" && (
         <GiftModal element={gift} onClose={() => setGiftOpen(false)} />
       )}

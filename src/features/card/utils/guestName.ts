@@ -1,10 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { GUEST_NAME_PARAM, GUEST_NAME_TOKEN } from "./guestNameToken";
 
-/** Chữ giữ chỗ trong thiệp — trang xem thay bằng tên khách lấy từ link mời. */
-export const GUEST_NAME_TOKEN = "{khách mời}";
-
-/** Tên tham số trên link mời: /preview?khach=Anh%20Tuấn */
-export const GUEST_NAME_PARAM = "khach";
+export { GUEST_NAME_PARAM, GUEST_NAME_TOKEN };
 
 const FALLBACK = "Quý khách";
 

@@ -195,6 +195,31 @@ export const Tile: React.FC<{
   </button>
 );
 
+/** Ảnh minh hoạ hiệu ứng trong public/assets/images/effects, dùng chung cho editor thiệp và màn hình LED */
+export type EffectArtName =
+  | "none"
+  | "sparkle"
+  | "petals"
+  | "bokeh"
+  | "fireworks"
+  | "hearts"
+  | "confetti"
+  | "snow"
+  | "bubbles"
+  | "fireflies"
+  | "leaves"
+  | "stars"
+  | "fade"
+  | "slide-up"
+  | "zoom"
+  | "slide-sides"
+  | "sequence";
+
+export const EffectArt: React.FC<{ name: EffectArtName }> = ({ name }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={`/assets/images/effects/${name}.webp`} alt="" width={40} height={40} loading="lazy" draggable={false} className="h-10 w-10 object-contain" />
+);
+
 /** Ô tìm kiếm nhỏ bo góc */
 export const SearchBox: React.FC<{
   value: string;

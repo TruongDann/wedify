@@ -66,6 +66,39 @@ const injectStylesheet = (href: string): Promise<boolean> =>
     document.head.appendChild(link);
   });
 
+/**
+ * Bản hẹp của một font Google có trục độ rộng. Google trả về cùng tên với bản thường nên phải đổi tên
+ * trong CSS, nếu không hai bản lẫn vào nhau.
+ */
+const FONT_VARIANTS: Record<string, string> = {
+  "Open Sans Semi Condensed": "Open+Sans:ital,wdth,wght@0,87.5,400;0,87.5,700;1,87.5,400;1,87.5,700",
+};
+export const isFontVariant = (family: string) => family in FONT_VARIANTS;
+
+const variantCss = new Map<string, Promise<string>>();
+/** CSS @font-face của bản hẹp, đã đổi sang tên riêng; rỗng nếu tải không được. */
+export const fontVariantCss = (family: string): Promise<string> => {
+  let css = variantCss.get(family);
+  if (!css) {
+    css = fetch(`https://fonts.googleapis.com/css2?family=${FONT_VARIANTS[family]}&display=swap`)
+      .then((res) => (res.ok ? res.text() : ""))
+      .then((text) => text.replace(/font-family:\s*[^;]+;/g, `font-family: "${family}";`).replace(/font-stretch:\s*[^;]+;/g, ""))
+      .catch(() => "");
+    variantCss.set(family, css);
+  }
+  return css;
+};
+
+const injectedVariants = new Set<string>();
+const injectFontVariant = async (family: string) => {
+  const css = await fontVariantCss(family);
+  if (!css || injectedVariants.has(family)) return;
+  injectedVariants.add(family);
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.appendChild(style);
+};
+
 /** Khai báo @font-face cho font riêng (một lần cho mỗi font). */
 const injectedCustomFaces = new Set<string>();
 const injectCustomFontFace = (family: string) => {
@@ -101,6 +134,8 @@ export const loadGoogleFont = async (rawFontFamily: string): Promise<void> => {
   const loadingPromise = (async () => {
     if (CUSTOM_FONT_MAP[fontFamily]) {
       injectCustomFontFace(fontFamily);
+    } else if (isFontVariant(fontFamily)) {
+      await injectFontVariant(fontFamily);
     } else {
       for (const url of buildFontUrls(fontFamily)) {
         if (await injectStylesheet(url)) break;
@@ -108,7 +143,7 @@ export const loadGoogleFont = async (rawFontFamily: string): Promise<void> => {
     }
 
     // Chờ trình duyệt tải thật sự file font (cả chữ thường, đậm, nghiêng) để Konva vẽ đúng font.
-    const fonts = (document as any).fonts;
+    const fonts: FontFaceSet | undefined = document.fonts;
     if (fonts?.load) {
       // Tải cả phần chữ có dấu tiếng Việt (Google Fonts tách thành file riêng) và bản đậm/nghiêng:
       // canvas không tự tải các phần này như HTML nên Konva sẽ vẽ chữ có dấu bằng font dự phòng.
@@ -175,11 +210,12 @@ export const preloadFontPreviews = async (rawFamilies: string[]): Promise<void> 
     if (CUSTOM_FONT_MAP[family]) {
       injectCustomFontFace(family);
       custom.push(family);
-    } else google.push(family);
+    } else if (isFontVariant(family)) void injectFontVariant(family);
+    else google.push(family);
   });
 
   // Font riêng: chủ động tải file ngay (không đợi trình duyệt render dòng đó), 6 font song song cho khỏi nghẽn
-  const fontSet = (document as any).fonts;
+  const fontSet: FontFaceSet | undefined = document.fonts;
   const customQueue = [...custom];
   const customWorkers = Array.from({ length: 6 }, async () => {
     while (customQueue.length) {

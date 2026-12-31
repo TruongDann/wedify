@@ -14,8 +14,10 @@ export default function PreviewPage() {
   const [doc, setDoc] = useState<CardDocument | null | undefined>(undefined);
 
   useEffect(() => {
+    // Bản nháp của thiệp đã lưu nào; không có = thiệp mới
+    const cardId = new URLSearchParams(window.location.search).get("card");
     const refresh = () =>
-      loadDraft()
+      loadDraft(cardId)
         .then(setDoc)
         .catch((error) => {
           console.error("Không đọc được bản nháp:", error);

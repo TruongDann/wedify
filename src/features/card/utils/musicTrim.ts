@@ -1,5 +1,10 @@
 import type { BackgroundMusic } from "@/types/editor";
 
+/** Âm lượng nhạc nền khi chủ thiệp chưa chỉnh */
+export const DEFAULT_MUSIC_VOLUME = 40;
+
+export const musicVolume = (music?: Pick<BackgroundMusic, "volume"> | null) => (music?.volume ?? DEFAULT_MUSIC_VOLUME) / 100;
+
 /**
  * Giới hạn audio trong đoạn [startTime, endTime] của nhạc nền và lặp lại trong đoạn đó.
  * Trả về hàm gỡ listener.

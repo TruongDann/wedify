@@ -118,7 +118,7 @@ interface EditorStore {
 // =============================================================================
 // Default Values
 // =============================================================================
-const defaultCanvasSettings: CanvasSettings = {
+export const defaultCanvasSettings: CanvasSettings = {
   width: 600,
   height: 800,
   backgroundColor: "#ffffff",
@@ -230,6 +230,17 @@ const shiftUnits = (
   });
 };
 
+/** Cấp id mới cho cả nhóm phần tử; nút "cuộn tới" trỏ sang phần tử trong nhóm thì đi theo id mới của nó */
+const withNewIds = (source: EditorElement[]): EditorElement[] => {
+  const newIds = new Map(source.map((el) => [el.id, uuidv4()]));
+  return source.map((el) => {
+    const next = { ...el, id: newIds.get(el.id) ?? uuidv4() };
+    const action = el.clickAction;
+    if (action?.type !== "scroll") return next;
+    return { ...next, clickAction: { ...action, targetId: newIds.get(action.targetId) ?? action.targetId } };
+  });
+};
+
 /** Bản sao có id mới, lệch một chút để không đè lên bản gốc; nhóm được sao thành nhóm mới */
 const cloneElements = (
   source: EditorElement[],
@@ -242,19 +253,25 @@ const cloneElements = (
     if (!newGroupIds.has(groupId)) newGroupIds.set(groupId, uuidv4());
     return newGroupIds.get(groupId);
   };
-  return [...source]
+  return withNewIds(source)
     .sort((a, b) => a.zIndex - b.zIndex)
     .map(
       (el, i) =>
         ({
           ...JSON.parse(JSON.stringify(el)),
-          id: uuidv4(),
           groupId: groupFor(el.groupId),
           zIndex: startZIndex + i + 1,
           position: { x: el.position.x + offset, y: el.position.y + offset },
         }) as EditorElement,
     );
 };
+
+/**
+ * Một thao tác của người dùng có thể gọi saveHistory nhiều lần trong cùng một lượt sự kiện
+ * (vd. kéo cả nhóm: Konva bắn dragend / transformend cho từng phần tử). Các lần gọi đó được gộp
+ * thành một bước hoàn tác; hết lượt sự kiện (setTimeout 0) thì bước tiếp theo mới tách riêng.
+ */
+let historyBatchTimer: ReturnType<typeof setTimeout> | null = null;
 
 // =============================================================================
 // Store
@@ -717,11 +734,15 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   // ---------------------------------------------------------------------------
   saveHistory: () => {
     const { elements, canvasSettings, history, historyIndex } = get();
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push({
+    const snapshot = {
       elements: JSON.parse(JSON.stringify(elements)),
       canvasSettings: { ...canvasSettings },
-    });
+    };
+    const newHistory = history.slice(0, historyIndex + 1);
+    // Cùng lượt sự kiện với lần lưu trước (và chưa hoàn tác): ghi đè bước cuối thay vì thêm bước mới
+    const merge = historyBatchTimer !== null && historyIndex >= 1 && historyIndex === history.length - 1;
+    if (merge) newHistory[newHistory.length - 1] = snapshot;
+    else newHistory.push(snapshot);
 
     // Keep only last 50 states
     if (newHistory.length > 50) {
@@ -732,6 +753,11 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       history: newHistory,
       historyIndex: newHistory.length - 1,
     });
+
+    if (historyBatchTimer) clearTimeout(historyBatchTimer);
+    historyBatchTimer = setTimeout(() => {
+      historyBatchTimer = null;
+    }, 0);
   },
 
   undo: () => {
@@ -742,6 +768,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         elements: JSON.parse(JSON.stringify(prevState.elements)),
         canvasSettings: { ...prevState.canvasSettings },
         historyIndex: historyIndex - 1,
+        selectedElementIds: [],
         selectedElementId: null,
       });
     }
@@ -755,6 +782,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         elements: JSON.parse(JSON.stringify(nextState.elements)),
         canvasSettings: { ...nextState.canvasSettings },
         historyIndex: historyIndex + 1,
+        selectedElementIds: [],
         selectedElementId: null,
       });
     }
@@ -774,7 +802,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
   loadTemplate: (elements, canvasSettings) => {
     set({
-      elements: elements.map((el) => ({ ...el, id: uuidv4() })),
+      elements: withNewIds(elements),
       canvasSettings,
       selectedElementId: null,
       selectedElementIds: [],

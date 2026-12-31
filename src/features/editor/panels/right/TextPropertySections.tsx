@@ -318,7 +318,7 @@ export const BorderSection: React.FC<BorderSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={isExpanded}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <PropertyRow label="Size">
           <input
             type="number"
@@ -481,7 +481,7 @@ export const ShadowSection: React.FC<ShadowSectionProps> = ({
       onToggle={onToggle}
     />
     <Collapsible open={isExpanded}>
-      <div className="px-4 pt-3 pb-4 space-y-3">
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-ink-2">Đổ bóng</span>
           <Switch

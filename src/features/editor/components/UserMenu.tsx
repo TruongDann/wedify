@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Dropdown } from "antd";
+import { App, Dropdown } from "antd";
 import {
   ArrowUpRight,
   FilePlus2,
@@ -14,6 +14,7 @@ import {
   LogIn,
   LogOut,
   Mails,
+  ShieldCheck,
   UserPlus,
   UserRound,
   type LucideIcon,
@@ -21,12 +22,14 @@ import {
 import { ChevronDown, ChevronUp } from "lucide";
 import { MorphIcon } from "@/features/editor/shared/MorphIcon";
 import { userAuth, type PlanTierName } from "@/lib/auth";
+import { errorText } from "@/features/dashboard/api";
 
 export interface UserMenuProfile {
   name: string;
   email: string;
   avatarUrl?: string | null;
   tier: PlanTierName;
+  isAdmin?: boolean;
 }
 
 export const PLAN_LABEL: Record<PlanTierName, string> = {
@@ -42,7 +45,7 @@ const PLAN_TONE: Record<PlanTierName, string> = {
 };
 
 const readProfile = (): UserMenuProfile | null => {
-  if (!userAuth.getAccess()) return null;
+  if (!userAuth.isLoggedIn()) return null;
   const raw = userAuth.getProfile() as Record<string, unknown> | null;
   if (!raw) return null;
   return {
@@ -50,6 +53,7 @@ const readProfile = (): UserMenuProfile | null => {
     email: String(raw.email || ""),
     avatarUrl: typeof raw.avatarUrl === "string" ? raw.avatarUrl : null,
     tier: userAuth.getCurrentPlanTier(),
+    isAdmin: raw.role === "ADMIN",
   };
 };
 
@@ -64,7 +68,7 @@ const NAV_GROUPS: MenuLink[][] = [
   [
     { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/dashboard/invitations", label: "Thiệp của tôi", icon: Mails },
-    { href: "/dashboard/templates", label: "Mẫu yêu thích", icon: Heart },
+    { href: "/dashboard/templates?tab=favorite", label: "Mẫu yêu thích", icon: Heart },
     { href: "/dashboard/templates", label: "Tạo thiệp mới", icon: FilePlus2 },
   ],
   [
@@ -72,6 +76,8 @@ const NAV_GROUPS: MenuLink[][] = [
     { href: "/dashboard/plan", label: "Gói dịch vụ của tôi", icon: Gem },
   ],
 ];
+
+const ADMIN_GROUP: MenuLink[] = [{ href: "/admin", label: "Trang quản trị", icon: ShieldCheck }];
 
 const GUEST_LINKS: MenuLink[] = [
   { href: "/login", label: "Đăng nhập", icon: LogIn },
@@ -92,6 +98,7 @@ interface UserMenuProps {
 /** Avatar ở góc phải header editor, bấm mở menu tài khoản. */
 export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottomRight" }) => {
   const router = useRouter();
+  const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<UserMenuProfile | null>(null);
 
@@ -113,7 +120,12 @@ export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottom
 
   const handleLogout = async () => {
     setOpen(false);
-    await userAuth.logout();
+    try {
+      await userAuth.logout();
+    } catch (err) {
+      message.error(errorText(err, "Chưa đăng xuất được, hãy thử lại"));
+      return;
+    }
     setProfile(null);
     router.push("/login");
   };
@@ -151,7 +163,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ trigger, placement = "bottom
               )}
             </div>
           </div>
-          {NAV_GROUPS.map((group, i) => (
+          {(profile.isAdmin ? [...NAV_GROUPS, ADMIN_GROUP] : NAV_GROUPS).map((group, i) => (
             <React.Fragment key={i}>
               {divider}
               {group.map(renderLink)}

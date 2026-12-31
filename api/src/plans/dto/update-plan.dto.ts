@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 // Admin chinh gia/gioi han goi (muc 3.15 + luu y SRS: "khong hardcode, thiet ke bang plans linh
 // hoat" - moi truong bat buoc optional de cho phep sua tung phan khong can gui lai toan bo).
@@ -33,11 +33,24 @@ export class UpdatePlanDto {
   @Min(0)
   maxInvitations?: number;
 
+  @ApiProperty({ required: false, nullable: true, description: 'Khách mời có link riêng tối đa mỗi thiệp; null = không giới hạn' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  maxGuestsPerInvitation?: number | null;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()
   @Min(0)
   storageDurationMonths?: number;
+
+  @ApiProperty({ required: false, description: 'Phần trăm giá trị quà tim chủ thiệp nhận khi đổi ra tiền (0–100)' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  giftSharePercent?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()

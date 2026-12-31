@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { GiftType } from '@prisma/client';
+import { GiftType, NotificationType } from '@prisma/client';
 import { InvitationsService } from '../invitations/invitations.service';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecordGiftDto } from './dto/record-gift.dto';
 
@@ -9,6 +10,7 @@ export class GiftsService {
   constructor(
     private prisma: PrismaService,
     private invitationsService: InvitationsService,
+    private notifications: NotificationsService,
   ) {}
 
   // BANK_QR: tien chuyen THANG vao tai khoan ngan hang rieng cua Host (ngoai he thong) - o day
@@ -47,6 +49,18 @@ export class GiftsService {
         update: { balance: { increment: amount } },
         create: { userId: invitation.userId, balance: amount },
       });
+      await this.notifications.create(
+        {
+          userId: invitation.userId,
+          type: NotificationType.GIFT,
+          title: `Bạn nhận được quà ${formatVnNumber(amount)}đ`,
+          body: 'Tiền quà đã được cộng vào ví.',
+          link: '/dashboard/gifts',
+          refId: gift.id,
+          invitationId,
+        },
+        tx,
+      );
       return gift;
     });
   }

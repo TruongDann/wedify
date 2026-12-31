@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Slider } from "antd";
+import { Button, Slider, Switch } from "antd";
 import {
   Music,
   Disc3,
@@ -197,6 +197,27 @@ export const MusicPropertySection: React.FC = () => {
             : "Chọn một bài trong thư viện hoặc nhạc của bạn."}
         </div>
       </div>
+
+      {currentMusic?.src && (
+        <section>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-[15px] font-semibold leading-[22px] text-ink">
+              Tự phát khi mở thiệp
+            </h3>
+            <Switch
+              size="small"
+              aria-label="Tự phát khi mở thiệp"
+              checked={currentMusic.autoPlay !== false}
+              onChange={(autoPlay) =>
+                setCanvasSettings({ backgroundMusic: { ...currentMusic, autoPlay } })
+              }
+            />
+          </div>
+          <p className="text-[13px] leading-5 text-ink-3">
+            Trình duyệt chỉ cho phát nhạc sau khi khách chạm vào thiệp lần đầu.
+          </p>
+        </section>
+      )}
 
       {currentMusic?.src && <MusicTrimSection />}
 

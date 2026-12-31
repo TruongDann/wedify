@@ -46,7 +46,17 @@ const ButtonShape: React.FC<{ element: WidgetElement; iconPath: string }> = ({ e
   const scale = iconSize / 24;
   return (
     <>
-      <Rect width={width} height={height} fill={element.accentColor} cornerRadius={element.borderRadius} shadowColor="rgba(0,0,0,0.12)" shadowBlur={8} shadowOffsetY={2} />
+      <Rect
+        x={(element.borderWidth ?? 0) / 2}
+        y={(element.borderWidth ?? 0) / 2}
+        width={width - (element.borderWidth ?? 0)}
+        height={height - (element.borderWidth ?? 0)}
+        fill={element.accentColor}
+        cornerRadius={element.borderRadius}
+        stroke={element.borderWidth ? element.borderColor || element.color : undefined}
+        strokeWidth={element.borderWidth ?? 0}
+        {...(element.shadow !== false && { shadowColor: "rgba(0,0,0,0.12)", shadowBlur: 8, shadowOffsetY: 2 })}
+      />
       <Path
         data={iconPath}
         x={Math.max(10, width * 0.08)}

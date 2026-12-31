@@ -47,6 +47,12 @@ export class EmailService {
       };
     }
 
+    // Noi dung co link dat lai mat khau: tren may chu that khong duoc nam trong log
+    if (this.config.get('NODE_ENV') === 'production') {
+      this.logger.warn(`Chưa cấu hình EMAIL_PROVIDER_URL, không gửi được email: ${input.subject}`);
+      return { provider: 'none', success: false };
+    }
+
     this.logger.warn(
       `Email provider not configured. Logging email instead. To: ${input.to} | Subject: ${input.subject}`,
     );

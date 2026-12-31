@@ -2,24 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Form, Input, Typography } from "antd";
+import { Alert, Button, Card, Checkbox, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { userAuth } from "@/lib/auth";
+import { AuthDivider, SocialLoginButtons } from "@/features/auth/SocialLoginButtons";
+import { ConsentText } from "@/features/auth/ConsentText";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+
+// Quay lại trang đang xem (vd. thanh toán gói) nếu có ?next=, chỉ chấp nhận đường dẫn nội bộ.
+const nextPath = () => {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+};
 
 export default function RegisterPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const onSubmit = async (values: { name: string; email: string; password: string; phone?: string }) => {
+  const onSubmit = async (values: { name: string; email: string; password: string; phone?: string; acceptTerms: boolean }) => {
     setLoading(true);
     setError(null);
 
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
@@ -29,9 +38,8 @@ export default function RegisterPage() {
         throw new Error(data.message || "Đăng ký thất bại");
       }
 
-      userAuth.setTokens(data.accessToken, data.refreshToken);
-      userAuth.setProfile(data.user || null);
-      router.push("/dashboard");
+      userAuth.startSession(data.user);
+      router.push(nextPath());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng ký thất bại");
     } finally {
@@ -46,10 +54,15 @@ export default function RegisterPage() {
         <Typography.Text type="secondary" className="block text-center">Tạo tài khoản mới để làm thiệp cưới của bạn</Typography.Text>
 
         {error ? (
-          <Alert className="mt-4" type="error" showIcon message={error} />
+          <Alert className="mt-4!" type="error" showIcon message={error} />
         ) : null}
 
-        <Form layout="vertical" className="mt-5" onFinish={onSubmit}>
+        <div className="mt-5">
+          <SocialLoginButtons onSuccess={() => router.push(nextPath())} onError={setError} disabled={loading} />
+        </div>
+        <AuthDivider label="hoặc đăng ký bằng email" />
+
+        <Form layout="vertical" onFinish={onSubmit}>
           <Form.Item label="Họ và tên" name="name" rules={[{ required: true, message: "Vui lòng nhập họ tên" }]}> 
             <Input size="large" placeholder="Nguyễn Văn A" />
           </Form.Item>
@@ -62,11 +75,22 @@ export default function RegisterPage() {
             <Input size="large" placeholder="0901 234 567" />
           </Form.Item>
 
-          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" }]}> 
+          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }, { min: 8, message: "Mật khẩu tối thiểu 8 ký tự" }]}> 
             <Input.Password size="large" placeholder="••••••••" />
           </Form.Item>
 
-          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2">
+          <Form.Item
+            name="acceptTerms"
+            valuePropName="checked"
+            className="mb-3!"
+            rules={[{ validator: (_, checked) => (checked ? Promise.resolve() : Promise.reject(new Error("Hãy tích vào ô này để tạo tài khoản"))) }]}
+          >
+            <Checkbox className="[&_.ant-checkbox]:mt-0.5 [&_.ant-checkbox]:self-start!">
+              <ConsentText />
+            </Checkbox>
+          </Form.Item>
+
+          <Button type="primary" htmlType="submit" size="large" block loading={loading} className="mt-2!">
             Tạo tài khoản
           </Button>
         </Form>

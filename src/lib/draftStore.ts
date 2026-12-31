@@ -9,7 +9,10 @@ import { CardDocument } from "@/types/editor";
 
 const DB_NAME = "wedify";
 const STORE = "drafts";
-const CURRENT_DRAFT = "current";
+/** Thiệp mới, chưa mở từ tài khoản */
+const NEW_CARD_DRAFT = "current";
+/** Mỗi thiệp đã lưu có bản nháp riêng, không đè lên nhau và không đè lên thiệp mới */
+const draftKey = (cardId: string | null) => (cardId ? `card:${cardId}` : NEW_CARD_DRAFT);
 const CHANNEL = "wedify-draft";
 
 const openDb = (): Promise<IDBDatabase> =>
@@ -38,18 +41,32 @@ const run = async <T>(
   }
 };
 
-export const loadDraft = async (): Promise<CardDocument | null> => {
-  const doc = await run<CardDocument | undefined>("readonly", (s) => s.get(CURRENT_DRAFT));
+export const loadDraft = async (cardId: string | null): Promise<CardDocument | null> => {
+  const doc = await run<CardDocument | undefined>("readonly", (s) => s.get(draftKey(cardId)));
   return doc && doc.version === 1 ? doc : null;
 };
 
 export const saveDraft = async (
   doc: Omit<CardDocument, "version" | "savedAt">,
+  cardId: string | null,
 ): Promise<CardDocument> => {
   const saved: CardDocument = { ...doc, version: 1, savedAt: new Date().toISOString() };
-  await run("readwrite", (s) => s.put(saved, CURRENT_DRAFT));
+  await run("readwrite", (s) => s.put(saved, draftKey(cardId)));
   notifyDraftChanged();
   return saved;
+};
+
+/** Dấu ngắn của nội dung thiệp, để biết nội dung trên máy chủ có đổi so với lúc bản nháp bắt đầu sửa hay không. */
+export const contentFingerprint = (content: unknown): string => {
+  const text = JSON.stringify(content) ?? "";
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  return `${text.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
 };
 
 /** Báo cho các tab khác (trang xem trước) biết bản nháp vừa thay đổi. */

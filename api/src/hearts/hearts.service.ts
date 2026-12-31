@@ -13,13 +13,16 @@ import {
   HeartTopupStatus,
   HeartTransactionKind,
   InvitationStatus,
+  NotificationType,
+  PlanTier,
 } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { formatVnNumber, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { BankSettleResult } from '../subscriptions/subscriptions.service';
 import {
   DEFAULT_GIFT_ITEMS,
   DEFAULT_HEART_BUY_VND,
-  DEFAULT_HEART_CASHOUT_VND,
   HEART_PACKAGES,
 } from './hearts.constants';
 import { CreateTopupDto, SendGiftDto } from './dto/hearts.dto';
@@ -31,6 +34,7 @@ export class HeartsService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
+    private notifications: NotificationsService,
   ) {}
 
   // Tao san danh muc qua tang mac dinh neu bang con trong (khong can chay seed).
@@ -50,12 +54,32 @@ export class HeartsService implements OnModuleInit {
     return Number(this.config.get('HEART_BUY_VND')) || DEFAULT_HEART_BUY_VND;
   }
 
-  private get cashoutRate() {
-    return Number(this.config.get('HEART_CASHOUT_VND')) || DEFAULT_HEART_CASHOUT_VND;
+  // Ti le nhan qua tim theo goi CUA CHU THIEP LUC DOI tim ra tien (Plan.giftSharePercent).
+  // Goi tra phi het han tinh nhu goi Free. 1 tim nhan duoc = buyRate x phan tram.
+  async giftShare(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { planExpiresAt: true, plan: { select: { tier: true, name: true, giftSharePercent: true } } },
+    });
+    const expired =
+      !user?.plan || (user.plan.tier !== PlanTier.FREE && user.planExpiresAt !== null && user.planExpiresAt < new Date());
+    const plan = expired
+      ? await this.prisma.plan.findUnique({
+          where: { tier: PlanTier.FREE },
+          select: { tier: true, name: true, giftSharePercent: true },
+        })
+      : user!.plan!;
+    const percent = Math.min(100, Math.max(0, plan?.giftSharePercent ?? 0));
+    return {
+      planTier: plan?.tier ?? PlanTier.FREE,
+      planName: plan?.name ?? 'Free',
+      sharePercent: percent,
+      cashoutRateVnd: Math.floor((this.buyRate * percent) / 100),
+    };
   }
 
   private get sandboxEnabled() {
-    return this.config.get('NODE_ENV') !== 'production' || this.config.get('PAYMENT_SANDBOX') === 'true';
+    return this.config.get('PAYMENT_SANDBOX') === 'true';
   }
 
   async catalog() {
@@ -68,7 +92,6 @@ export class HeartsService implements OnModuleInit {
       gifts,
       packages: HEART_PACKAGES,
       buyRateVnd: this.buyRate,
-      cashoutRateVnd: this.cashoutRate,
     };
   }
 
@@ -83,7 +106,7 @@ export class HeartsService implements OnModuleInit {
       receivedHearts: wallet.receivedHearts,
       balance: wallet.balance,
       buyRateVnd: this.buyRate,
-      cashoutRateVnd: this.cashoutRate,
+      ...(await this.giftShare(userId)),
     };
   }
 
@@ -124,13 +147,16 @@ export class HeartsService implements OnModuleInit {
 
   // Cong tim CHI MOT LAN: updateMany co dieu kien status=PENDING lam khoa idempotent o muc DB
   // (webhook goi lap lai se khong cong lan 2).
-  private async settleTopup(where: { id?: string; userId?: string }) {
+  private async settleTopup(
+    where: { id?: string; userId?: string },
+    claimable: HeartTopupStatus[] = [HeartTopupStatus.PENDING],
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const topup = await tx.heartTopup.findFirst({ where });
       if (!topup) throw new NotFoundException('Không tìm thấy đơn nạp');
 
       const claimed = await tx.heartTopup.updateMany({
-        where: { id: topup.id, status: HeartTopupStatus.PENDING },
+        where: { id: topup.id, status: { in: claimable } },
         data: { status: HeartTopupStatus.PAID, paidAt: new Date() },
       });
       if (claimed.count === 0) return { topup, alreadyPaid: true };
@@ -149,6 +175,17 @@ export class HeartsService implements OnModuleInit {
           refId: topup.id,
         },
       });
+      await this.notifications.create(
+        {
+          userId: topup.userId,
+          type: NotificationType.PAYMENT,
+          title: `Nạp thành công ${formatVnNumber(topup.hearts)} tim`,
+          body: `Đã thanh toán ${formatVnNumber(topup.amountVnd)}đ. Tim đã được cộng vào ví để tặng quà.`,
+          link: '/dashboard/wallet',
+          refId: topup.id,
+        },
+        tx,
+      );
       return { topup: { ...topup, status: HeartTopupStatus.PAID }, alreadyPaid: false };
     });
   }
@@ -181,6 +218,22 @@ export class HeartsService implements OnModuleInit {
       throw new BadRequestException('Số tiền thanh toán không đủ');
     }
     return this.settleTopup({ id: topup.id });
+  }
+
+  /** Tien da vao tai khoan (SePay bao) → cong tim theo ma chuyen khoan. Don da huy van cong (khach da tra tien). */
+  async settleTopupFromBankTransfer(paymentCode: string, amount: number): Promise<BankSettleResult> {
+    const topup = await this.prisma.heartTopup.findUnique({ where: { paymentCode } });
+    if (!topup) return { status: 'NOT_FOUND' };
+    if (amount < topup.amountVnd) return { status: 'UNDERPAID', id: topup.id };
+    const result = await this.settleTopup({ id: topup.id }, [HeartTopupStatus.PENDING, HeartTopupStatus.CANCELLED]);
+    return { status: result.alreadyPaid ? 'ALREADY_PAID' : 'MATCHED', id: topup.id };
+  }
+
+  /** Admin xac nhan da nhan tien nap tim (ke ca don da huy). */
+  async confirmTopupByAdmin(id: string) {
+    const result = await this.settleTopup({ id }, [HeartTopupStatus.PENDING, HeartTopupStatus.CANCELLED]);
+    if (result.alreadyPaid) throw new BadRequestException('Đơn này không còn chờ thanh toán');
+    return result.topup;
   }
 
   // ---- Tang qua -----------------------------------------------------------------------------
@@ -221,7 +274,8 @@ export class HeartsService implements OnModuleInit {
         data: {
           invitationId: invitation.id,
           type: GiftType.VIRTUAL_GIFT,
-          amount: item.heartPrice * this.cashoutRate,
+          // Gia tri khach da tra; chu thiep nhan bao nhieu tuy goi luc doi tim ra tien
+          amount: item.heartPrice * this.buyRate,
           hearts: item.heartPrice,
           giftItemId: item.id,
           animationType: item.animationType,
@@ -248,6 +302,19 @@ export class HeartsService implements OnModuleInit {
         ],
       });
 
+      await this.notifications.create(
+        {
+          userId: invitation.userId,
+          type: NotificationType.GIFT,
+          title: `${senderName} tặng ${item.name} (${formatVnNumber(item.heartPrice)} tim)`,
+          body: message || null,
+          link: '/dashboard/gifts',
+          refId: gift.id,
+          invitationId: invitation.id,
+        },
+        tx,
+      );
+
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
       return { gift, wish, heartBalance: wallet.heartBalance, animationType: item.animationType };
     });
@@ -256,6 +323,12 @@ export class HeartsService implements OnModuleInit {
   // ---- Host doi tim nhan duoc ra tien -------------------------------------------------------
 
   async exchange(userId: string, hearts: number) {
+    const share = await this.giftShare(userId);
+    if (share.cashoutRateVnd <= 0) {
+      throw new ForbiddenException(
+        `Gói ${share.planName} nhận 0% giá trị quà tim. Nâng cấp gói để đổi tim nhận được ra tiền, tim vẫn được giữ trong ví.`,
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const debited = await tx.wallet.updateMany({
         where: { userId, receivedHearts: { gte: hearts } },
@@ -263,12 +336,12 @@ export class HeartsService implements OnModuleInit {
       });
       if (debited.count === 0) throw new BadRequestException('Số tim nhận được không đủ để đổi');
 
-      const vnd = hearts * this.cashoutRate;
+      const vnd = hearts * share.cashoutRateVnd;
       await tx.wallet.update({ where: { userId }, data: { balance: { increment: vnd } } });
       await tx.heartTransaction.create({
         data: { userId, kind: HeartTransactionKind.EXCHANGE, hearts, vndAmount: vnd },
       });
-      return { exchangedHearts: hearts, vnd, wallet: await tx.wallet.findUniqueOrThrow({ where: { userId } }) };
+      return { exchangedHearts: hearts, vnd, sharePercent: share.sharePercent, wallet: await tx.wallet.findUniqueOrThrow({ where: { userId } }) };
     });
   }
 
