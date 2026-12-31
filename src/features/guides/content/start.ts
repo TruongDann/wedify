@@ -20,7 +20,7 @@ Mẫu thiệp của Wedify đã gắn sẵn các ô tên cô dâu chú rể, ng�
 Sau đó:
 
 - Bấm đúp vào chữ trên thiệp để sửa.
-- Dùng thanh **Thay ảnh nhanh** ở cuối khung thiệp để đổi lần lượt từng ảnh của mẫu sang ảnh của bạn.
+- Bấm vào ảnh rồi bấm **Đổi ảnh** để thay bằng ảnh của bạn. Thanh **Thay ảnh nhanh** ở cuối khung thiệp đưa bạn tới từng ảnh của mẫu.
 - Chọn nhạc nền ở mục **Âm nhạc** bên trái.
 
 ![Trình thiết kế với mẫu Kỷ vật ngà](/assets/images/guides/editor-template.webp)

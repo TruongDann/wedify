@@ -58,6 +58,7 @@ import { WidgetEnvelopeSection, WidgetParticleSection } from "./right/WidgetEffe
 import { PageSettings } from "./right/PageSettingsSection";
 import { MusicPropertySection } from "./right/MusicPropertySection";
 import { CropModal } from "./right/CropModal";
+import { useReplaceImage } from "@/features/editor/hooks/useReplaceImage";
 import { DEFAULT_CARD_CATEGORY, defaultCardTitle } from "@/constants/cardCategories";
 import {
   removeBackground,
@@ -76,7 +77,6 @@ interface RightProps {
   onCategoryChange?: (category: string) => void;
   onStatusChange?: (status: string) => void;
   onPreviewImageChange?: (image: string) => void;
-  onSwitchToImageTab?: () => void;
   /** Thay lớp kích thước/viền mặc định của khung (dùng khi panel là lớp phủ hoặc bảng trượt). */
   className?: string;
   /** Có thì hiện nút đóng ở đầu panel (tablet / điện thoại). */
@@ -95,7 +95,6 @@ const Right: React.FC<RightProps> = ({
   onCategoryChange,
   onStatusChange,
   onPreviewImageChange,
-  onSwitchToImageTab,
   className = "w-[350px] border-l border-line",
   onClose,
 }) => {
@@ -193,6 +192,8 @@ const Right: React.FC<RightProps> = ({
     }
     setIsCropModalOpen(false);
   };
+
+  const replaceImage = useReplaceImage();
 
   // Xóa nền ảnh (AI, chạy trên trình duyệt); giữ ảnh gốc để khôi phục
   const [removingBgId, setRemovingBgId] = useState<string | null>(null);
@@ -365,7 +366,7 @@ const Right: React.FC<RightProps> = ({
           objectFit={element.objectFit}
           onObjectFitChange={(objectFit) => handleUpdate({ objectFit })}
           onCropImage={() => openCropModal(element.src)}
-          onSwitchToImageTab={onSwitchToImageTab || (() => {})}
+          onReplaceImage={() => replaceImage(element.id)}
           removingBackground={removingBgId === element.id}
           onRemoveBackground={() => handleRemoveBackground(element)}
           onRestoreOriginal={
